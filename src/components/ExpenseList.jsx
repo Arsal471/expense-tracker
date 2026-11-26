@@ -1,4 +1,4 @@
-import { memo, useState, useCallback } from "react";
+import { memo, useState, useCallback, useRef, useLayoutEffect } from "react";
 import EditExpenseModal from "./EditExpenseModal";
 import { getCategory, TYPE_STYLES } from "../constants/categories";
 import { formatDate, formatMoney } from "../utils/helpers";
@@ -9,6 +9,27 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
   const [editing, setEditing] = useState(null);
 
   const closeModal = useCallback(() => setEditing(null), []);
+
+  // 📱 Phone: show 4 rows, then scroll inside the card.
+  // Rows have different heights on a phone (long dates wrap), so we measure where the 4th row ends.
+  const listRef = useRef(null);
+  const [maxHeight, setMaxHeight] = useState(null); // null = no limit (full list)
+
+  useLayoutEffect(() => {
+    function measure() {
+      const list = listRef.current;
+      const isPhone = window.matchMedia("(max-width: 639px)").matches; // below Tailwind's "sm"
+      if (!list || !isPhone || list.children.length <= 4) {
+        setMaxHeight(null);
+        return;
+      }
+      const fourth = list.children[3];
+      setMaxHeight(fourth.offsetTop + fourth.offsetHeight); // bottom of the 4th row
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure); // 🧹 cleanup
+  }, [expenses]);
 
   if (expenses.length === 0) {
     return (
@@ -22,7 +43,11 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
 
   return (
     <>
-      <ul className="space-y-2">
+      <ul
+        ref={listRef}
+        style={maxHeight ? { maxHeight } : undefined}
+        className={"relative space-y-2 " + (maxHeight ? "overflow-y-auto overscroll-contain" : "")}
+      >
         {expenses.map((expense) => {
           const cat = getCategory(expense.category, expense.type);
           const style = TYPE_STYLES[expense.type];
