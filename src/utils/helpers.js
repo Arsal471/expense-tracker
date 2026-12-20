@@ -125,3 +125,11 @@ export function validateExpense({ type, title, amount, date, category, customCat
   }
   return "";
 }
+
+// 📅 Date n days from today as "YYYY-MM-DD" (n = 7 → one week ahead)
+export function daysFromToday(n) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  const offset = d.getTimezoneOffset() * 60000;
+  return new Date(d - offset).toISOString().slice(0, 10);
+}

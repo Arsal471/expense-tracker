@@ -28,6 +28,15 @@ function Header() {
 
       <nav className="flex items-center gap-2">
         <InstallButton />
+        {user?.emailVerified && (
+          <NavLink
+            to="/settings"
+            aria-label="Settings"
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-200 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            ⚙️
+          </NavLink>
+        )}
         <button
           onClick={toggleTheme}
           className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-200 dark:border-slate-700 dark:hover:bg-slate-800"
@@ -59,19 +68,20 @@ function Header() {
 
     {/* 🧭 Personal Finance ↔ Digital Khata */}
     {user?.emailVerified && (
-      <div className="mb-6 flex gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800">
+      <div className="mb-6 flex gap-1 overflow-x-auto rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800">
         {[
           { to: "/", label: "💸 Personal", end: true },
           { to: "/khata", label: "📒 Khata", end: false },
           { to: "/cashbook", label: "💵 Cashbook", end: true },
           { to: "/business-expenses", label: "🧾 Expenses", end: true },
+          { to: "/reports", label: "📊 Reports", end: true },
         ].map((tab) => (
           <NavLink
             key={tab.to}
             to={tab.to}
             end={tab.end}
             className={({ isActive }) =>
-              "flex-1 whitespace-nowrap rounded-lg px-1 py-2 text-center text-xs font-semibold transition sm:px-3 sm:text-sm " +
+              "flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-2 text-center text-xs font-semibold transition sm:px-3 sm:text-sm " +
               (isActive
                 ? "bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100")

@@ -23,6 +23,10 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 💵 **Cashbook** — daily / weekly / monthly opening, cash in, cash out and closing cash; cash expenses and cash khata payments are added automatically
 - 🧾 **Business expenses** — kept separate from personal ones, PRD default categories plus custom ones, monthly breakdown
 - 📊 **Business dashboard** and **CSV export** (balances, cashbook, expenses)
+- 🔔 **Payment reminders** — due date per customer, overdue / due-soon list on the dashboard, editable WhatsApp or SMS message (never sent automatically) and reminder history
+- 📊 **Reports** — receivables, payables, monthly cashbook, business expenses, income and transaction history as PDF or CSV
+- 📎 **Receipt photos** on khata entries and business expenses (compressed and stored in Firestore, no paid Storage plan needed)
+- ⚙️ **Settings** — business name and phone (used on PDFs and reminders) and your own reminder message
 - ☁️ **Cloud sync with Firestore** — data syncs across all your devices and works offline; old localStorage data is moved to the cloud automatically
 - 📲 **Installable PWA** — add it to your phone's home screen; opens full-screen and works offline
 
@@ -67,7 +71,7 @@ npm run dev
 
 ## 📌 Notes
 
-Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`, `business`), so each user only sees their own data.
+Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`, `business`, `reminders`, `attachments`, `settings`), so each user only sees their own data.
 On first login on a device, entries saved in that browser's `localStorage` are uploaded once (a copy is kept as `expenses_backup_<uid>`).
 
 ## 👤 Author
