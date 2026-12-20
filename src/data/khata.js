@@ -63,3 +63,17 @@ export async function loadAttachment(uid, id) {
   const snap = await getDoc(doc(db, "users", uid, "attachments", id));
   return snap.exists() ? snap.data().dataUrl : null;
 }
+
+// 🔁 Recurring expense templates: users/<uid>/recurring/<id>
+export function addRecurring(uid, data) {
+  addDoc(collection(db, "users", uid, "recurring"), { ...data, active: true, createdAt: Date.now() }).catch(report);
+}
+
+export function stopRecurring(uid, id) {
+  updateDoc(doc(db, "users", uid, "recurring", id), { active: false, stoppedAt: Date.now() }).catch(report);
+}
+
+// merge: an entry that already exists (e.g. was reversed) keeps its other fields
+export function writeRecurringEntry(uid, id, data) {
+  setDoc(doc(businessCol(uid), id), data, { merge: true }).catch(report);
+}

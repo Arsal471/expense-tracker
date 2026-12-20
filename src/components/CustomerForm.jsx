@@ -14,6 +14,23 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel, defaultKind = 
   });
   const [error, setError] = useState("");
 
+  // 📇 Contact Picker: Android Chrome only. The phone asks the user, and we only get the one contact they pick.
+  const canPickContact = typeof navigator !== "undefined" && "contacts" in navigator && "ContactsManager" in window;
+
+  async function pickContact() {
+    try {
+      const [contact] = await navigator.contacts.select(["name", "tel"], { multiple: false });
+      if (!contact) return;
+      setForm((f) => ({
+        ...f,
+        name: contact.name?.[0] || f.name,
+        phone: contact.tel?.[0] || f.phone,
+      }));
+    } catch {
+      // user closed the picker — nothing to do
+    }
+  }
+
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
@@ -51,6 +68,11 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel, defaultKind = 
           </button>
         ))}
       </div>
+      {canPickContact && (
+        <button type="button" onClick={pickContact} className={secondaryButton + " w-full text-xs"}>
+          📇 Choose from contacts
+        </button>
+      )}
       <div>
         <label className={labelClass}>Name *</label>
         <input name="name" value={form.name} onChange={handleChange} className={inputClass} placeholder="e.g. Ahmed" autoFocus />

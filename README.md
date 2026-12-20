@@ -27,6 +27,10 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 📊 **Reports** — receivables, payables, monthly cashbook, business expenses, income and transaction history as PDF or CSV
 - 📎 **Receipt photos** on khata entries and business expenses (compressed and stored in Firestore, no paid Storage plan needed)
 - ⚙️ **Settings** — business name and phone (used on PDFs and reminders) and your own reminder message
+- 🔁 **Recurring business expenses** — rent, salaries etc. are added automatically every month (no duplicates across devices)
+- 📇 **Add customers from contacts** (Android Chrome, Contact Picker API — the phone asks first)
+- 🔔 **Daily notification** for due / overdue payments when the app is opened (opt-in in Settings)
+- 💾 **Khata backup & restore** — JSON copy of customers, suppliers, khata, cashbook, expenses and settings
 - ☁️ **Cloud sync with Firestore** — data syncs across all your devices and works offline; old localStorage data is moved to the cloud automatically
 - 📲 **Installable PWA** — add it to your phone's home screen; opens full-screen and works offline
 
@@ -71,7 +75,7 @@ npm run dev
 
 ## 📌 Notes
 
-Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`, `business`, `reminders`, `attachments`, `settings`), so each user only sees their own data.
+Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`, `business`, `reminders`, `attachments`, `recurring`, `settings`), so each user only sees their own data.
 On first login on a device, entries saved in that browser's `localStorage` are uploaded once (a copy is kept as `expenses_backup_<uid>`).
 
 ## 👤 Author

@@ -1,6 +1,6 @@
 // 🛠️ Service worker — makes the app installable and lets it open without internet.
 // Change the version when you want every phone to drop its old cache.
-const CACHE = "budget-tracker-v2";
+const CACHE = "budget-tracker-v3";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 // 1. Install: save the basic files
@@ -54,5 +54,21 @@ self.addEventListener("fetch", (event) => {
           return response;
         }),
     ),
+  );
+});
+
+// 4. Tapping a notification opens (or focuses) the app on the right page
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => "focus" in c);
+      if (open) {
+        open.navigate(url);
+        return open.focus();
+      }
+      return self.clients.openWindow(url);
+    }),
   );
 });
