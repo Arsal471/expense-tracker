@@ -19,6 +19,10 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 📱 Responsive layout for mobile and desktop
 - 💾 **Backup & Restore** — save all data as a JSON file (share sheet on phones) and restore it on any device without duplicates
 - 📒 **Digital Khata** — customers with opening balance, "You Gave" (udhaar) / "You Got" (payment, with method: Cash, Easypaisa, JazzCash, Raast…), per-customer running balance, total Lena/Dena, search & filter, reverse instead of delete (audit trail), WhatsApp payment reminder and customer ledger PDF
+- 🚚 **Suppliers** — separate supplier ledgers (purchases on credit, payments made, outstanding payable)
+- 💵 **Cashbook** — daily / weekly / monthly opening, cash in, cash out and closing cash; cash expenses and cash khata payments are added automatically
+- 🧾 **Business expenses** — kept separate from personal ones, PRD default categories plus custom ones, monthly breakdown
+- 📊 **Business dashboard** and **CSV export** (balances, cashbook, expenses)
 - ☁️ **Cloud sync with Firestore** — data syncs across all your devices and works offline; old localStorage data is moved to the cloud automatically
 - 📲 **Installable PWA** — add it to your phone's home screen; opens full-screen and works offline
 
@@ -63,7 +67,7 @@ npm run dev
 
 ## 📌 Notes
 
-Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`), so each user only sees their own data.
+Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`, `business`), so each user only sees their own data.
 On first login on a device, entries saved in that browser's `localStorage` are uploaded once (a copy is kept as `expenses_backup_<uid>`).
 
 ## 👤 Author

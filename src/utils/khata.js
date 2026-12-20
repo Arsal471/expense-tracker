@@ -67,3 +67,38 @@ export function reminderMessage(name, amount, businessName) {
     (businessName ? `\n${businessName}` : "")
   );
 }
+
+// 🏷️ Words per party type. Math is the same for both:
+//    "gave" → balance goes up (they owe you more / you owe them less)
+//    "got"  → balance goes down
+export const PARTY = {
+  customer: {
+    plural: "Customers",
+    gave: "You Gave (Udhaar)",
+    got: "You Got (Payment)",
+    gaveNote: "Udhaar given",
+    gaveShort: "Total gave",
+    gotShort: "Total got",
+    gotNote: "Payment received",
+    methodOn: "got", // which entry type asks for a payment method
+  },
+  supplier: {
+    plural: "Suppliers",
+    gave: "You Paid (Payment)",
+    got: "Purchase (on credit)",
+    gaveNote: "Payment made",
+    gaveShort: "Total paid",
+    gotShort: "Purchases",
+    gotNote: "Purchase on credit",
+    methodOn: "gave",
+  },
+};
+
+export const kindOf = (party) => (party?.kind === "supplier" ? "supplier" : "customer");
+
+// 4500 → "Rs 4,500 to get", -700 → "Rs 700 to give", 0 → "Rs 0"
+export function balanceText(n, formatMoney) {
+  if (n > 0) return `${formatMoney(n)} to get`;
+  if (n < 0) return `${formatMoney(-n)} to give`;
+  return formatMoney(0);
+}

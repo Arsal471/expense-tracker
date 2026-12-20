@@ -4,7 +4,7 @@ import CustomerForm from "../components/CustomerForm";
 import { useAuth } from "../context/AuthContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { addKhataEntry, reverseKhataEntry, updateCustomer, deleteCustomer } from "../data/khata";
-import { getCustomerBalances, getLedger, openingSigned, PAYMENT_METHODS, toWhatsAppNumber, reminderMessage } from "../utils/khata";
+import { getCustomerBalances, getLedger, openingSigned, PAYMENT_METHODS, toWhatsAppNumber, reminderMessage, PARTY, kindOf, balanceText } from "../utils/khata";
 import { formatMoney, formatDate, today } from "../utils/helpers";
 import { cardClass, inputClass, labelClass, secondaryButton } from "../constants/styles";
 
@@ -42,6 +42,7 @@ function CustomerPage() {
   }
 
   const bal = customer.balance;
+  const words = PARTY[kindOf(customer)];
   const businessName = user.displayName || "";
 
   function openForm(type) {
@@ -65,7 +66,7 @@ function CustomerPage() {
       amount,
       date: form.date,
       note: form.note.trim(),
-      method: mode === "got" ? form.method : "",
+      method: mode === words.methodOn ? form.method : "",
     });
     navigator.vibrate?.(30);
     setMode(null);
@@ -92,7 +93,7 @@ function CustomerPage() {
     setExporting(true);
     try {
       const { downloadLedger } = await import("../utils/ledgerPdf");
-      downloadLedger({ customer, ledger, businessName, email: user.email });
+      downloadLedger({ customer, ledger, businessName, email: user.email, words });
     } finally {
       setExporting(false);
     }
@@ -100,7 +101,7 @@ function CustomerPage() {
 
   return (
     <div className="space-y-6">
-      <Link to="/khata" className="text-sm text-indigo-600 hover:underline dark:text-indigo-400">← All customers</Link>
+      <Link to="/khata" className="text-sm text-indigo-600 hover:underline dark:text-indigo-400">← All {words.plural.toLowerCase()}</Link>
 
       {/* 👤 Customer + balance */}
       <section className={cardClass}>
@@ -125,14 +126,14 @@ function CustomerPage() {
         <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
           <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800/60">
             <p className="text-slate-500 dark:text-slate-400">Opening</p>
-            <p className="font-semibold tabular-nums">{formatMoney(openingSigned(customer))}</p>
+            <p className="font-semibold tabular-nums">{balanceText(openingSigned(customer), formatMoney)}</p>
           </div>
           <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800/60">
-            <p className="text-slate-500 dark:text-slate-400">Total gave</p>
+            <p className="text-slate-500 dark:text-slate-400">{words.gaveShort}</p>
             <p className="font-semibold tabular-nums">{formatMoney(customer.gave)}</p>
           </div>
           <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800/60">
-            <p className="text-slate-500 dark:text-slate-400">Total got</p>
+            <p className="text-slate-500 dark:text-slate-400">{words.gotShort}</p>
             <p className="font-semibold tabular-nums">{formatMoney(customer.got)}</p>
           </div>
         </div>
@@ -140,14 +141,14 @@ function CustomerPage() {
         {/* Actions */}
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button onClick={() => openForm("gave")} className="rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700">
-            ⬆️ You Gave (Udhaar)
+            ⬆️ {words.gave}
           </button>
           <button onClick={() => openForm("got")} className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
-            ⬇️ You Got (Payment)
+            ⬇️ {words.got}
           </button>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
-          {bal > 0 && waNumber && (
+          {bal > 0 && waNumber && kindOf(customer) === "customer" && (
             <a href={waLink} target="_blank" rel="noreferrer" className={secondaryButton + " text-xs"}>💬 WhatsApp reminder</a>
           )}
           <button onClick={handlePdf} disabled={exporting} className={secondaryButton + " text-xs disabled:opacity-50"}>
@@ -181,7 +182,7 @@ function CustomerPage() {
       {(mode === "gave" || mode === "got") && (
         <section className={cardClass}>
           <h3 className={"mb-3 font-semibold " + (mode === "gave" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")}>
-            {mode === "gave" ? `You gave to ${customer.name}` : `You got from ${customer.name}`}
+            {(mode === "gave" ? words.gave : words.got) + " · " + customer.name}
           </h3>
           <form onSubmit={handleSave} className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
@@ -194,7 +195,7 @@ function CustomerPage() {
                 <input name="date" type="date" value={form.date} max={today()} onChange={handleChange} className={inputClass} />
               </div>
             </div>
-            {mode === "got" && (
+            {mode === words.methodOn && (
               <div>
                 <label className={labelClass}>Payment method</label>
                 <select name="method" value={form.method} onChange={handleChange} className={inputClass}>
@@ -204,7 +205,7 @@ function CustomerPage() {
             )}
             <div>
               <label className={labelClass}>Description (optional)</label>
-              <input name="note" value={form.note} onChange={handleChange} className={inputClass} placeholder={mode === "gave" ? "e.g. 2 bags of rice" : "e.g. partial payment"} />
+              <input name="note" value={form.note} onChange={handleChange} className={inputClass} placeholder={mode === words.methodOn ? "e.g. partial payment" : "e.g. 2 bags of rice"} />
             </div>
             {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
             <div className="flex gap-2">
@@ -230,10 +231,10 @@ function CustomerPage() {
               <li key={e.docId} className={"flex items-center justify-between gap-3 py-3 " + (e.reversed ? "opacity-50" : "")}>
                 <div className="min-w-0">
                   <p className={"text-sm font-medium " + (e.reversed ? "line-through" : "")}>
-                    {e.note || (e.type === "gave" ? "Udhaar given" : "Payment received")}
+                    {e.note || (e.type === "gave" ? words.gaveNote : words.gotNote)}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatDate(e.date)}{e.method ? ` · ${e.method}` : ""} · bal {formatMoney(e.running)}
+                    {formatDate(e.date)}{e.method ? ` · ${e.method}` : ""} · bal {balanceText(e.running, formatMoney)}
                     {e.reversed && " · reversed"}
                   </p>
                 </div>
