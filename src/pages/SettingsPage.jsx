@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useSettings, saveSettings, DEFAULT_TEMPLATE, fillTemplate } from "../data/settings";
 import { cardClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
@@ -9,7 +9,117 @@ function SettingsPage() {
   const settings = useSettings(user);
   if (settings.loading) return <p className="py-20 text-center text-slate-500">⏳ Loading...</p>;
   // key: start the form again once saved values arrive from the cloud
-  return <SettingsForm key={JSON.stringify(settings.saved)} uid={user.uid} settings={settings} />;
+  return (
+    <div className="mx-auto max-w-xl space-y-6">
+      <SettingsForm key={JSON.stringify(settings.saved)} uid={user.uid} settings={settings} />
+      <NotificationSettings uid={user.uid} enabled={Boolean(settings.saved.notifications)} />
+      <KhataBackup uid={user.uid} />
+    </div>
+  );
+}
+
+// 🔔 Daily "payments due" notification (shown when the app is opened; no paid push service needed)
+function NotificationSettings({ uid, enabled }) {
+  const supported = "Notification" in window;
+  const [status, setStatus] = useState(supported ? Notification.permission : "unsupported");
+
+  async function toggle() {
+    if (enabled) {
+      saveSettings(uid, { notifications: false }).catch(console.error);
+      return;
+    }
+    const result = await Notification.requestPermission();
+    setStatus(result);
+    if (result === "granted") saveSettings(uid, { notifications: true }).catch(console.error);
+  }
+
+  return (
+    <section className={cardClass}>
+      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">🔔 Notifications</h2>
+      <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
+        Once a day, when you open the app, get a notification if any customer payment is due today or overdue.
+      </p>
+      {status === "unsupported" ? (
+        <p className="text-sm text-slate-500">This browser doesn't support notifications. On iPhone, add the app to the Home Screen first.</p>
+      ) : status === "denied" ? (
+        <p className="text-sm text-rose-600">Notifications are blocked. Allow them for this site in your browser settings, then try again.</p>
+      ) : (
+        <button onClick={toggle} className={enabled ? secondaryButton : primaryButton}>
+          {enabled ? "Turn off" : "Turn on notifications"}
+        </button>
+      )}
+      {enabled && status === "granted" && <p className="mt-2 text-xs text-emerald-600">✅ On</p>}
+    </section>
+  );
+}
+
+// 💾 Khata backup & restore
+function KhataBackup({ uid }) {
+  const fileInput = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null); // { text, ok }
+
+  async function backup() {
+    setBusy(true);
+    try {
+      const { makeKhataBackup } = await import("../utils/khataBackup");
+      const file = await makeKhataBackup(uid);
+      try {
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file], title: "Khata backup" });
+        } else throw new Error("no share");
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        const url = URL.createObjectURL(file);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      setMessage({ text: "✅ Backup saved", ok: true });
+    } catch (err) {
+      setMessage({ text: "Could not make the backup: " + err.message, ok: false });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function restore(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!confirm("Restore this backup? Items in it are added or updated. Nothing is deleted.")) return;
+    setBusy(true);
+    try {
+      const { restoreKhataBackup } = await import("../utils/khataBackup");
+      const count = await restoreKhataBackup(uid, file);
+      setMessage({ text: `✅ Restored ${count} items`, ok: true });
+    } catch (err) {
+      setMessage({ text: err.message, ok: false });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className={cardClass}>
+      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">💾 Khata Backup</h2>
+      <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
+        Your data already syncs to the cloud. This saves an extra copy of customers, suppliers, khata, cashbook,
+        expenses and settings as a file (receipt photos are not included). Personal entries have their own backup on the Personal tab.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={backup} disabled={busy} className={primaryButton + " disabled:opacity-50"}>⬇️ Download backup</button>
+        <button onClick={() => fileInput.current.click()} disabled={busy} className={secondaryButton + " disabled:opacity-50"}>⬆️ Restore</button>
+        <input ref={fileInput} type="file" accept="application/json,.json" onChange={restore} className="hidden" />
+      </div>
+      {busy && <p className="mt-2 text-xs text-slate-500">⏳ Working...</p>}
+      {message && <p className={"mt-2 text-sm " + (message.ok ? "text-emerald-600" : "text-rose-600")}>{message.text}</p>}
+    </section>
+  );
 }
 
 function SettingsForm({ uid, settings }) {
@@ -36,7 +146,7 @@ function SettingsForm({ uid, settings }) {
   }
 
   return (
-    <section className={cardClass + " mx-auto max-w-xl"}>
+    <section className={cardClass}>
       <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">⚙️ Business Settings</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useUserCollection } from "../hooks/useUserCollection";
-import { addBusinessEntry, reverseBusinessEntry, saveAttachment } from "../data/khata";
+import { addBusinessEntry, reverseBusinessEntry, saveAttachment, addRecurring, stopRecurring } from "../data/khata";
 import { AttachmentPicker, AttachmentButton } from "../components/Attachment";
 import { EXPENSE_CATEGORIES, monthRange } from "../utils/business";
 import { PAYMENT_METHODS } from "../utils/khata";
@@ -14,8 +14,10 @@ function BusinessExpensesPage() {
   const { user } = useAuth();
   const uid = user.uid;
   const business = useUserCollection(uid, "business");
+  const recurring = useUserCollection(uid, "recurring");
+  const activeRecurring = recurring.items.filter((r) => r.active).sort((a, b) => a.day - b.day);
 
-  const blank = { category: "Rent", custom: "", amount: "", date: today(), method: "Cash", note: "", receipt: "" };
+  const blank = { category: "Rent", custom: "", amount: "", date: today(), method: "Cash", note: "", receipt: "", repeat: false };
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
   const [month, setMonth] = useState(today().slice(0, 7));
@@ -55,6 +57,16 @@ function BusinessExpensesPage() {
     if (!category) return setError("Type a category name");
     if (category.length > 25) return setError("Category must be 25 characters or less");
     setError("");
+    if (form.repeat) {
+      // the monthly entries (including this month's) are created automatically by BackgroundJobs
+      addRecurring(uid, {
+        category, amount, method: form.method, note: form.note.trim(),
+        day: Math.min(28, Number(form.date.slice(8, 10))),
+        startMonth: form.date.slice(0, 7),
+      });
+      setForm({ ...blank, method: form.method });
+      return;
+    }
     addBusinessEntry(uid, {
       kind: "expense", category, amount, date: form.date, method: form.method, note: form.note.trim(),
       attachmentId: form.receipt ? saveAttachment(uid, form.receipt) : "",
@@ -113,11 +125,41 @@ function BusinessExpensesPage() {
             <label className={labelClass}>Description (optional)</label>
             <input name="note" value={form.note} onChange={handleChange} className={inputClass} placeholder="e.g. December rent" />
           </div>
-          <AttachmentPicker value={form.receipt} onChange={(receipt) => setForm({ ...form, receipt })} />
+          {!form.repeat && <AttachmentPicker value={form.receipt} onChange={(receipt) => setForm({ ...form, receipt })} />}
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.repeat} onChange={(e) => setForm({ ...form, repeat: e.target.checked })} className="h-4 w-4 accent-indigo-600" />
+            🔁 Repeat every month (e.g. rent, salaries)
+          </label>
+          {form.repeat && (
+            <p className="-mt-1 text-xs text-slate-500">
+              Added automatically on day {Math.min(28, Number(form.date.slice(8, 10)) || 1)} of every month, starting {formatMonth(form.date.slice(0, 7))}.
+            </p>
+          )}
           {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
-          <button type="submit" className={primaryButton + " w-full"}>Add Expense</button>
+          <button type="submit" className={primaryButton + " w-full"}>{form.repeat ? "Add Monthly Expense" : "Add Expense"}</button>
           <p className="text-xs text-slate-500 dark:text-slate-400">Cash expenses also show in the Cashbook.</p>
         </form>
+
+        {activeRecurring.length > 0 && (
+          <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <p className={labelClass}>🔁 Monthly expenses</p>
+            <ul className="space-y-2">
+              {activeRecurring.map((r) => (
+                <li key={r.docId} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="min-w-0 truncate">
+                    {r.note || r.category} <span className="text-xs text-slate-500">· day {r.day} · {formatMoney(r.amount)}</span>
+                  </span>
+                  <button
+                    onClick={() => confirm(`Stop the monthly "${r.note || r.category}" expense? Past entries stay.`) && stopRecurring(uid, r.docId)}
+                    className="shrink-0 text-xs font-medium text-rose-600 hover:underline"
+                  >
+                    Stop
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       <section className={cardClass}>
@@ -159,7 +201,7 @@ function BusinessExpensesPage() {
                 <div className="min-w-0">
                   <p className={"text-sm font-medium " + (e.reversed ? "line-through" : "")}>{e.note || e.category}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatDate(e.date)} · {e.category} · {e.method}{e.reversed && " · reversed"}
+                    {formatDate(e.date)} · {e.category} · {e.method}{e.recurringId && " · 🔁 monthly"}{e.reversed && " · reversed"}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

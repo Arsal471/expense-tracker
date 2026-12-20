@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Header from "./components/Header";
+import BackgroundJobs from "./components/BackgroundJobs";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import TrackerPage from "./pages/Tracker";
@@ -22,6 +23,7 @@ function App() {
       <BrowserRouter>
         <div className="mx-auto max-w-5xl px-4 py-8">
           <Header />
+          <BackgroundJobs />
 
           <Routes>
             <Route path="/login" element={<LoginPage />} />
