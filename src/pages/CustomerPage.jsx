@@ -238,7 +238,7 @@ function CustomerPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={"font-semibold tabular-nums " + (e.type === "gave" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")}>
+                  <span className={"whitespace-nowrap font-semibold tabular-nums " + (e.type === "gave" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")}>
                     {e.type === "gave" ? "−" : "+"}{formatMoney(e.amount)}
                   </span>
                   {!e.reversed && (

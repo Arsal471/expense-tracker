@@ -123,7 +123,7 @@ function KhataPage() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className={"font-bold tabular-nums " + (c.balance > 0 ? "text-emerald-600 dark:text-emerald-400" : c.balance < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-400")}>
+                      <p className={"whitespace-nowrap font-bold tabular-nums " + (c.balance > 0 ? "text-emerald-600 dark:text-emerald-400" : c.balance < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-400")}>
                         {formatMoney(Math.abs(c.balance))}
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
