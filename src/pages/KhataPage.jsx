@@ -7,7 +7,7 @@ import { addCustomer } from "../data/khata";
 import { getCustomerBalances, getKhataTotals, kindOf, PARTY } from "../utils/khata";
 import { getCashFlows, cashSummary, sumExpenses } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
-import { formatMoney, formatDate, today } from "../utils/helpers";
+import { formatMoney, formatDate, today, daysFromToday } from "../utils/helpers";
 import { cardClass, inputClass, primaryButton, secondaryButton } from "../constants/styles";
 
 // 📒 Digital Khata: all customers with their balances
@@ -29,6 +29,16 @@ function KhataPage() {
     [customers.items, entries.items],
   );
   const totals = useMemo(() => getKhataTotals(list), [list]);
+
+  // 🔔 Customers with money pending and a due date: overdue, today, or within 7 days
+  const dueSoon = useMemo(() => {
+    const t = today();
+    const week = daysFromToday(7);
+    return list
+      .filter((c) => kindOf(c) === "customer" && c.balance > 0 && c.dueDate && c.dueDate <= week)
+      .map((c) => ({ ...c, status: c.dueDate < t ? "overdue" : c.dueDate === t ? "today" : "soon" }))
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  }, [list]);
 
   // 💵 Today's cash and expenses (see utils/business.js)
   const todayStats = useMemo(() => {
@@ -91,6 +101,27 @@ function KhataPage() {
         <Stat label="Today cash out" value={todayStats.cashOut} color="rose" to="/cashbook" />
         <Stat label="Today expenses" value={todayStats.expenses} color="amber" to="/business-expenses" />
       </div>
+
+      {dueSoon.length > 0 && (
+        <section className={cardClass}>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">🔔 Payment reminders</h2>
+          <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+            {dueSoon.map((c) => (
+              <li key={c.docId}>
+                <Link to={"/khata/" + c.docId} className="flex items-center justify-between gap-3 py-2 text-sm hover:opacity-80">
+                  <span className="truncate font-medium">{c.name}</span>
+                  <span className="flex items-center gap-2 whitespace-nowrap">
+                    <span className={"rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase " + { overdue: "bg-rose-100 text-rose-700", today: "bg-amber-100 text-amber-700", soon: "bg-slate-100 text-slate-600" }[c.status]}>
+                      {c.status === "overdue" ? "Overdue" : c.status === "today" ? "Today" : formatDate(c.dueDate)}
+                    </span>
+                    <span className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatMoney(c.balance)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         {/* ➕ Add customer */}

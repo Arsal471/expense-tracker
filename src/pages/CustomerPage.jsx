@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import CustomerForm from "../components/CustomerForm";
+import ReminderPanel from "../components/ReminderPanel";
+import { AttachmentPicker, AttachmentButton } from "../components/Attachment";
+import { useSettings } from "../data/settings";
 import { useAuth } from "../context/AuthContext";
 import { useUserCollection } from "../hooks/useUserCollection";
-import { addKhataEntry, reverseKhataEntry, updateCustomer, deleteCustomer } from "../data/khata";
-import { getCustomerBalances, getLedger, openingSigned, PAYMENT_METHODS, toWhatsAppNumber, reminderMessage, PARTY, kindOf, balanceText } from "../utils/khata";
+import { addKhataEntry, reverseKhataEntry, updateCustomer, deleteCustomer, saveAttachment } from "../data/khata";
+import { getCustomerBalances, getLedger, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText } from "../utils/khata";
 import { formatMoney, formatDate, today } from "../utils/helpers";
 import { cardClass, inputClass, labelClass, secondaryButton } from "../constants/styles";
 
@@ -16,9 +19,11 @@ function CustomerPage() {
   const navigate = useNavigate();
   const customers = useUserCollection(uid, "customers");
   const entries = useUserCollection(uid, "khata");
+  const reminders = useUserCollection(uid, "reminders");
+  const settings = useSettings(user);
 
-  const [mode, setMode] = useState(null); // null | "gave" | "got" | "edit"
-  const [form, setForm] = useState({ amount: "", date: today(), note: "", method: "Cash" });
+  const [mode, setMode] = useState(null); // null | "gave" | "got" | "edit" | "remind"
+  const [form, setForm] = useState({ amount: "", date: today(), note: "", method: "Cash", receipt: "" });
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
 
@@ -28,8 +33,12 @@ function CustomerPage() {
   }, [customers.items, entries.items, id]);
 
   const ledger = useMemo(() => (customer ? getLedger(customer, entries.items) : []), [customer, entries.items]);
+  const history = useMemo(
+    () => reminders.items.filter((r) => r.customerId === id).sort((a, b) => b.createdAt - a.createdAt),
+    [reminders.items, id],
+  );
 
-  if (customers.loading || entries.loading) {
+  if (customers.loading || entries.loading || settings.loading) {
     return <p className="py-20 text-center text-slate-500">⏳ Loading...</p>;
   }
   if (!customer) {
@@ -43,12 +52,13 @@ function CustomerPage() {
 
   const bal = customer.balance;
   const words = PARTY[kindOf(customer)];
-  const businessName = user.displayName || "";
+  const businessName = settings.businessName;
+  const due = customer.dueDate && bal > 0 ? customer.dueDate : "";
 
   function openForm(type) {
     setMode(type);
     setError("");
-    setForm({ amount: "", date: today(), note: "", method: "Cash" });
+    setForm({ amount: "", date: today(), note: "", method: "Cash", receipt: "" });
   }
 
   function handleChange(e) {
@@ -67,6 +77,7 @@ function CustomerPage() {
       date: form.date,
       note: form.note.trim(),
       method: mode === words.methodOn ? form.method : "",
+      attachmentId: form.receipt ? saveAttachment(uid, form.receipt) : "",
     });
     navigator.vibrate?.(30);
     setMode(null);
@@ -85,9 +96,6 @@ function CustomerPage() {
     }
   }
 
-  const waNumber = toWhatsAppNumber(customer.phone);
-  const waLink =
-    "https://wa.me/" + waNumber + "?text=" + encodeURIComponent(reminderMessage(customer.name, bal, businessName));
 
   async function handlePdf() {
     setExporting(true);
@@ -112,6 +120,11 @@ function CustomerPage() {
               {customer.phone || "No number"}{customer.address ? ` · ${customer.address}` : ""}
             </p>
             {customer.notes && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">📝 {customer.notes}</p>}
+            {due && (
+              <p className={"mt-1 text-sm font-medium " + (due < today() ? "text-rose-600" : due === today() ? "text-amber-600" : "text-slate-500 dark:text-slate-400")}>
+                🔔 Due {formatDate(due)}{due < today() ? " (overdue)" : due === today() ? " (today)" : ""}
+              </p>
+            )}
           </div>
           <div className="text-right">
             <p className={"text-2xl font-bold tabular-nums " + (bal > 0 ? "text-emerald-600 dark:text-emerald-400" : bal < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-400")}>
@@ -148,8 +161,8 @@ function CustomerPage() {
           </button>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
-          {bal > 0 && waNumber && kindOf(customer) === "customer" && (
-            <a href={waLink} target="_blank" rel="noreferrer" className={secondaryButton + " text-xs"}>💬 WhatsApp reminder</a>
+          {kindOf(customer) === "customer" && (
+            <button onClick={() => setMode(mode === "remind" ? null : "remind")} className={secondaryButton + " text-xs"}>🔔 Reminder</button>
           )}
           <button onClick={handlePdf} disabled={exporting} className={secondaryButton + " text-xs disabled:opacity-50"}>
             {exporting ? "Preparing..." : "⬇️ Ledger PDF"}
@@ -162,6 +175,10 @@ function CustomerPage() {
           )}
         </div>
       </section>
+
+      {mode === "remind" && (
+        <ReminderPanel uid={uid} customer={customer} balance={bal} settings={settings} history={history} onClose={() => setMode(null)} />
+      )}
 
       {/* ✏️ Edit customer */}
       {mode === "edit" && (
@@ -207,6 +224,7 @@ function CustomerPage() {
               <label className={labelClass}>Description (optional)</label>
               <input name="note" value={form.note} onChange={handleChange} className={inputClass} placeholder={mode === words.methodOn ? "e.g. partial payment" : "e.g. 2 bags of rice"} />
             </div>
+            <AttachmentPicker value={form.receipt} onChange={(receipt) => setForm({ ...form, receipt })} />
             {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
             <div className="flex gap-2">
               <button type="submit" className={"flex-1 rounded-lg px-4 py-2 text-sm font-semibold text-white " + (mode === "gave" ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700")}>
@@ -242,6 +260,7 @@ function CustomerPage() {
                   <span className={"whitespace-nowrap font-semibold tabular-nums " + (e.type === "gave" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")}>
                     {e.type === "gave" ? "−" : "+"}{formatMoney(e.amount)}
                   </span>
+                  {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} />}
                   {!e.reversed && (
                     <button onClick={() => handleReverse(e)} title="Reverse (undo) this entry" className="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800">
                       ↩️

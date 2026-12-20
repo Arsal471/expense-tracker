@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useUserCollection } from "../hooks/useUserCollection";
-import { addBusinessEntry, reverseBusinessEntry } from "../data/khata";
+import { addBusinessEntry, reverseBusinessEntry, saveAttachment } from "../data/khata";
+import { AttachmentPicker, AttachmentButton } from "../components/Attachment";
 import { EXPENSE_CATEGORIES, monthRange } from "../utils/business";
 import { PAYMENT_METHODS } from "../utils/khata";
 import { downloadCsv } from "../utils/csv";
@@ -14,7 +15,7 @@ function BusinessExpensesPage() {
   const uid = user.uid;
   const business = useUserCollection(uid, "business");
 
-  const blank = { category: "Rent", custom: "", amount: "", date: today(), method: "Cash", note: "" };
+  const blank = { category: "Rent", custom: "", amount: "", date: today(), method: "Cash", note: "", receipt: "" };
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
   const [month, setMonth] = useState(today().slice(0, 7));
@@ -54,7 +55,10 @@ function BusinessExpensesPage() {
     if (!category) return setError("Type a category name");
     if (category.length > 25) return setError("Category must be 25 characters or less");
     setError("");
-    addBusinessEntry(uid, { kind: "expense", category, amount, date: form.date, method: form.method, note: form.note.trim() });
+    addBusinessEntry(uid, {
+      kind: "expense", category, amount, date: form.date, method: form.method, note: form.note.trim(),
+      attachmentId: form.receipt ? saveAttachment(uid, form.receipt) : "",
+    });
     navigator.vibrate?.(30);
     setForm({ ...blank, category: form.category === "__new" ? category : form.category, method: form.method });
   }
@@ -109,6 +113,7 @@ function BusinessExpensesPage() {
             <label className={labelClass}>Description (optional)</label>
             <input name="note" value={form.note} onChange={handleChange} className={inputClass} placeholder="e.g. December rent" />
           </div>
+          <AttachmentPicker value={form.receipt} onChange={(receipt) => setForm({ ...form, receipt })} />
           {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
           <button type="submit" className={primaryButton + " w-full"}>Add Expense</button>
           <p className="text-xs text-slate-500 dark:text-slate-400">Cash expenses also show in the Cashbook.</p>
@@ -159,6 +164,7 @@ function BusinessExpensesPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="whitespace-nowrap font-semibold tabular-nums text-rose-600 dark:text-rose-400">−{formatMoney(e.amount)}</span>
+                  {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} />}
                   {!e.reversed && (
                     <button onClick={() => handleReverse(e)} title="Reverse (undo) this entry" className="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">↩️</button>
                   )}

@@ -4,7 +4,7 @@
 // type: "gave" (you gave udhaar / goods → they owe you more)
 //       "got"  (you received money → they owe you less)
 // Entries are never deleted: a mistake is "reversed" (kept in history, left out of balances).
-import { collection, doc, addDoc, setDoc, updateDoc, deleteDoc } from "firebase/firestore";
+import { collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc } from "firebase/firestore";
 import { db } from "../firebase";
 
 const customersCol = (uid) => collection(db, "users", uid, "customers");
@@ -44,4 +44,22 @@ export function addBusinessEntry(uid, data) {
 
 export function reverseBusinessEntry(uid, id) {
   updateDoc(doc(businessCol(uid), id), { reversed: true, reversedAt: Date.now() }).catch(report);
+}
+
+// 🔔 Reminder history: users/<uid>/reminders/<id> { customerId, channel, amount, createdAt }
+export function logReminder(uid, data) {
+  addDoc(collection(db, "users", uid, "reminders"), { ...data, createdAt: Date.now() }).catch(report);
+}
+
+// 📎 Receipt pictures: users/<uid>/attachments/<id> { dataUrl, createdAt }
+// Stored as small compressed JPEGs inside Firestore, so no paid Firebase Storage plan is needed.
+export function saveAttachment(uid, dataUrl) {
+  const ref = doc(collection(db, "users", uid, "attachments"));
+  setDoc(ref, { dataUrl, createdAt: Date.now() }).catch(report);
+  return ref.id;
+}
+
+export async function loadAttachment(uid, id) {
+  const snap = await getDoc(doc(db, "users", uid, "attachments", id));
+  return snap.exists() ? snap.data().dataUrl : null;
 }
