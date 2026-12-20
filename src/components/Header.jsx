@@ -1,5 +1,6 @@
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
+import { NavLink } from "react-router-dom";
 import InstallButton from "./InstallButton";
 
 function Header() {
@@ -11,13 +12,14 @@ function Header() {
   const name = user?.displayName || user?.email?.split("@")[0];
 
   return (
-    <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <>
+    <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 text-xl text-white shadow">
           💸
         </span>
         <div>
-          <h1 className="text-xl font-bold leading-tight">Budget Tracker</h1>
+          <h1 className="text-xl font-bold leading-tight">Budget Tracker + Khata</h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {user ? `Hi, ${name} 👋` : "Track your money in and out"}
           </p>
@@ -54,6 +56,31 @@ function Header() {
         )}
       </nav>
     </header>
+
+    {/* 🧭 Personal Finance ↔ Digital Khata */}
+    {user?.emailVerified && (
+      <div className="mb-6 flex gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800">
+        {[
+          { to: "/", label: "💸 Personal", end: true },
+          { to: "/khata", label: "📒 Khata", end: false },
+        ].map((tab) => (
+          <NavLink
+            key={tab.to}
+            to={tab.to}
+            end={tab.end}
+            className={({ isActive }) =>
+              "flex-1 rounded-lg px-3 py-2 text-center text-sm font-semibold transition " +
+              (isActive
+                ? "bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100")
+            }
+          >
+            {tab.label}
+          </NavLink>
+        ))}
+      </div>
+    )}
+    </>
   );
 }
 

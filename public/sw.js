@@ -1,6 +1,6 @@
 // 🛠️ Service worker — makes the app installable and lets it open without internet.
 // Change the version when you want every phone to drop its old cache.
-const CACHE = "budget-tracker-v1";
+const CACHE = "budget-tracker-v2";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 // 1. Install: save the basic files

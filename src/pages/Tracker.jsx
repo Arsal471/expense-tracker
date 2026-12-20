@@ -1,4 +1,4 @@
-import { useReducer, useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import Balance from "../components/Balance";
 import ExpenseList from "../components/ExpenseList";
 import AddExpense from "../components/AddExpense";
@@ -9,6 +9,8 @@ import BackupControls from "../components/BackupControls";
 import Toast from "../components/Toast";
 import { cleanEntry } from "../utils/backup";
 import { useAuth } from "../context/AuthContext";
+import { useUserCollection } from "../hooks/useUserCollection";
+import * as store from "../data/expenses";
 import { today, startOfWeek, formatMoney, formatMonth, sumBy, getBalances, getLoanPeople } from "../utils/helpers";
 import { cardClass } from "../constants/styles";
 import { isBuiltInCategory, isLoan } from "../constants/categories";
@@ -16,57 +18,27 @@ import { isBuiltInCategory, isLoan } from "../constants/categories";
 // Entry shape: { id, type, title, amount, category, date }
 // type: "expense" | "income" | "saving" | "withdrawal" | "borrow" | "lend" | "repay" | "collect"
 // (for loans, category = the person's name)
-function expenseReducer(state, action) {
-  switch (action.type) {
-    case "ADD":
-      return [...state, action.payload];
-    case "DELETE":
-      return state.filter((expense) => expense.id !== action.id);
-    case "EDIT":
-      // payload = { id, type, title, amount, category, date } — spread to overwrite fields
-      return state.map((expense) =>
-        expense.id === action.payload.id
-          ? { ...expense, ...action.payload }
-          : expense,
-      );
-    case "IMPORT":
-      // payload = entries from a backup file that aren't in the app yet
-      return [...state, ...action.payload];
-    case "CLEAR_ALL":
-      return [];
-    default:
-      return state;
-  }
-}
-
-// 🔄 Older entries had no type/category/date — give them defaults.
-// Defaults first, then ...expense — real values win when present
-// 🔐 Each user gets their own storage key: "expenses_<uid>"
-// uid = Firebase's unique ID for each user
-function loadExpenses(uid) {
-  let saved = localStorage.getItem("expenses_" + uid);
-
-  // 📦 Migrate pre-login data (key: "expenses") to the first user who logs in
-  if (saved === null && localStorage.getItem("expenses") !== null) {
-    saved = localStorage.getItem("expenses");
-    localStorage.removeItem("expenses");
-  }
-
-  const list = saved ? JSON.parse(saved) : [];
-  return list.map(cleanEntry); // fills in missing type/category/date, fixes bad amounts
-}
+// ☁️ Entries live in Firestore (users/<uid>/expenses) and sync across devices.
 
 function Tracker({ uid, userName, email }) {
-  const [expenses, dispatch] = useReducer(expenseReducer, uid, loadExpenses);
+  const { items, loading, error } = useUserCollection(uid, "expenses");
+  // strip Firestore's docId so entries look exactly like before
+  const expenses = useMemo(
+    // eslint-disable-next-line no-unused-vars
+    () => items.map(({ docId, ...e }) => cleanEntry(e)),
+    [items],
+  );
+
+  // 📦 First time on this device: move old localStorage data to the cloud
+  const [migrated, setMigrated] = useState(0);
+  useEffect(() => {
+    store.migrateLocalEntries(uid, cleanEntry).then(setMigrated).catch((err) => console.error(err));
+  }, [uid]);
 
   // 🔍 Filter state
   const [typeFilter, setTypeFilter] = useState("all"); // "all" | "expense" | "income" | "savings" | "loans"
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [monthFilter, setMonthFilter] = useState(""); // "" = all months
-
-  useEffect(() => {
-    localStorage.setItem("expenses_" + uid, JSON.stringify(expenses));
-  }, [expenses, uid]);
 
   // 💰 { total, current, savings, ... } — see getBalances() in helpers.js
   const balances = useMemo(() => getBalances(expenses), [expenses]);
@@ -134,22 +106,22 @@ function Tracker({ uid, userName, email }) {
   }
 
   const addExpense = useCallback((data) => {
-    dispatch({ type: "ADD", payload: { id: Date.now(), ...data } });
+    store.addEntry(uid, { id: Date.now(), ...data });
     notify(data, "added");
-  }, []);
+  }, [uid]);
 
   const importEntries = useCallback((entries) => {
-    dispatch({ type: "IMPORT", payload: entries });
-  }, []);
+    store.importEntries(uid, entries);
+  }, [uid]);
 
   const deleteExpense = useCallback((id) => {
-    dispatch({ type: "DELETE", id });
-  }, []);
+    store.deleteEntry(uid, id);
+  }, [uid]);
 
   const editExpense = useCallback((id, data) => {
-    dispatch({ type: "EDIT", payload: { id, ...data } });
+    store.updateEntry(uid, id, data);
     notify(data, "updated");
-  }, []);
+  }, [uid]);
 
   // 📄 PDF report of whatever the filters currently show.
   // import() loads the PDF library only when the button is clicked (keeps the app fast).
@@ -204,9 +176,23 @@ function Tracker({ uid, userName, email }) {
     setMonthFilter("");
   }, []);
 
+  if (loading) {
+    return <p className="py-20 text-center text-slate-500">⏳ Loading your data...</p>;
+  }
+
   return (
     <>
       <Toast toast={toast} onDone={hideToast} />
+      {error && (
+        <p className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+          ⚠️ Could not reach the cloud database ({error.code}). Check that Firestore is enabled and its rules are published.
+        </p>
+      )}
+      {migrated > 0 && (
+        <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+          ☁️ {migrated} old entries from this device were moved to the cloud. They now sync on all your devices.
+        </p>
+      )}
       <Balance
         total={balances.total}
         current={balances.current}
@@ -304,7 +290,7 @@ function Tracker({ uid, userName, email }) {
               <button
                 onClick={() => {
                   if (confirm("Delete ALL entries (income, expenses, savings and loans)? This cannot be undone.")) {
-                    dispatch({ type: "CLEAR_ALL" });
+                    store.clearEntries(uid, expenses);
                   }
                 }}
                 className="rounded-lg px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
