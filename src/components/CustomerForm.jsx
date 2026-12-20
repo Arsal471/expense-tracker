@@ -2,14 +2,15 @@ import { useState } from "react";
 import { inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 
 // 👤 Add / edit a customer. initial = existing customer (edit) or undefined (new)
-function CustomerForm({ initial, onSubmit, onCancel, submitLabel = "Add Customer" }) {
+function CustomerForm({ initial, onSubmit, onCancel, submitLabel, defaultKind = "customer" }) {
   const [form, setForm] = useState({
     name: initial?.name || "",
     phone: initial?.phone || "",
     address: initial?.address || "",
     notes: initial?.notes || "",
     openingBalance: initial?.openingBalance ? String(initial.openingBalance) : "",
-    openingType: initial?.openingType || "receivable",
+    openingType: initial?.openingType || (defaultKind === "supplier" ? "payable" : "receivable"),
+    kind: initial?.kind || defaultKind,
   });
   const [error, setError] = useState("");
 
@@ -20,7 +21,7 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel = "Add Customer
   function handleSubmit(e) {
     e.preventDefault();
     const name = form.name.trim().replace(/\s+/g, " ");
-    if (!name) return setError("Customer name is required");
+    if (!name) return setError("Name is required");
     if (name.length > 40) return setError("Name must be 40 characters or less");
     const opening = form.openingBalance === "" ? 0 : Number(form.openingBalance);
     if (isNaN(opening) || opening < 0) return setError("Opening balance must be 0 or more");
@@ -32,11 +33,24 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel = "Add Customer
       notes: form.notes.trim(),
       openingBalance: opening,
       openingType: form.openingType,
+      kind: form.kind,
     });
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+        {["customer", "supplier"].map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setForm({ ...form, kind: k, openingType: k === "supplier" ? "payable" : "receivable" })}
+            className={"rounded-md py-1.5 text-xs font-semibold capitalize " + (form.kind === k ? "bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300" : "text-slate-500")}
+          >
+            {k === "customer" ? "👤 Customer" : "🚚 Supplier"}
+          </button>
+        ))}
+      </div>
       <div>
         <label className={labelClass}>Name *</label>
         <input name="name" value={form.name} onChange={handleChange} className={inputClass} placeholder="e.g. Ahmed" autoFocus />
@@ -68,7 +82,9 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel = "Add Customer
       </div>
       {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       <div className="flex gap-2">
-        <button type="submit" className={primaryButton + " flex-1"}>{submitLabel}</button>
+        <button type="submit" className={primaryButton + " flex-1"}>
+          {submitLabel || (form.kind === "supplier" ? "Add Supplier" : "Add Customer")}
+        </button>
         {onCancel && (
           <button type="button" onClick={onCancel} className={secondaryButton}>Cancel</button>
         )}

@@ -63,13 +63,15 @@ function Header() {
         {[
           { to: "/", label: "💸 Personal", end: true },
           { to: "/khata", label: "📒 Khata", end: false },
+          { to: "/cashbook", label: "💵 Cashbook", end: true },
+          { to: "/business-expenses", label: "🧾 Expenses", end: true },
         ].map((tab) => (
           <NavLink
             key={tab.to}
             to={tab.to}
             end={tab.end}
             className={({ isActive }) =>
-              "flex-1 rounded-lg px-3 py-2 text-center text-sm font-semibold transition " +
+              "flex-1 whitespace-nowrap rounded-lg px-1 py-2 text-center text-xs font-semibold transition sm:px-3 sm:text-sm " +
               (isActive
                 ? "bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100")

@@ -11,7 +11,7 @@ const MARGIN = 14;
 const balWord = (n) => (n > 0 ? `${formatMoney(n)} (to get)` : n < 0 ? `${formatMoney(-n)} (to give)` : "Rs 0");
 
 // 📄 Customer ledger PDF: header, summary, every entry with running balance
-export function downloadLedger({ customer, ledger, businessName, email }) {
+export function downloadLedger({ customer, ledger, businessName, email, words }) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
 
@@ -20,7 +20,7 @@ export function downloadLedger({ customer, ledger, businessName, email }) {
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
-  doc.text("Customer Ledger", MARGIN, 16);
+  doc.text(customer.kind === "supplier" ? "Supplier Ledger" : "Customer Ledger", MARGIN, 16);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.text(`Generated on ${formatDate(today())}`, MARGIN, 24);
@@ -42,16 +42,16 @@ export function downloadLedger({ customer, ledger, businessName, email }) {
 
   doc.setTextColor(15, 23, 42);
   doc.text(`Opening balance: ${balWord(openingSigned(customer))}`, MARGIN, 62);
-  doc.text(`Total given: ${formatMoney(customer.gave)}     Total received: ${formatMoney(customer.got)}`, MARGIN, 68);
+  doc.text(`Total gave: ${formatMoney(customer.gave)}     Total got: ${formatMoney(customer.got)}`, MARGIN, 68);
   doc.setFont("helvetica", "bold");
   doc.text(`Closing balance: ${balWord(customer.balance)}`, MARGIN, 74);
 
   autoTable(doc, {
     startY: 80,
-    head: [["Date", "Description", "Given", "Received", "Balance"]],
+    head: [["Date", "Description", "Gave", "Got", "Balance"]],
     body: ledger.map((e) => [
       formatDate(e.date),
-      (e.note || (e.type === "gave" ? "Udhaar given" : "Payment received")) +
+      (e.note || (e.type === "gave" ? words.gaveNote : words.gotNote)) +
         (e.method ? ` (${e.method})` : "") +
         (e.reversed ? " [REVERSED]" : ""),
       e.type === "gave" ? formatMoney(e.amount) : "",

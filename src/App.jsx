@@ -5,6 +5,8 @@ import LoginPage from "./pages/LoginPage";
 import TrackerPage from "./pages/Tracker";
 import KhataPage from "./pages/KhataPage";
 import CustomerPage from "./pages/CustomerPage";
+import CashbookPage from "./pages/CashbookPage";
+import BusinessExpensesPage from "./pages/BusinessExpensesPage";
 import { AuthProvider } from "./context/AuthContext";
 import { isFirebaseConfigured } from "./firebase";
 import { cardClass } from "./constants/styles";
@@ -45,6 +47,8 @@ function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/cashbook" element={<ProtectedRoute><CashbookPage /></ProtectedRoute>} />
+            <Route path="/business-expenses" element={<ProtectedRoute><BusinessExpensesPage /></ProtectedRoute>} />
             {/* unknown URL → home */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

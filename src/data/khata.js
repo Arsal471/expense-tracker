@@ -34,3 +34,14 @@ export function addKhataEntry(uid, data) {
 export function reverseKhataEntry(uid, id) {
   updateDoc(doc(khataCol(uid), id), { reversed: true, reversedAt: Date.now() }).catch(report);
 }
+
+// 💼 Business expenses + cashbook entries: users/<uid>/business/<id>
+const businessCol = (uid) => collection(db, "users", uid, "business");
+
+export function addBusinessEntry(uid, data) {
+  addDoc(businessCol(uid), { ...data, reversed: false, createdAt: Date.now() }).catch(report);
+}
+
+export function reverseBusinessEntry(uid, id) {
+  updateDoc(doc(businessCol(uid), id), { reversed: true, reversedAt: Date.now() }).catch(report);
+}
