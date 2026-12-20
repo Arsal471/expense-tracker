@@ -3,6 +3,8 @@ import Header from "./components/Header";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import TrackerPage from "./pages/Tracker";
+import KhataPage from "./pages/KhataPage";
+import CustomerPage from "./pages/CustomerPage";
 import { AuthProvider } from "./context/AuthContext";
 import { isFirebaseConfigured } from "./firebase";
 import { cardClass } from "./constants/styles";
@@ -24,6 +26,22 @@ function App() {
               element={
                 <ProtectedRoute>
                   <TrackerPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/khata"
+              element={
+                <ProtectedRoute>
+                  <KhataPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/khata/:id"
+              element={
+                <ProtectedRoute>
+                  <CustomerPage />
                 </ProtectedRoute>
               }
             />

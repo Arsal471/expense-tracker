@@ -18,13 +18,15 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 🌙 Dark mode (remembered across visits)
 - 📱 Responsive layout for mobile and desktop
 - 💾 **Backup & Restore** — save all data as a JSON file (share sheet on phones) and restore it on any device without duplicates
+- 📒 **Digital Khata** — customers with opening balance, "You Gave" (udhaar) / "You Got" (payment, with method: Cash, Easypaisa, JazzCash, Raast…), per-customer running balance, total Lena/Dena, search & filter, reverse instead of delete (audit trail), WhatsApp payment reminder and customer ledger PDF
+- ☁️ **Cloud sync with Firestore** — data syncs across all your devices and works offline; old localStorage data is moved to the cloud automatically
 - 📲 **Installable PWA** — add it to your phone's home screen; opens full-screen and works offline
 
 ## 🛠️ Tech Stack
 
 - React 19 + Vite
 - Tailwind CSS v4
-- Firebase Authentication
+- Firebase Authentication + Cloud Firestore (offline cache)
 - React Router (protected routes)
 - jsPDF + jspdf-autotable (PDF reports, loaded on demand)
 - Hooks used: `useReducer`, `useMemo`, `useCallback`, `useContext`, `useRef`, `useEffect`, `React.memo`
@@ -54,10 +56,15 @@ In the Firebase console, enable **Email/Password** and **Google** under *Authent
 npm run dev
 ```
 
+### ☁️ Firestore setup (one time)
+
+1. Firebase console → **Build → Firestore Database → Create database** (production mode, any location).
+2. **Rules** tab → paste the contents of [`firestore.rules`](firestore.rules) → **Publish**.
+
 ## 📌 Notes
 
-Entries are stored in the browser's `localStorage`, separately for each user — use **Backup** regularly to keep a copy.
-Planned next step: move storage to **Cloud Firestore** so data syncs across devices.
+Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`), so each user only sees their own data.
+On first login on a device, entries saved in that browser's `localStorage` are uploaded once (a copy is kept as `expenses_backup_<uid>`).
 
 ## 👤 Author
 

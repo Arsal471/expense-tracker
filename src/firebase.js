@@ -1,5 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 
 // 🔑 Keys come from .env (Vite only exposes variables prefixed with VITE_)
 const firebaseConfig = {
@@ -17,3 +18,12 @@ export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey);
 const app = isFirebaseConfigured ? initializeApp(firebaseConfig) : null;
 export const auth = app ? getAuth(app) : null;
 export const googleProvider = new GoogleAuthProvider();
+
+// ☁️ Firestore database. The local cache keeps data on the device, so the app
+// works offline and syncs to the cloud (and other devices) when back online.
+export const db = app
+  ? initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      ignoreUndefinedProperties: true,
+    })
+  : null;
