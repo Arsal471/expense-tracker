@@ -1,0 +1,82 @@
+// 🤝 Loans as a list: each "lend" (or "borrow") entry is one loan, and the money paid back is taken off it.
+// The entries are the same ones the Personal page uses, so balances there always match.
+//   lend / borrow   { ..., dueDate }   dueDate is optional
+//   collect / repay { ..., loanId }    loanId says which loan was paid; older entries don't have it
+
+export const SIDES = {
+  lent: { loan: "lend", payment: "collect" },
+  borrowed: { loan: "borrow", payment: "repay" },
+};
+
+const personKey = (e) => e.category.trim().toLowerCase();
+const byDate = (a, b) => a.date.localeCompare(b.date) || a.id - b.id;
+
+// The title the app writes itself when no note was typed
+export const autoTitle = (type, person) =>
+  ({
+    borrow: `Loan from ${person}`,
+    lend: `Loan to ${person}`,
+    repay: `Repaid ${person}`,
+    collect: `${person} repaid me`,
+  })[type];
+
+// [{ id, person, amount, date, dueDate, note, paid, left, settled, settledOn, payments: [{ entry, amount }] }]
+// Payments without a loanId (or more than that loan needs) pay the person's oldest loans first.
+export function getLoans(entries, side = "lent") {
+  const { loan: loanType, payment: paymentType } = SIDES[side];
+  const loans = entries
+    .filter((e) => e.type === loanType)
+    .sort(byDate)
+    .map((e) => ({
+      id: e.id,
+      person: e.category,
+      amount: e.amount,
+      date: e.date,
+      dueDate: e.dueDate || "",
+      note: e.title === autoTitle(e.type, e.category) ? "" : e.title,
+      entry: e,
+      key: personKey(e),
+      paid: 0,
+      left: e.amount,
+      payments: [],
+    }));
+
+  // takes what it can off one loan and returns the money that is left over
+  const pay = (loan, entry, money) => {
+    const part = Math.min(money, loan.left);
+    if (part <= 0) return money;
+    loan.paid += part;
+    loan.left -= part;
+    loan.payments.push({ entry, amount: part });
+    return money - part;
+  };
+
+  const payments = entries.filter((e) => e.type === paymentType).sort(byDate);
+  const rest = payments.map((entry) => {
+    const loan = loans.find((l) => l.id === entry.loanId && l.key === personKey(entry));
+    return { entry, money: loan ? pay(loan, entry, entry.amount) : entry.amount };
+  });
+  rest.forEach(({ entry, money }) => {
+    loans.filter((l) => l.key === personKey(entry)).forEach((l) => (money = pay(l, entry, money)));
+  });
+
+  return loans.map((l) => {
+    const settled = l.left <= 0;
+    l.payments.sort((a, b) => byDate(a.entry, b.entry));
+    return { ...l, settled, settledOn: settled ? l.payments.at(-1)?.entry.date || l.date : "" };
+  });
+}
+
+// { total, paid, left } for a list from getLoans()
+export function loanTotals(loans) {
+  return loans.reduce(
+    (sum, l) => ({ total: sum.total + l.amount, paid: sum.paid + l.paid, left: sum.left + l.left }),
+    { total: 0, paid: 0, left: 0 },
+  );
+}
+
+// Active loans: nearest due date first, loans without a due date after them (oldest first)
+export const sortActive = (loans) =>
+  loans
+    .filter((l) => !l.settled)
+    .sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999") || a.date.localeCompare(b.date));

@@ -42,6 +42,7 @@ function EditExpenseModal({ expense, entries, onSave, onClose }) {
                 ? ""
                 : expense.category,
             date: expense.date,
+            dueDate: expense.dueDate || "",
           }}
           submitLabel={t("Save Changes")}
           onSubmit={onSave}

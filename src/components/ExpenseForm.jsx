@@ -34,6 +34,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
   const isSavings = form.type === "saving" || form.type === "withdrawal";
   const isWithdrawal = form.type === "withdrawal";
   const isLoanType = isLoan(form.type);
+  const canHaveDueDate = form.type === "lend" || form.type === "borrow";
   const categories = categoriesFor(form.type);
 
   // Balances *without* the entry being edited (so its own amount counts as available)
@@ -116,11 +117,13 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
     }
 
     setError("");
-    onSubmit({ type: form.type, title, amount, category, date: form.date });
+    const data = { type: form.type, title, amount, category, date: form.date };
+    if (canHaveDueDate) data.dueDate = form.dueDate || "";
+    onSubmit(data);
 
     if (resetAfterSubmit) {
       // keep the last type, category and date — handy when adding several in a row
-      setForm({ ...form, title: "", amount: "" });
+      setForm({ ...form, title: "", amount: "", dueDate: "" });
       if (isTouchDevice()) {
         document.activeElement?.blur(); // 📱 close the keyboard after saving
       } else {
@@ -329,6 +332,13 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
           />
         </div>
       </div>
+
+      {canHaveDueDate && (
+        <div>
+          <label className={labelClass} htmlFor="dueDate">{t("Due date (optional)")}</label>
+          <input id="dueDate" name="dueDate" type="date" value={form.dueDate || ""} onChange={handleChange} className={inputClass} />
+        </div>
+      )}
 
       {!isLoanType && (
         <div>
