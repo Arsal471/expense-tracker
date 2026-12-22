@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { addContacts, canReadContacts, clearContacts, parseVcf, pickFromPhone, readContacts, searchContacts } from "../utils/contacts";
 import { iconButton, inputClass, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "./Icon";
+import { ask } from "../utils/ask";
 import { t, ltr } from "../i18n";
 
 const SHOWN = 100; // more than this is found by searching
@@ -55,6 +56,13 @@ function ContactPicker({ uid, onSelect, onClose }) {
     else setMessage(t("This is not a contacts file (.vcf)."));
   }
 
+  async function clear() {
+    if (!(await ask({ text: t("Remove the contact list from this phone?"), detail: t("The contacts in your phone stay as they are."), yes: t("Remove") }))) return;
+    clearContacts(uid);
+    setList([]);
+    setSearch("");
+  }
+
   const choose = (contact, phone) => onSelect({ name: contact.name.slice(0, 40), phone });
 
   // outside the customer form, so Enter in the search box does not save the customer
@@ -105,7 +113,7 @@ function ContactPicker({ uid, onSelect, onClose }) {
         </div>
         <div className="mt-1 flex justify-between">
           <button type="button" onClick={onClose} className="min-h-11 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300">{t("Type it myself")}</button>
-          {list.length > 0 && <button type="button" onClick={() => { clearContacts(uid); setList([]); setSearch(""); }} className="min-h-11 text-sm font-semibold text-rose-600 hover:underline dark:text-rose-400">{t("Remove list from this phone")}</button>}
+          {list.length > 0 && <button type="button" onClick={clear} className="min-h-11 text-sm font-semibold text-rose-600 hover:underline dark:text-rose-400">{t("Remove list from this phone")}</button>}
         </div>
       </div>
     </dialog>,

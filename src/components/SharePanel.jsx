@@ -6,6 +6,7 @@ import { formatMoney } from "../utils/helpers";
 import { showNotice } from "../utils/notice";
 import { cardClass, iconButton, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "./Icon";
+import { ask } from "../utils/ask";
 import { t } from "../i18n";
 
 // 🔗 Make, send and turn off the customer's khata link
@@ -33,8 +34,8 @@ function SharePanel({ uid, customer, entries, settings, tokens, onClose }) {
     }
   }
 
-  function turnOff() {
-    if (!confirm(t("Turn off this link? {0} will not be able to open it any more.", customer.name))) return;
+  async function turnOff() {
+    if (!(await ask({ text: t("Turn off this link? {0} will not be able to open it any more.", customer.name), yes: t("Turn off link") }))) return;
     run(() => removeLinks(tokens));
   }
 
@@ -94,7 +95,7 @@ export function LinkReply({ name, reply, balance }) {
     <section className={"rounded-2xl p-4 " + (wrong ? "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300")}>
       <div className="flex items-start justify-between gap-3">
         <p className="font-semibold">{wrong ? t("{0} says the khata is wrong", name) : t("{0} says the khata is right", name)}</p>
-        <button onClick={() => clearReply(reply.docId)} className="-my-2.5 min-h-11 shrink-0 text-sm font-semibold underline">{t("Remove")}</button>
+        <button onClick={async () => (await ask({ text: t("Remove this answer from {0}?", name), detail: reply.note, yes: t("Remove") })) && clearReply(reply.docId)} className="-my-2.5 min-h-11 shrink-0 text-sm font-semibold underline">{t("Remove")}</button>
       </div>
       {reply.note && <p dir="auto" className="mt-1 text-sm break-words">{reply.note}</p>}
       {reply.balance !== balance && <p className="mt-1 text-sm">{t("The balance was {0} at that time.", formatMoney(Math.abs(reply.balance)))}</p>}

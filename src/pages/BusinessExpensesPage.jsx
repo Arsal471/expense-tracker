@@ -12,6 +12,7 @@ import { formatMoney, formatDate, formatMonth, today } from "../utils/helpers";
 import { cardClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 import { currencyMark } from "../utils/currency";
+import { ask } from "../utils/ask";
 import { t } from "../i18n";
 
 // 🧾 Business expenses (kept separate from personal expenses)
@@ -82,8 +83,8 @@ function BusinessExpensesPage() {
     setForm({ ...blank, category: form.category === "__new" ? category : form.category, method: form.method });
   }
 
-  function handleReverse(e) {
-    if (confirm(t("Reverse this {0} expense? It stays in history but no longer counts.", formatMoney(e.amount)))) {
+  async function handleReverse(e) {
+    if (await ask({ text: t("Reverse this {0} expense? It stays in history but no longer counts.", formatMoney(e.amount)), detail: e.note || t(e.category), yes: t("Reverse") })) {
       reverseBusinessEntry(uid, e.docId);
     }
   }
@@ -157,7 +158,7 @@ function BusinessExpensesPage() {
                     {r.note || t(r.category)} <span className="text-xs text-slate-500 dark:text-slate-400">· {t("day {0}", r.day)} · {formatMoney(r.amount)}</span>
                   </span>
                   <button
-                    onClick={() => confirm(t('Stop the monthly "{0}" expense? Past entries stay.', r.note || t(r.category))) && stopRecurring(uid, r.docId)}
+                    onClick={async () => (await ask({ text: t('Stop the monthly "{0}" expense? Past entries stay.', r.note || t(r.category)), yes: t("Stop") })) && stopRecurring(uid, r.docId)}
                     className="shrink-0 text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline"
                   >
                     {t("Stop")}

@@ -5,6 +5,7 @@ import { joinUrl } from "../utils/shares";
 import { showNotice } from "../utils/notice";
 import { cardClass, iconButton, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "./Icon";
+import { ask } from "../utils/ask";
 import { t } from "../i18n";
 
 // 🤝 Keep this khata together with the other person: invite, cancel, stop
@@ -42,8 +43,12 @@ function TogetherPanel({ uid, customer, entries, settings, share, onClose }) {
     }
   }
 
-  function stop() {
-    if (!confirm(t("Stop keeping this khata together with {0}? You both keep a copy. Entries that are not accepted yet will not count.", customer.name))) return;
+  async function cancel() {
+    if (await ask({ text: t("Cancel this invitation?"), detail: t("The link will not work any more."), yes: t("Cancel invitation") })) run(() => cancelShare(share.docId));
+  }
+
+  async function stop() {
+    if (!(await ask({ text: t("Stop keeping this khata together with {0}? You both keep a copy. Entries that are not accepted yet will not count.", customer.name), yes: t("Stop") }))) return;
     run(() => endShare(uid, share.docId));
   }
 
@@ -79,7 +84,7 @@ function TogetherPanel({ uid, customer, entries, settings, share, onClose }) {
                 ))}
                 <button onClick={copy} className={secondaryButton + " flex-1"}>{t("Copy link")}</button>
               </div>
-              <button onClick={() => run(() => cancelShare(share.docId))} className="mt-2 min-h-11 text-sm font-semibold text-rose-600 hover:underline dark:text-rose-400">{t("Cancel invitation")}</button>
+              <button onClick={cancel} className="mt-2 min-h-11 text-sm font-semibold text-rose-600 hover:underline dark:text-rose-400">{t("Cancel invitation")}</button>
             </>
           ) : (
             <button

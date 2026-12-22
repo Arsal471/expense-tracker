@@ -15,6 +15,7 @@ import { formatDate, formatMoney, getLoanPeople } from "../utils/helpers";
 import { autoTitle, getLoans, loanMessage, loanTotals, SIDES, sortActive } from "../utils/loans";
 import { showNotice } from "../utils/notice";
 import { cardClass, headingClass, pillClass, primaryButton } from "../constants/styles";
+import { ask } from "../utils/ask";
 import { t } from "../i18n";
 
 // 🤝 Loans: who has your money (Lent) and whose money you have (Borrowed).
@@ -77,12 +78,12 @@ function LoansPage() {
 
   // Payments made for this loan go with it, otherwise they would count as money from nowhere.
   // A payment shared with another loan (old entries without a loanId) stays.
-  function handleDelete(loan) {
+  async function handleDelete(loan) {
     const own = loan.payments.filter((p) => p.amount === p.entry.amount).map((p) => p.entry);
     const question = own.length > 0
       ? t("Delete this loan of {0} and its payments?", formatMoney(loan.amount))
       : t("Delete this loan of {0}?", formatMoney(loan.amount));
-    if (confirm(question)) remove([loan.entry, ...own], t("Loan deleted"));
+    if (await ask({ text: question, detail: [loan.person, loan.note].filter(Boolean).join(" · ") })) remove([loan.entry, ...own], t("Loan deleted"));
   }
 
   if (loading) {
@@ -100,7 +101,9 @@ function LoansPage() {
           onPay={handlePay}
           onEdit={(l, data) => store.updateEntry(uid, l.id, data)}
           onDelete={handleDelete}
-          onDeletePayment={(entry) => remove([entry], t("Payment deleted"))}
+          onDeletePayment={async (entry) => {
+            if (await ask({ text: t("Delete this payment of {0}?", formatMoney(entry.amount)), detail: entry.category })) remove([entry], t("Payment deleted"));
+          }}
         />
       ))}
     </ul>

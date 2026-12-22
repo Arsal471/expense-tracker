@@ -187,7 +187,7 @@ function useSharedJobs({ uid, khata, customers, notifications, banners }) {
     const text = eventText(latest);
     const url = "/khata/" + latest.customerId + (latest.entryId ? "?show=" + latest.entryId : "");
     if (document.visibilityState === "visible") {
-      showNotice({ text, seconds: 10, action: { label: t("Open"), onClick: () => navigate(url) } });
+      showNotice({ news: true, text, seconds: 10, action: { label: t("Open"), onClick: () => navigate(url) } });
     } else if (notifications) {
       showSystemNotification("Budget Khata", { body: text, tag: "khata-" + (latest.entryId || latest.shareId), data: { url } });
     }

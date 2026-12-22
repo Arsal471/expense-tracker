@@ -8,6 +8,7 @@ import { formatPhone } from "../utils/khata";
 import LanguageSwitch from "../components/LanguageSwitch";
 import PinInput from "../components/PinInput";
 import Icon from "../components/Icon";
+import { ask } from "../utils/ask";
 import { t } from "../i18n";
 
 // ⚙️ Business name, phone and the reminder message
@@ -132,7 +133,7 @@ function KhataBackup({ uid }) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!confirm(t("Restore this backup? Items in it are added or updated. Nothing is deleted."))) return;
+    if (!(await ask({ text: t("Restore this backup? Items in it are added or updated. Nothing is deleted."), yes: t("Restore") }))) return;
     setBusy(true);
     try {
       const { restoreKhataBackup } = await import("../utils/khataBackup");

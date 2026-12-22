@@ -22,6 +22,7 @@ import { showNotice } from "../utils/notice";
 import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, pillClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 import { currencyMark } from "../utils/currency";
+import { ask } from "../utils/ask";
 import { t, ltr } from "../i18n";
 
 // 📖 One customer's ledger: give udhaar, receive payment, reminders, PDF
@@ -161,14 +162,15 @@ function CustomerPage() {
     return receiptMessage({ party: customer, entry, balance, businessName, paymentDetails: settings.paymentDetails, link: tokens[0] && linkUrl(tokens[0]) });
   }
 
-  function handleDeleteEntry(entry) {
+  async function handleDeleteEntry(entry) {
+    const question = { text: t("Delete this entry of {0}?", formatMoney(entry.amount)), detail: [customer.name, entry.note, formatDate(entry.date)].filter(Boolean).join(" · ") };
     if (entry.shareId) {
-      if (!entry.counted) return confirm(t("Delete this entry of {0}?", formatMoney(entry.amount))) && together.withdraw(entry);
-      if (!confirm(t("Ask {0} to delete this entry of {1}? It stays until they accept.", customer.name, formatMoney(entry.amount)))) return;
+      if (!entry.counted) return (await ask(question)) && together.withdraw(entry);
+      if (!(await ask({ ...question, text: t("Ask {0} to delete this entry of {1}? It stays until they accept.", customer.name, formatMoney(entry.amount)) }))) return;
       if (editing?.docId === entry.docId) close();
       return together.remove(entry);
     }
-    if (!confirm(t("Delete this entry of {0}?", formatMoney(entry.amount)))) return;
+    if (!(await ask(question))) return;
     if (editing?.docId === entry.docId) close();
     deleteKhataEntry(uid, entry.docId);
     if (entry.dueDate && !customer.dueDate) updateCustomer(uid, customer.docId, { dueDate: entry.dueDate }); // due again
@@ -180,8 +182,8 @@ function CustomerPage() {
     });
   }
 
-  function handleDelete() {
-    if (confirm(t("Delete {0}? This cannot be undone.", customer.name))) {
+  async function handleDelete() {
+    if (await ask({ text: t("Delete {0}? This cannot be undone.", customer.name) })) {
       deleteCustomer(uid, customer.docId);
       if (tokens.length) removeLinks(tokens).catch((err) => console.error("Link:", err));
       navigate("/khata");

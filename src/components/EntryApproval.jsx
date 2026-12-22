@@ -3,6 +3,7 @@ import { useSharedKhata } from "../hooks/useSharedKhata";
 import { formatDate, formatMoney, formatTime } from "../utils/helpers";
 import { PARTY } from "../utils/khata";
 import { inputClass } from "../constants/styles";
+import { ask } from "../utils/ask";
 import { t } from "../i18n";
 
 const smallButton = "min-h-11 rounded-xl px-4 text-sm font-semibold transition ";
@@ -64,7 +65,11 @@ export function Answer({ entry }) {
 
 function TakeBack({ entry }) {
   const { withdraw } = useSharedKhata();
-  return <button onClick={() => withdraw(entry)} className={linkButton}>{entry.counted ? t("Keep the old entry") : t("Remove this entry")}</button>;
+  async function handleClick() {
+    if (!entry.counted && !(await ask({ text: t("Delete this entry of {0}?", formatMoney(entry.amount)), detail: entry.note }))) return;
+    withdraw(entry);
+  }
+  return <button onClick={handleClick} className={linkButton}>{entry.counted ? t("Keep the old entry") : t("Remove this entry")}</button>;
 }
 
 // Only the fields that are different

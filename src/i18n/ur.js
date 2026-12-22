@@ -793,4 +793,13 @@ export default {
   "US Dollar": "امریکی ڈالر",
   "British Pound": "برطانوی پاؤنڈ",
   "Euro": "یورو",
+  "Remove the contact list from this phone?": "رابطوں کی فہرست اس فون سے ہٹائیں؟",
+  "The contacts in your phone stay as they are.": "فون کے اپنے رابطے ویسے ہی رہیں گے۔",
+  "Cancel this invitation?": "یہ دعوت منسوخ کریں؟",
+  "The link will not work any more.": "لنک اب نہیں چلے گا۔",
+  "Remove this answer from {0}?": "{0} کا یہ جواب ہٹائیں؟",
+  "Reverse": "واپس کریں",
+  "Remove your photo?": "اپنی تصویر ہٹائیں؟",
+  "Delete all": "سب مٹائیں",
+  "Delete this payment of {0}?": "{0} کی یہ ادائیگی مٹائیں؟",
 };

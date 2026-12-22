@@ -9,6 +9,7 @@ import { formatMoney, formatDate, formatMonth, today, startOfWeek } from "../uti
 import { cardClass, gaveButton, inputClass, labelClass, outButton, pillClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 import { currencyMark } from "../utils/currency";
+import { ask } from "../utils/ask";
 import { t, tAuto } from "../i18n";
 
 const SOURCE_TAG = { cashbook: "", expense: t("Expense"), khata: t("Khata") };
@@ -63,8 +64,8 @@ function CashbookPage() {
     setMode(null);
   }
 
-  function handleReverse(f) {
-    if (confirm(t("Reverse this {0} entry? It stays in history but no longer counts.", formatMoney(f.amount)))) {
+  async function handleReverse(f) {
+    if (await ask({ text: t("Reverse this {0} entry? It stays in history but no longer counts.", formatMoney(f.amount)), detail: f.note || t(f.category), yes: t("Reverse") })) {
       reverseBusinessEntry(uid, f.docId);
     }
   }

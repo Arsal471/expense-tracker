@@ -12,6 +12,7 @@ import { stopPush } from "../utils/push";
 import LanguageSwitch from "../components/LanguageSwitch";
 import Icon from "../components/Icon";
 import { cardClass, inputClass, labelClass, pillClass, primaryButton, secondaryButton } from "../constants/styles";
+import { ask } from "../utils/ask";
 import { t, ltr } from "../i18n";
 
 // 👤 The user: photo, name, phone, password, preferences, log out
@@ -69,7 +70,7 @@ function Photo({ user }) {
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <button onClick={() => camera.current.click()} className={secondaryButton + " min-h-11"}>{t("Take photo")}</button>
         <button onClick={() => gallery.current.click()} className={secondaryButton + " min-h-11"}>{t("Choose from gallery")}</button>
-        {photo && <button onClick={() => removePhoto(user.uid)} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">{t("Remove photo")}</button>}
+        {photo && <button onClick={async () => (await ask({ text: t("Remove your photo?"), yes: t("Remove") })) && removePhoto(user.uid)} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">{t("Remove photo")}</button>}
       </div>
       <input ref={camera} type="file" accept="image/*" capture="user" onChange={choose} className="hidden" />
       <input ref={gallery} type="file" accept="image/*" onChange={choose} className="hidden" />

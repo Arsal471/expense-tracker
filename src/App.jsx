@@ -3,6 +3,7 @@ import Header from "./components/Header";
 import BackgroundJobs from "./components/BackgroundJobs";
 import LockGate from "./components/LockGate";
 import NoticeBar from "./components/NoticeBar";
+import ConfirmDialog from "./components/ConfirmDialog";
 import OfflineBar from "./components/OfflineBar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
@@ -89,6 +90,7 @@ function OwnerApp() {
           </Routes>
           <NoticeBar />
         </LockGate>
+        <ConfirmDialog />
       </div>
       </KhataProvider>
     </AuthProvider>

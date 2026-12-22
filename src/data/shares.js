@@ -128,7 +128,7 @@ export async function saveStep(sid, id, data, isNew = false) {
     return true;
   } catch (err) {
     console.error("Shared khata:", err);
-    showNotice({ text: t("Not saved: the other person changed this entry first. Check it and try again.") });
+    showNotice({ important: true, text: t("Not saved: the other person changed this entry first. Check it and try again.") });
     return false;
   }
 }
