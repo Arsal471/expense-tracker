@@ -6,10 +6,10 @@ import { AttachmentPicker, AttachmentButton } from "../components/Attachment";
 import { useSettings } from "../data/settings";
 import { useAuth } from "../context/AuthContext";
 import { useUserCollection } from "../hooks/useUserCollection";
-import { addKhataEntry, reverseKhataEntry, updateCustomer, deleteCustomer, saveAttachment } from "../data/khata";
+import { addKhataEntry, updateKhataEntry, deleteKhataEntry, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
 import { getCustomerBalances, getLedger, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText } from "../utils/khata";
 import { formatMoney, formatDate, today } from "../utils/helpers";
-import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, secondaryButton } from "../constants/styles";
+import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, pillClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 
 // 📖 One customer's ledger: give udhaar, receive payment, reminders, PDF
@@ -30,6 +30,7 @@ function CustomerPage() {
     return ["gave", "got", "remind"].includes(entry) ? entry : null;
   }); // null | "gave" | "got" | "edit" | "remind"
   const [form, setForm] = useState({ amount: "", date: today(), note: "", method: "Cash", receipt: "" });
+  const [editing, setEditing] = useState(null); // the entry being edited, null = new entry
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
 
@@ -64,13 +65,29 @@ function CustomerPage() {
 
   function close() {
     setMode(null);
+    setEditing(null);
     if (params.has("entry")) setParams({}, { replace: true }); // so a refresh doesn't open the form again
   }
 
   function openForm(type) {
     setMode(type);
+    setEditing(null);
     setError("");
     setForm({ amount: "", date: today(), note: "", method: "Cash", receipt: "" });
+  }
+
+  function openEdit(entry) {
+    setMode(entry.type);
+    setEditing(entry);
+    setError("");
+    setForm({
+      amount: String(entry.amount),
+      date: entry.date,
+      note: entry.note || "",
+      method: entry.method || "Cash",
+      receipt: "",
+      attachmentId: entry.attachmentId || "", // photo already saved with this entry
+    });
   }
 
   function handleChange(e) {
@@ -82,22 +99,29 @@ function CustomerPage() {
     const amount = Number(form.amount);
     if (form.amount === "" || isNaN(amount) || amount <= 0) return setError("Enter an amount greater than 0");
     if (!form.date) return setError("Please pick a date");
-    addKhataEntry(uid, {
-      customerId: customer.docId,
+    const data = {
       type: mode,
       amount,
       date: form.date,
       note: form.note.trim(),
       method: mode === words.methodOn ? form.method : "",
-      attachmentId: form.receipt ? saveAttachment(uid, form.receipt) : "",
-    });
+      attachmentId: form.receipt ? saveAttachment(uid, form.receipt) : form.attachmentId || "",
+    };
+    if (editing) {
+      updateKhataEntry(uid, editing.docId, data);
+      // photo was removed or replaced
+      if (editing.attachmentId && editing.attachmentId !== data.attachmentId) deleteAttachment(uid, editing.attachmentId);
+    } else {
+      addKhataEntry(uid, { ...data, customerId: customer.docId });
+    }
     navigator.vibrate?.(30);
     close();
   }
 
-  function handleReverse(entry) {
-    if (confirm(`Reverse this entry of ${formatMoney(entry.amount)}? It stays in history but no longer counts.`)) {
-      reverseKhataEntry(uid, entry.docId);
+  function handleDeleteEntry(entry) {
+    if (confirm(`Delete this entry of ${formatMoney(entry.amount)}? This cannot be undone.`)) {
+      deleteKhataEntry(uid, entry);
+      if (editing?.docId === entry.docId) close();
     }
   }
 
@@ -201,12 +225,21 @@ function CustomerPage() {
         </section>
       )}
 
-      {/* ➕ New entry */}
+      {/* ➕ New entry / ✏️ edit entry. key: a fresh form each time, so the amount gets focus and scrolls into view */}
       {(mode === "gave" || mode === "got") && (
-        <section className={cardClass}>
-          <h3 className={"mb-3 text-lg font-bold"}>
-            {(mode === "gave" ? words.gave : words.got) + ", " + customer.name}
+        <section key={editing?.docId || "new"} className={cardClass}>
+          <h3 className="mb-3 text-lg font-bold">
+            {editing ? "Edit entry" : (mode === "gave" ? words.gave : words.got) + ", " + customer.name}
           </h3>
+          {editing && (
+            <div className="mb-3 flex flex-wrap gap-2">
+              {["gave", "got"].map((type) => (
+                <button key={type} type="button" aria-pressed={mode === type} onClick={() => setMode(type)} className={pillClass(mode === type)}>
+                  {words[type]}
+                </button>
+              ))}
+            </div>
+          )}
           <form onSubmit={handleSave} className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <div>
@@ -230,11 +263,23 @@ function CustomerPage() {
               <label className={labelClass}>Description (optional)</label>
               <input name="note" value={form.note} onChange={handleChange} className={inputClass} placeholder={mode === words.methodOn ? "e.g. partial payment" : "e.g. 2 bags of rice"} />
             </div>
-            <AttachmentPicker value={form.receipt} onChange={(receipt) => setForm({ ...form, receipt })} />
+            {form.attachmentId ? (
+              <div>
+                <p className={labelClass}>Receipt photo</p>
+                <div className="flex items-center gap-2">
+                  <AttachmentButton uid={uid} id={form.attachmentId} />
+                  <button type="button" onClick={() => setForm({ ...form, attachmentId: "" })} className="py-2 text-sm font-medium text-rose-600 hover:underline dark:text-rose-400">
+                    Remove photo
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <AttachmentPicker value={form.receipt} onChange={(receipt) => setForm({ ...form, receipt })} />
+            )}
             {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
             <div className="flex gap-2">
               <button type="submit" className={"flex-1 " + (mode === "gave" ? gaveButton : gotButton)}>
-                Save
+                {editing ? "Save changes" : "Save"}
               </button>
               <button type="button" onClick={close} className={secondaryButton}>Cancel</button>
             </div>
@@ -262,16 +307,21 @@ function CustomerPage() {
                     {e.reversed && " · reversed"}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-2">
                   <span className={"whitespace-nowrap font-semibold tabular-nums " + (e.type === "gave" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")}>
                     {e.type === "gave" ? "−" : "+"}{formatMoney(e.amount)}
                   </span>
-                  {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} />}
-                  {!e.reversed && (
-                    <button onClick={() => handleReverse(e)} title="Reverse (undo) this entry" className="rounded p-2.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800">
-                      <Icon name="undo" className="text-base" />
+                  <div className="-mr-2.5 flex items-center">
+                    {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} />}
+                    {!e.reversed && (
+                      <button onClick={() => openEdit(e)} aria-label="Edit entry" title="Edit entry" className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
+                        <Icon name="edit" />
+                      </button>
+                    )}
+                    <button onClick={() => handleDeleteEntry(e)} aria-label="Delete entry" title="Delete entry" className="rounded-xl p-2.5 text-slate-500 hover:bg-rose-100 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-500/20">
+                      <Icon name="trash" />
                     </button>
-                  )}
+                  </div>
                 </div>
               </li>
             ))}

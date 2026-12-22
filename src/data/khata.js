@@ -3,7 +3,8 @@
 //    users/<uid>/khata/<txnId>           { customerId, type, amount, date, note, method, createdAt, reversed }
 // type: "gave" (you gave udhaar / goods → they owe you more)
 //       "got"  (you received money → they owe you less)
-// Entries are never deleted: a mistake is "reversed" (kept in history, left out of balances).
+// Khata entries can be edited or deleted. Older ones may still be "reversed" (kept in history, left out of balances);
+// cashbook and business expense entries are still reversed, not deleted.
 import { collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc } from "firebase/firestore";
 import { db } from "../firebase";
 
@@ -31,8 +32,14 @@ export function addKhataEntry(uid, data) {
   addDoc(khataCol(uid), { ...data, reversed: false, createdAt: Date.now() }).catch(report);
 }
 
-export function reverseKhataEntry(uid, id) {
-  updateDoc(doc(khataCol(uid), id), { reversed: true, reversedAt: Date.now() }).catch(report);
+export function updateKhataEntry(uid, id, data) {
+  updateDoc(doc(khataCol(uid), id), { ...data, updatedAt: Date.now() }).catch(report);
+}
+
+// Deletes the entry for good, and its receipt photo
+export function deleteKhataEntry(uid, entry) {
+  deleteDoc(doc(khataCol(uid), entry.docId)).catch(report);
+  if (entry.attachmentId) deleteAttachment(uid, entry.attachmentId);
 }
 
 // 💼 Business expenses + cashbook entries: users/<uid>/business/<id>
@@ -57,6 +64,10 @@ export function saveAttachment(uid, dataUrl) {
   const ref = doc(collection(db, "users", uid, "attachments"));
   setDoc(ref, { dataUrl, createdAt: Date.now() }).catch(report);
   return ref.id;
+}
+
+export function deleteAttachment(uid, id) {
+  deleteDoc(doc(db, "users", uid, "attachments", id)).catch(report);
 }
 
 export async function loadAttachment(uid, id) {

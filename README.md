@@ -18,7 +18,7 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 🌙 Dark mode (remembered across visits)
 - 📱 Responsive layout for mobile and desktop
 - 💾 **Backup & Restore** — save all data as a JSON file (share sheet on phones) and restore it on any device without duplicates
-- 📒 **Digital Khata** — customers with opening balance, "You Gave" (udhaar) / "You Got" (payment, with method: Cash, Easypaisa, JazzCash, Raast…), per-customer running balance, total Lena/Dena, search & filter, reverse instead of delete (audit trail), WhatsApp payment reminder and customer ledger PDF
+- 📒 **Digital Khata** — customers with opening balance, "You Gave" (udhaar) / "You Got" (payment, with method: Cash, Easypaisa, JazzCash, Raast…), per-customer running balance, total Lena/Dena, search & filter, edit or delete any entry, WhatsApp payment reminder and customer ledger PDF
 - 🚚 **Suppliers** — separate supplier ledgers (purchases on credit, payments made, outstanding payable)
 - 💵 **Cashbook** — daily / weekly / monthly opening, cash in, cash out and closing cash; cash expenses and cash khata payments are added automatically
 - 🧾 **Business expenses** — kept separate from personal ones, PRD default categories plus custom ones, monthly breakdown
