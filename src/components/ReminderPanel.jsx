@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { updateCustomer, logReminder } from "../data/khata";
 import { fillTemplate } from "../data/settings";
-import { toWhatsAppNumber } from "../utils/khata";
+import { toWhatsAppNumber, whatsAppLink } from "../utils/khata";
 import { formatDate, today } from "../utils/helpers";
 import { cardClass, inputClass, labelClass, secondaryButton } from "../constants/styles";
 import Icon from "./Icon";
@@ -11,7 +11,7 @@ import Icon from "./Icon";
 function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
   const [dueDate, setDueDate] = useState(customer.dueDate || "");
   const [text, setText] = useState(() =>
-    fillTemplate(settings.reminderTemplate, { name: customer.name, amount: balance, businessName: settings.businessName }),
+    fillTemplate(settings.reminderTemplate, { name: customer.name, amount: balance, businessName: settings.businessName, paymentDetails: settings.paymentDetails }),
   );
   const [saved, setSaved] = useState(false);
   const number = toWhatsAppNumber(customer.phone);
@@ -27,7 +27,7 @@ function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
     logReminder(uid, { customerId: customer.docId, channel, amount: balance });
   }
 
-  const waLink = `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+  const waLink = whatsAppLink(customer.phone, text);
   // "?&body=" works on both Android and iPhone
   const smsLink = `sms:${customer.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(text)}`;
 

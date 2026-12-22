@@ -36,10 +36,14 @@ export function updateKhataEntry(uid, id, data) {
   updateDoc(doc(khataCol(uid), id), { ...data, updatedAt: Date.now() }).catch(report);
 }
 
-// Deletes the entry for good, and its receipt photo
-export function deleteKhataEntry(uid, entry) {
-  deleteDoc(doc(khataCol(uid), entry.docId)).catch(report);
-  if (entry.attachmentId) deleteAttachment(uid, entry.attachmentId);
+// The receipt photo is deleted separately, once the time to undo is over
+export function deleteKhataEntry(uid, id) {
+  deleteDoc(doc(khataCol(uid), id)).catch(report);
+}
+
+// ↩️ Undo a delete: puts the same entry back under the same id
+export function restoreKhataEntry(uid, { docId, ...data }) {
+  setDoc(doc(khataCol(uid), docId), data).catch(report);
 }
 
 // 💼 Business expenses + cashbook entries: users/<uid>/business/<id>

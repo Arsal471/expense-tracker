@@ -1,6 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Header from "./components/Header";
 import BackgroundJobs from "./components/BackgroundJobs";
+import LockGate from "./components/LockGate";
+import NoticeBar from "./components/NoticeBar";
+import OfflineBar from "./components/OfflineBar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import TrackerPage from "./pages/Tracker";
@@ -22,42 +25,46 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <div className="mx-auto max-w-5xl px-5 pt-[max(1.1rem,env(safe-area-inset-top))] pb-28 sm:pb-12">
-          <Header />
-          <BackgroundJobs />
+          <LockGate>
+            <Header />
+            <OfflineBar />
+            <BackgroundJobs />
 
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <TrackerPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/khata"
-              element={
-                <ProtectedRoute>
-                  <KhataPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/khata/:id"
-              element={
-                <ProtectedRoute>
-                  <CustomerPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="/cashbook" element={<ProtectedRoute><CashbookPage /></ProtectedRoute>} />
-            <Route path="/business-expenses" element={<ProtectedRoute><BusinessExpensesPage /></ProtectedRoute>} />
-            <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
-            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
-            {/* unknown URL → home */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute>
+                    <TrackerPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/khata"
+                element={
+                  <ProtectedRoute>
+                    <KhataPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/khata/:id"
+                element={
+                  <ProtectedRoute>
+                    <CustomerPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/cashbook" element={<ProtectedRoute><CashbookPage /></ProtectedRoute>} />
+              <Route path="/business-expenses" element={<ProtectedRoute><BusinessExpensesPage /></ProtectedRoute>} />
+              <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
+              <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+              {/* unknown URL → home */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            <NoticeBar />
+          </LockGate>
         </div>
       </BrowserRouter>
     </AuthProvider>

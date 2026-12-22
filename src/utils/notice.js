@@ -1,0 +1,43 @@
+// 💬 One small message bar at the bottom of the screen, e.g. "Entry deleted · Undo".
+// Any file can call showNotice(); <NoticeBar /> in App.jsx shows it.
+//   text        what to say
+//   action      { label, onClick } or { label, href } (opens in a new tab)
+//   seconds     how long it stays
+//   onExpire    runs when it goes away WITHOUT the action being used
+let current = null;
+let timer = null;
+const listeners = new Set();
+
+function set(notice) {
+  current = notice;
+  listeners.forEach((fn) => fn());
+}
+
+function expire() {
+  clearTimeout(timer);
+  const old = current;
+  if (!old) return;
+  set(null);
+  old.onExpire?.();
+}
+
+export function showNotice({ seconds = 8, ...notice }) {
+  expire(); // the new message replaces the old one
+  set({ ...notice, key: Date.now() + Math.random() });
+  timer = setTimeout(expire, seconds * 1000);
+}
+
+export const closeNotice = expire;
+
+export function runNoticeAction() {
+  const action = current?.action;
+  clearTimeout(timer);
+  set(null);
+  action?.onClick?.();
+}
+
+export const subscribeNotice = (fn) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+export const getNotice = () => current;

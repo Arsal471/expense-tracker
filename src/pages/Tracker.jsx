@@ -6,6 +6,7 @@ import Filters from "../components/Filters";
 import MonthlySummary from "../components/MonthlySummary";
 import LoansSummary from "../components/LoansSummary";
 import BackupControls from "../components/BackupControls";
+import { showNotice } from "../utils/notice";
 import Toast from "../components/Toast";
 import { cleanEntry } from "../utils/backup";
 import { useAuth } from "../context/AuthContext";
@@ -116,8 +117,10 @@ function Tracker({ uid, userName, email }) {
   }, [uid]);
 
   const deleteExpense = useCallback((id) => {
+    const entry = expenses.find((e) => e.id === id);
     store.deleteEntry(uid, id);
-  }, [uid]);
+    if (entry) showNotice({ text: "Entry deleted", action: { label: "Undo", onClick: () => store.addEntry(uid, entry) } });
+  }, [uid, expenses]);
 
   const editExpense = useCallback((id, data) => {
     store.updateEntry(uid, id, data);

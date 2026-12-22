@@ -5,11 +5,13 @@ import { useSettings } from "../data/settings";
 import { writeRecurringEntry } from "../data/khata";
 import { dueRecurring } from "../utils/recurring";
 import { getCustomerBalances, kindOf } from "../utils/khata";
+import { saveFilesForOffline } from "../utils/offlineFiles";
 import { today, formatMoney } from "../utils/helpers";
 
 // ⚙️ Runs quietly while the app is open (renders nothing):
 //   1. creates this month's recurring business expenses
 //   2. once a day, shows a notification about overdue / due-today payments (if turned on in Settings)
+//   3. saves the app's files, so PDFs also work without internet
 function BackgroundJobs() {
   const { user } = useAuth();
   if (!user?.emailVerified) return null;
@@ -57,6 +59,12 @@ function Jobs({ user }) {
       else new Notification(title, options);
     });
   }, [uid, due, customers.loading, khata.loading, settings.loading, settings.saved.notifications]);
+
+  // 3. 📴 Wait a little so it doesn't slow down opening the app
+  useEffect(() => {
+    const id = setTimeout(() => saveFilesForOffline().catch((err) => console.error("Offline files:", err)), 4000);
+    return () => clearTimeout(id);
+  }, []);
 
   return null;
 }

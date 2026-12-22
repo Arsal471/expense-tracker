@@ -6,9 +6,10 @@ import { AttachmentPicker, AttachmentButton } from "../components/Attachment";
 import { useSettings } from "../data/settings";
 import { useAuth } from "../context/AuthContext";
 import { useUserCollection } from "../hooks/useUserCollection";
-import { addKhataEntry, updateKhataEntry, deleteKhataEntry, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
-import { getCustomerBalances, getLedger, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText } from "../utils/khata";
+import { addKhataEntry, updateKhataEntry, deleteKhataEntry, restoreKhataEntry, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
+import { getCustomerBalances, getLedger, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText, receiptMessage, whatsAppLink } from "../utils/khata";
 import { formatMoney, formatDate, today } from "../utils/helpers";
+import { showNotice } from "../utils/notice";
 import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, pillClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 
@@ -113,16 +114,29 @@ function CustomerPage() {
       if (editing.attachmentId && editing.attachmentId !== data.attachmentId) deleteAttachment(uid, editing.attachmentId);
     } else {
       addKhataEntry(uid, { ...data, customerId: customer.docId });
+      const href = receiptLink(data, bal + (mode === "gave" ? amount : -amount));
+      showNotice({ text: "Entry saved", seconds: 12, action: href ? { label: "Send receipt", href } : undefined });
     }
     navigator.vibrate?.(30);
     close();
   }
 
+  // WhatsApp link with a receipt for this entry, or "" if there is no number
+  function receiptLink(entry, balance) {
+    if (!customer.phone) return "";
+    return whatsAppLink(customer.phone, receiptMessage({ party: customer, entry, balance, businessName, paymentDetails: settings.paymentDetails }));
+  }
+
   function handleDeleteEntry(entry) {
-    if (confirm(`Delete this entry of ${formatMoney(entry.amount)}? This cannot be undone.`)) {
-      deleteKhataEntry(uid, entry);
-      if (editing?.docId === entry.docId) close();
-    }
+    if (!confirm(`Delete this entry of ${formatMoney(entry.amount)}?`)) return;
+    if (editing?.docId === entry.docId) close();
+    deleteKhataEntry(uid, entry.docId);
+    const saved = entries.items.find((e) => e.docId === entry.docId); // without the running balance
+    showNotice({
+      text: "Entry deleted",
+      action: { label: "Undo", onClick: () => restoreKhataEntry(uid, saved) },
+      onExpire: () => entry.attachmentId && deleteAttachment(uid, entry.attachmentId),
+    });
   }
 
   function handleDelete() {
@@ -215,6 +229,7 @@ function CustomerPage() {
         <section className={cardClass}>
           <CustomerForm
             initial={customer}
+            parties={customers.items}
             submitLabel="Save changes"
             onCancel={close}
             onSubmit={(data) => {
@@ -313,6 +328,11 @@ function CustomerPage() {
                   </span>
                   <div className="-mr-2.5 flex items-center">
                     {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} />}
+                    {!e.reversed && customer.phone && (
+                      <a href={receiptLink(e, bal)} target="_blank" rel="noreferrer" aria-label="Send receipt on WhatsApp" title="Send receipt on WhatsApp" className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
+                        <Icon name="chat" />
+                      </a>
+                    )}
                     {!e.reversed && (
                       <button onClick={() => openEdit(e)} aria-label="Edit entry" title="Edit entry" className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
                         <Icon name="edit" />

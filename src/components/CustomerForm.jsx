@@ -1,8 +1,11 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { findDuplicate } from "../utils/khata";
 import { inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 
 // 👤 Add / edit a customer. initial = existing customer (edit) or undefined (new)
-function CustomerForm({ initial, onSubmit, onCancel, submitLabel, defaultKind = "customer" }) {
+// parties = everyone already in the khata, to warn about adding the same person twice
+function CustomerForm({ initial, parties = [], onSubmit, onCancel, submitLabel, defaultKind = "customer" }) {
   const [form, setForm] = useState({
     name: initial?.name || "",
     phone: initial?.phone || "",
@@ -13,6 +16,7 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel, defaultKind = 
     kind: initial?.kind || defaultKind,
   });
   const [error, setError] = useState("");
+  const [duplicate, setDuplicate] = useState(null); // same person already saved? the second tap on save goes ahead
 
   // 📇 Contact Picker: Android Chrome only. The phone asks the user, and we only get the one contact they pick.
   const canPickContact = typeof navigator !== "undefined" && "contacts" in navigator && "ContactsManager" in window;
@@ -21,6 +25,7 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel, defaultKind = 
     try {
       const [contact] = await navigator.contacts.select(["name", "tel"], { multiple: false });
       if (!contact) return;
+      setDuplicate(null);
       setForm((f) => ({
         ...f,
         name: contact.name?.[0] || f.name,
@@ -32,6 +37,7 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel, defaultKind = 
   }
 
   function handleChange(e) {
+    setDuplicate(null);
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
@@ -43,9 +49,13 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel, defaultKind = 
     const opening = form.openingBalance === "" ? 0 : Number(form.openingBalance);
     if (isNaN(opening) || opening < 0) return setError("Opening balance must be 0 or more");
     setError("");
+    const phone = form.phone.trim();
+    const changed = !initial || initial.name !== name || initial.phone !== phone || initial.kind !== form.kind;
+    const match = changed && !duplicate && findDuplicate(parties, { name, phone, kind: form.kind }, initial?.docId);
+    if (match) return setDuplicate(match);
     onSubmit({
       name,
-      phone: form.phone.trim(),
+      phone,
       address: form.address.trim(),
       notes: form.notes.trim(),
       openingBalance: opening,
@@ -61,7 +71,7 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel, defaultKind = 
           <button
             key={k}
             type="button"
-            onClick={() => setForm({ ...form, kind: k, openingType: k === "supplier" ? "payable" : "receivable" })}
+            onClick={() => { setDuplicate(null); setForm({ ...form, kind: k, openingType: k === "supplier" ? "payable" : "receivable" }); }}
             className={"rounded-lg py-1.5 text-xs font-semibold capitalize " + (form.kind === k ? "bg-white text-indigo-700  dark:bg-slate-900 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400")}
           >
             {k === "customer" ? "Customer" : "Supplier"}
@@ -103,9 +113,15 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel, defaultKind = 
         <input name="notes" value={form.notes} onChange={handleChange} className={inputClass} />
       </div>
       {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+      {duplicate && (
+        <p role="alert" className="rounded-xl bg-amber-100 px-4 py-3 text-sm text-indigo-900 dark:bg-amber-500/15 dark:text-amber-100">
+          {duplicate.name}{duplicate.phone && ` (${duplicate.phone})`} is already in your khata.{" "}
+          <Link to={"/khata/" + duplicate.docId} className="font-bold underline">Open</Link>
+        </p>
+      )}
       <div className="flex gap-2">
         <button type="submit" className={primaryButton + " flex-1"}>
-          {submitLabel || (form.kind === "supplier" ? "Add Supplier" : "Add Customer")}
+          {duplicate ? "Save anyway" : submitLabel || (form.kind === "supplier" ? "Add Supplier" : "Add Customer")}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel} className={secondaryButton}>Cancel</button>
