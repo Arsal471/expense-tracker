@@ -21,10 +21,10 @@ export function useNotifications(uid) {
     const read = settings.items.find((d) => d.docId === "notices")?.read || [];
     const known = new Set(read);
     const items = buildNotifications({
-      uid, groups: khata.groups, customers: customers.items, khata: khata.items, personal: personal.items, business: business.items, prefs: notifyPrefs(saved), today: now,
+      uid, groups: khata.groups, invites: khata.invites, customers: customers.items, khata: khata.items, personal: personal.items, business: business.items, prefs: notifyPrefs(saved), today: now,
     });
     return { list: items.map((n) => ({ ...n, unread: !known.has(n.id) })), read };
-  }, [loading, uid, khata.groups, khata.items, customers.items, personal.items, business.items, settings.items, now]);
+  }, [loading, uid, khata.groups, khata.invites, khata.items, customers.items, personal.items, business.items, settings.items, now]);
 
   function markRead(ids) {
     const fresh = ids.filter((id) => !read.includes(id));

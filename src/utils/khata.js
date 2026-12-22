@@ -1,3 +1,4 @@
+import { isPhone, toWhatsAppNumber } from "./phone";
 import { t } from "../i18n";
 import { formatDate, formatMoney } from "./helpers";
 
@@ -96,22 +97,11 @@ export function payRecord(customer, entries) {
   return { days: paid > 0 ? Math.round(paidDays / paid) : null, onTime, withDue };
 }
 
-// 📱 "0300-1234567" → "923001234567" (WhatsApp needs the country code)
-export function toWhatsAppNumber(phone = "") {
-  let digits = phone.replace(/\D/g, "");
-  if (digits.startsWith("00")) digits = digits.slice(2);
-  if (digits.startsWith("0")) digits = "92" + digits.slice(1);
-  if (digits.length === 10 && digits.startsWith("3")) digits = "92" + digits;
-  if (digits.startsWith("920")) digits = "92" + digits.slice(3); // "+92 (0)300..."
-  return digits;
-}
-
 // The one way numbers are saved and shown: "+923001234567". Text that is no phone number stays as it is
 export function formatPhone(phone = "") {
   const digits = toWhatsAppNumber(phone);
   return isPhone(phone) ? "+" + digits : phone.trim();
 }
-export const isPhone = (phone = "") => /^[\d\s()+.-]+$/.test(phone.trim()) && /^[1-9]\d{9,14}$/.test(toWhatsAppNumber(phone));
 
 // Finds "0300", "300", "+92 300" and "92300" in the same number
 export function phoneMatches(phone, search) {
@@ -187,3 +177,5 @@ export function balanceText(n, formatMoney) {
   if (n < 0) return t("{0} to give", formatMoney(-n));
   return formatMoney(0);
 }
+
+export { isPhone, toWhatsAppNumber };

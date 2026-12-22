@@ -1,4 +1,5 @@
 // 🔔 The notification list. It is worked out from the data itself, so it is complete on every phone:
+//   invite    someone wants to keep a khata together with me (always shown)
 //   khata     what the other person of a shared khata did
 //   payment   a customer's payment date has come
 //   loan      a loan's due date has come
@@ -30,9 +31,13 @@ export function dueLoans(personal, today) {
   );
 }
 
+export const inviteText = (share) => t("{0} wants to keep a khata together with you", share.names[share.owner] || "Khata");
+
 // [{ id, type, at, text, to, entryId? }], newest first
-export function buildNotifications({ uid, groups, customers, khata, personal, business, prefs, today }) {
-  const list = [];
+export function buildNotifications({ uid, groups, invites, customers, khata, personal, business, prefs, today }) {
+  const list = invites.map((s) => ({
+    id: `invite:${s.docId}:${s.invitedAt}`, type: "invite", at: s.invitedAt, text: inviteText(s), to: "/join/" + s.docId,
+  }));
   if (prefs.khata) {
     shareEvents(groups, uid).slice(0, 100).forEach((e) =>
       list.push({ id: e.key, type: "khata", at: e.at, text: eventText(e), to: "/khata/" + e.customerId + (e.entryId ? "?show=" + e.entryId : ""), entryId: e.entryId }),

@@ -16,7 +16,7 @@ import { getPushDevice, showSystemNotification } from "../utils/push";
 import { contentKey, linkContent } from "../utils/links";
 import { dueRecurring } from "../utils/recurring";
 import { applyCurrency } from "../utils/currency";
-import { dueLoans, notifyPrefs } from "../utils/notifications";
+import { dueLoans, inviteText, notifyPrefs } from "../utils/notifications";
 import { counts, getCustomerBalances, kindOf } from "../utils/khata";
 import { saveFilesForOffline } from "../utils/offlineFiles";
 import { today, formatMoney } from "../utils/helpers";
@@ -117,14 +117,14 @@ function Jobs({ user }) {
     return () => clearTimeout(id);
   }, [ready, links.items, customers.items, khata.items, businessName, paymentDetails]);
 
-  useSharedJobs({ uid, khata, customers, notifications: settings.saved.notifications && wants.khata, banners: wants.khata });
+  useSharedJobs({ uid, khata, customers, allowed: settings.saved.notifications, notifications: settings.saved.notifications && wants.khata, banners: wants.khata });
   return null;
 }
 
-function useSharedJobs({ uid, khata, customers, notifications, banners }) {
+function useSharedJobs({ uid, khata, customers, allowed, notifications, banners }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { groups, own } = khata;
+  const { groups, own, invites } = khata;
   const ready = !khata.loading && !customers.loading && !khata.error && !customers.error;
 
   // 🎟️ They opened an invitation before logging in: take them back to it
@@ -192,6 +192,22 @@ function useSharedJobs({ uid, khata, customers, notifications, banners }) {
       showSystemNotification("Budget Khata", { body: text, tag: "khata-" + (latest.entryId || latest.shareId), data: { url } });
     }
   }, [ready, uid, groups, notifications, banners, navigate]);
+
+  // 📨 A new invitation for me, told once on this phone
+  useEffect(() => {
+    const invite = invites[0];
+    if (!ready || !invite) return;
+    const key = "invited_" + uid;
+    const id = invite.docId + ":" + invite.invitedAt;
+    if (localStorage.getItem(key) === id || pathname === "/join/" + invite.docId) return;
+    localStorage.setItem(key, id);
+    const url = "/join/" + invite.docId;
+    if (document.visibilityState === "visible") {
+      showNotice({ news: true, text: inviteText(invite), seconds: 12, action: { label: t("Open"), onClick: () => navigate(url) } });
+    } else if (allowed) {
+      showSystemNotification("Budget Khata", { body: inviteText(invite), tag: "invite-" + invite.docId, data: { url } });
+    }
+  }, [ready, uid, invites, allowed, pathname, navigate]);
 
   // 📲 This phone's push address goes to every live share
   const live = groups.filter((g) => g.share.state === "live").map((g) => g.share.docId).sort().join(",");

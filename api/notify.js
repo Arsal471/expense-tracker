@@ -5,6 +5,7 @@
 // The text is made from what is really stored: a caller cannot send their own words.
 // Needs two environment variables in Vercel: VITE_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (see README).
 import { sendNotification } from "web-push";
+import { claims, fields, firestoreAs, readToken } from "./_firestore.js";
 import { pushText } from "./_text.js";
 
 const ID = /^[\w-]{1,128}$/;
@@ -21,16 +22,6 @@ export function isPushAddress(endpoint) {
   }
 }
 
-// Firestore's REST format → plain values
-function plain(v) {
-  if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, plain(x)]));
-  if ("arrayValue" in v) return (v.arrayValue.values || []).map(plain);
-  if ("integerValue" in v) return Number(v.integerValue);
-  if ("nullValue" in v) return null;
-  return Object.values(v)[0];
-}
-const fields = (doc) => plain({ mapValue: { fields: doc.fields } });
-
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   const project = process.env.VITE_FIREBASE_PROJECT_ID;
@@ -38,13 +29,12 @@ export default async function handler(req, res) {
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!project || !publicKey || !privateKey) return res.status(200).json({ sent: 0, reason: "not set up" });
 
-  const token = (req.headers.authorization || "").replace(/^Bearer\s*/, "");
+  const token = readToken(req);
   const { shareId, entryId } = req.body || {};
   if (!token || !ID.test(shareId) || !ID.test(entryId)) return res.status(400).json({ error: "Bad request" });
 
-  const base = `${process.env.FIRESTORE_URL || "https://firestore.googleapis.com"}/v1/projects/${project}/databases/(default)/documents/shares/${shareId}`;
-  const firestore = (path, options) =>
-    fetch(base + path, { ...options, headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
+  const read = firestoreAs(token);
+  const firestore = (path, options) => read(`shares/${shareId}${path}`, options);
 
   try {
     const answers = await Promise.all([firestore(""), firestore(`/entries/${entryId}`), firestore("/devices?pageSize=50")]);
@@ -52,7 +42,7 @@ export default async function handler(req, res) {
     const [shareDoc, entryDoc, deviceList] = await Promise.all(answers.map((a) => a.json()));
 
     // Firestore accepted the token, so what it says about the user is true
-    const uid = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).sub;
+    const uid = claims(token).sub;
     const share = fields(shareDoc);
     const entry = fields(entryDoc);
     const last = entry.history.at(-1);

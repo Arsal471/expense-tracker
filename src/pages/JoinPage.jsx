@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../data/settings";
-import { joinShare, loadInvite } from "../data/shares";
+import { declineInvite, joinShare, loadInvite } from "../data/shares";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { findDuplicate, getCustomerBalances, getLedger, PARTY } from "../utils/khata";
 import { partyFromShare, toEntry } from "../utils/shares";
+import { ask } from "../utils/ask";
 import { forgetInvite } from "../utils/invite";
 import { formatDate, formatMoney } from "../utils/helpers";
 import { cardClass, headingClass, primaryButton, secondaryButton } from "../constants/styles";
@@ -75,6 +76,20 @@ function JoinPage() {
     }
   }
 
+  // only for an invitation sent to my email: it leaves my notifications and the other person can see it
+  async function decline() {
+    if (!(await ask({ text: t("Say no to this invitation?"), detail: party.name, yes: t("Say no") }))) return;
+    setBusy(true);
+    try {
+      await declineInvite(sid);
+      navigate("/notifications", { replace: true });
+    } catch (err) {
+      console.error("Decline:", err);
+      setError(t("This needs internet. Check your connection and try again."));
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <section className={cardClass}>
@@ -93,6 +108,9 @@ function JoinPage() {
           <button onClick={join} disabled={busy} className={primaryButton + " flex-1 disabled:opacity-50"}>{busy ? t("Please wait...") : t("Join")}</button>
           <Link to="/khata" className={secondaryButton}>{t("Not now")}</Link>
         </div>
+        {share.invited === user.email && (
+          <button onClick={decline} disabled={busy} className="mt-2 min-h-11 text-sm font-semibold text-rose-600 hover:underline dark:text-rose-400">{t("Say no")}</button>
+        )}
         {error && <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       </section>
 

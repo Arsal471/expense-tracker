@@ -6,6 +6,7 @@ import { formatMoney } from "../utils/helpers";
 import { showNotice } from "../utils/notice";
 import { cardClass, iconButton, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "./Icon";
+import { WhatsAppNow } from "./SendInApp";
 import { ask } from "../utils/ask";
 import { t } from "../i18n";
 
@@ -64,6 +65,7 @@ function SharePanel({ uid, customer, entries, settings, tokens, onClose }) {
       {token ? (
         <>
           <p dir="ltr" className="mt-4 rounded-xl bg-slate-100 px-3 py-2.5 text-sm break-all select-all dark:bg-slate-800">{url}</p>
+          <WhatsAppNow key={token} kind="link" id={token} customer={customer} />
           <div className="mt-3 grid grid-cols-2 gap-2.5">
             {customer.phone && (
               <a href={whatsAppLink(customer.phone, linkMessage({ name: customer.name, businessName, url }))} target="_blank" rel="noreferrer" className={primaryButton + " text-center"}>

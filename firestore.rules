@@ -34,10 +34,14 @@ service cloud.firestore {
       function signedIn() { return request.auth != null; }
       function me() { return request.auth.uid; }
       function isMember(s) { return signedIn() && me() in s.members; }
+      // The owner wrote my email address on it: it shows up in my app without a link
+      function isInvited(s) {
+        return signedIn() && request.auth.token.email_verified == true && s.state == 'open' && s.invited == request.auth.token.email;
+      }
       function starting(s) { return s.state in ['draft', 'open'] && s.owner == me(); }
 
       allow get: if signedIn() && (resource.data.state == 'open' || isMember(resource.data));
-      allow list: if isMember(resource.data);
+      allow list: if isMember(resource.data) || isInvited(resource.data);
       allow create: if signedIn() && sid.size() >= 32 && isShare(request.resource.data)
         && request.resource.data.owner == me() && request.resource.data.members == [me()]
         && request.resource.data.state == 'draft';
@@ -45,19 +49,21 @@ service cloud.firestore {
         && request.resource.data.owner == resource.data.owner
         && (ownerPrepares(resource.data, request.resource.data)
           || joins(resource.data, request.resource.data)
+          || declines(resource.data, request.resource.data)
           || ends(resource.data, request.resource.data)
           || leaves(resource.data, request.resource.data));
       allow delete: if signedIn() && starting(resource.data);
 
       function isShare(s) {
-        return s.keys().hasOnly(['owner', 'members', 'parties', 'names', 'phones', 'kind', 'opening', 'state', 'createdAt', 'joinedAt', 'endedBy'])
+        return s.keys().hasOnly(['owner', 'members', 'parties', 'names', 'phones', 'kind', 'opening', 'state', 'createdAt', 'joinedAt', 'endedBy', 'invited', 'invitedAt'])
           && s.members is list && s.parties is map && s.names is map && s.phones is map
-          && s.opening is number && s.kind in ['customer', 'supplier'];
+          && s.opening is number && s.kind in ['customer', 'supplier']
+          && (!('invited' in s) || (s.invited is string && s.invited.size() <= 200 && s.invitedAt is number));
       }
       function changed(r, n) { return n.diff(r).affectedKeys(); }
       function ownerPrepares(r, n) {
         return starting(r) && n.state in ['draft', 'open'] && n.members == r.members
-          && changed(r, n).hasOnly(['state', 'opening', 'names', 'phones', 'kind']);
+          && changed(r, n).hasOnly(['state', 'opening', 'names', 'phones', 'kind', 'invited', 'invitedAt']);
       }
       function joins(r, n) {
         return r.state == 'open' && n.state == 'live' && r.owner != me()
@@ -66,6 +72,9 @@ service cloud.firestore {
           && n.parties.diff(r.parties).affectedKeys().hasOnly([me()])
           && n.names.diff(r.names).affectedKeys().hasOnly([me()])
           && n.phones.diff(r.phones).affectedKeys().hasOnly([me()]);
+      }
+      function declines(r, n) {
+        return isInvited(r) && changed(r, n).hasOnly(['invited']) && n.invited == '';
       }
       function ends(r, n) {
         return r.state == 'live' && isMember(r) && n.state == 'ended' && n.endedBy == me()
