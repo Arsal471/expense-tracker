@@ -4,11 +4,13 @@ import Icon from "../components/Icon";
 import LoanCard from "../components/LoanCard";
 import LoanForm from "../components/LoanForm";
 import { useAuth } from "../context/AuthContext";
+import { useSettings } from "../data/settings";
 import * as store from "../data/expenses";
+import { messageActions } from "../data/notify";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { cleanEntry } from "../utils/backup";
-import { formatMoney, getLoanPeople } from "../utils/helpers";
-import { autoTitle, getLoans, loanTotals, SIDES, sortActive } from "../utils/loans";
+import { formatDate, formatMoney, getLoanPeople } from "../utils/helpers";
+import { autoTitle, getLoans, loanMessage, loanTotals, SIDES, sortActive } from "../utils/loans";
 import { showNotice } from "../utils/notice";
 import { cardClass, headingClass, pillClass, primaryButton } from "../constants/styles";
 import { t } from "../i18n";
@@ -19,6 +21,8 @@ function LoansPage() {
   const { user } = useAuth();
   const uid = user.uid;
   const { items, loading, error } = useUserCollection(uid, "expenses");
+  const customers = useUserCollection(uid, "customers"); // only for phone numbers
+  const settings = useSettings(user);
   const [side, setSide] = useState("lent");
   const [adding, setAdding] = useState(false);
 
@@ -32,10 +36,20 @@ function LoansPage() {
   const totals = loanTotals(loans);
   const lent = side === "lent";
 
+  // 💬 WhatsApp / SMS buttons to tell the person, if someone with this name is in the khata with a number
+  function tell(event, person, amount, date, left) {
+    const party = customers.items.find((c) => c.phone && c.name.trim().toLowerCase() === person.trim().toLowerCase());
+    if (!party) return [];
+    const text = loanMessage({ event, side, name: party.name, amount: formatMoney(amount), date: formatDate(date), left: formatMoney(left), from: settings.businessName });
+    return messageActions(uid, { phone: party.phone, text, name: party.name, event, amount });
+  }
+
   function handleAdd(data) {
     store.addEntry(uid, { id: Date.now(), ...data });
     setAdding(false);
     navigator.vibrate?.(30);
+    const actions = tell("loan", data.category, data.amount, data.date, data.amount);
+    if (actions.length) showNotice({ text: t("Saved. Tell {0}:", data.category), seconds: 12, actions });
   }
 
   function handlePay(loan, { amount, date }) {
@@ -45,6 +59,8 @@ function LoansPage() {
     const left = loan.left - amount;
     showNotice({
       text: left > 0 ? t("Saved. {0} is left with {1}.", formatMoney(left), loan.person) : t("Loan with {0} is settled. It is in the history now.", loan.person),
+      actions: tell("loanPayment", loan.person, amount, date, left),
+      seconds: 12,
     });
   }
 

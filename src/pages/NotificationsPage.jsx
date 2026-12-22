@@ -15,7 +15,7 @@ import { t } from "../i18n";
 
 const CHANNEL = { push: "Push notification", app: "Inside the app", whatsapp: "WhatsApp (opened)", sms: "SMS (opened)" };
 const SENT = {
-  add: "New entry of {0}", edit: "Entry changed to {0}", remove: "Asked to delete an entry of {0}", accept: "Accepted an entry of {0}", reject: "Rejected an entry of {0}", receipt: "Receipt of {0}", invite: "Invitation to keep the khata together",
+  add: "New entry of {0}", edit: "Entry changed to {0}", remove: "Asked to delete an entry of {0}", accept: "Accepted an entry of {0}", reject: "Rejected an entry of {0}", loan: "Loan of {0}", loanPayment: "Loan payment of {0}", receipt: "Receipt of {0}", invite: "Invitation to keep the khata together",
 };
 
 // 🔔 What waits for me, what others did, and how each message to others was sent

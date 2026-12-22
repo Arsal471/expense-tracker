@@ -1,5 +1,5 @@
 // 📊 Numbers for the Home page. Personal entries, business entries and khata payments are put in one list of "moves".
-import { kindOf } from "./khata.js";
+import { counts, kindOf } from "./khata.js";
 import { monthRange } from "./business.js";
 import { startOfWeek, today } from "./helpers.js";
 
@@ -37,7 +37,7 @@ export function getMoves({ entries, business, khata, parties }) {
   const kinds = Object.fromEntries(parties.map((p) => [p.docId, kindOf(p)]));
   khata.forEach((e) => {
     const kind = kinds[e.customerId];
-    if (!kind || e.reversed || e.counted === false) return; // counted: false = not accepted yet in a shared khata
+    if (!kind || !counts(e) || e.noCash) return; // noCash: from before this user joined a shared khata
     if (kind === "customer" && e.type === "got") moves.push({ date: e.date, dir: "in", amount: e.amount, spent: false, area: "khata" });
     if (kind === "supplier" && e.type === "gave") moves.push({ date: e.date, dir: "out", amount: e.amount, spent: false, area: "khata" });
   });

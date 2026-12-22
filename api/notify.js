@@ -38,7 +38,7 @@ export default async function handler(req, res) {
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!project || !publicKey || !privateKey) return res.status(200).json({ sent: 0, reason: "not set up" });
 
-  const token = (req.headers.authorization || "").replace(/^Bearer /, "");
+  const token = (req.headers.authorization || "").replace(/^Bearer\s*/, "");
   const { shareId, entryId } = req.body || {};
   if (!token || !ID.test(shareId) || !ID.test(entryId)) return res.status(400).json({ error: "Bad request" });
 

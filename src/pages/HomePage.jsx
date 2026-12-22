@@ -7,6 +7,7 @@ import Meter from "../components/Meter";
 import SpendingBars from "../components/SpendingBars";
 import { useAuth } from "../context/AuthContext";
 import { migrateLocalEntries } from "../data/expenses";
+import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { cleanEntry } from "../utils/backup";
 import { categorySlices, getMoves, inRange, periodRange, spendingBars, sumMoves } from "../utils/dashboard";
@@ -26,7 +27,7 @@ function HomePage() {
   const uid = user.uid;
   const personal = useUserCollection(uid, "expenses");
   const business = useUserCollection(uid, "business");
-  const khata = useUserCollection(uid, "khata");
+  const khata = useKhata();
   const parties = useUserCollection(uid, "customers");
   const sources = [personal, business, khata, parties];
 

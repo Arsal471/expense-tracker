@@ -722,4 +722,11 @@ export default {
   "{0} accepted your entry of {1}": "{0} نے آپ کا {1} کا اندراج منظور کر لیا",
   "{0} rejected your entry of {1}": "{0} نے آپ کا {1} کا اندراج مسترد کر دیا",
   "{0} took back an entry of {1}": "{0} نے {1} کا اندراج واپس لے لیا",
+  "Saved. Tell {0}:": "محفوظ ہو گیا۔ {0} کو بتائیں:",
+  "I lent you {0} on {1}.": "میں نے آپ کو {1} کو {0} ادھار دیے۔",
+  "I got {0} back from you on {1}. Still to pay: {2}.": "مجھے {1} کو آپ سے {0} واپس ملے۔ باقی: {2}۔",
+  "I borrowed {0} from you on {1}.": "میں نے {1} کو آپ سے {0} ادھار لیے۔",
+  "I paid you back {0} on {1}. I still owe you {2}.": "میں نے {1} کو آپ کو {0} واپس کیے۔ میرے ذمے باقی: {2}۔",
+  "Loan of {0}": "{0} کا قرض",
+  "Loan payment of {0}": "قرض کی ادائیگی {0}",
 };

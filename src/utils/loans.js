@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 // 🤝 Loans as a list: each "lend" (or "borrow") entry is one loan, and the money paid back is taken off it.
 // The entries are the same ones the Personal page uses, so balances there always match.
 //   lend / borrow   { ..., dueDate }   dueDate is optional
@@ -80,3 +81,11 @@ export const sortActive = (loans) =>
   loans
     .filter((l) => !l.settled)
     .sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999") || a.date.localeCompare(b.date));
+
+// 💬 What the other person gets about a new loan or a payment (event = "loan" | "loanPayment"). Amounts and date are ready texts
+const MESSAGE = {
+  lent: { loan: "I lent you {0} on {1}.", loanPayment: "I got {0} back from you on {1}. Still to pay: {2}." },
+  borrowed: { loan: "I borrowed {0} from you on {1}.", loanPayment: "I paid you back {0} on {1}. I still owe you {2}." },
+};
+export const loanMessage = ({ event, side, name, amount, date, left, from }) =>
+  [t("Assalam-o-Alaikum {0},", name), "", t(MESSAGE[side][event], amount, date, left), ...(from ? ["", from] : [])].join("\n");
