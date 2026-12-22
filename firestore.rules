@@ -1,9 +1,41 @@
 rules_version = '2';
-// 🔐 Each user can only read and write their own data (users/<their uid>/...)
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 🔐 Each user can only read and write their own data (users/<their uid>/...)
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // 🔗 Customer links: a copy of one customer's khata, opened with a long random token.
+    // Whoever has the link can open that one document, nobody can list them. Only the owner can change it.
+    match /links/{token} {
+      allow get: if true;
+      allow list: if isOwner(resource.data);
+      allow create: if token.size() >= 32 && isOwner(request.resource.data);
+      allow update: if isOwner(resource.data) && isOwner(request.resource.data);
+      allow delete: if request.auth != null && (resource == null || isOwner(resource.data));
+    }
+
+    // 💬 The customer's answer (one per link, a new answer replaces the old one). No login needed.
+    match /linkReplies/{token} {
+      allow get: if true;
+      allow list: if isOwner(resource.data);
+      allow create, update: if isReply(request.resource.data)
+        && request.resource.data.owner == get(/databases/$(database)/documents/links/$(token)).data.owner;
+      allow delete: if request.auth != null && (resource == null || isOwner(resource.data));
+    }
+
+    function isOwner(data) {
+      return request.auth != null && data.owner == request.auth.uid;
+    }
+
+    function isReply(data) {
+      return data.keys().hasOnly(['owner', 'answer', 'note', 'balance', 'seen', 'at'])
+        && data.answer in ['ok', 'wrong']
+        && data.note is string && data.note.size() <= 300
+        && data.balance is number
+        && data.seen is number
+        && data.at == request.time;
     }
   }
 }

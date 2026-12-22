@@ -4,6 +4,7 @@ import CustomerForm from "../components/CustomerForm";
 import { useAuth } from "../context/AuthContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { addCustomer } from "../data/khata";
+import { useLinkReplies, useLinks } from "../data/links";
 import { getCustomerBalances, getKhataTotals, kindOf, PARTY } from "../utils/khata";
 import { getCashFlows, cashSummary, sumExpenses } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
@@ -20,6 +21,8 @@ function KhataPage() {
   const customers = useUserCollection(uid, "customers");
   const entries = useUserCollection(uid, "khata");
   const business = useUserCollection(uid, "business");
+  const links = useLinks(uid);
+  const replies = useLinkReplies(uid);
   const [kind, setKind] = useState("all"); // all | customer | supplier
 
   const [search, setSearch] = useState("");
@@ -66,6 +69,12 @@ function KhataPage() {
           : Math.abs(b.balance) - Math.abs(a.balance) || a.name.localeCompare(b.name),
       );
   }, [list, search, filter, kind]);
+
+  // 💬 Customers who said through their link that the khata is wrong
+  const disputed = useMemo(() => {
+    const wrong = new Set(replies.items.filter((r) => r.answer === "wrong").map((r) => r.docId));
+    return new Set(links.items.filter((l) => wrong.has(l.docId)).map((l) => l.customerId));
+  }, [links.items, replies.items]);
 
   function toggleSearch() {
     setSearching(!searching);
@@ -228,7 +237,7 @@ function KhataPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{c.name}</span>
-                    <RowNote party={c} />
+                    <RowNote party={c} disputed={disputed.has(c.docId)} />
                   </span>
                   <span className={"text-end " + (c.balance > 0 ? "text-emerald-600 dark:text-emerald-400" : c.balance < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400")}>
                     <span className="block text-[17px] font-bold whitespace-nowrap tabular-nums">{num(Math.abs(c.balance))}</span>
@@ -257,7 +266,8 @@ const num = (n) => ltr(Number(n).toLocaleString("en-PK"));
 const hasDue = (c) => kindOf(c) === "customer" && c.balance > 0 && Boolean(c.dueDate);
 
 // Second line of a row: the payment date if there is one, otherwise phone / last entry
-function RowNote({ party: c }) {
+function RowNote({ party: c, disputed }) {
+  if (disputed) return <span className="block truncate text-[13px] font-semibold text-rose-600 dark:text-rose-400">{t("Says the khata is wrong")}</span>;
   if (hasDue(c)) {
     const now = today();
     const late = c.dueDate < now;

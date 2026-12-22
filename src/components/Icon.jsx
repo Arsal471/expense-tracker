@@ -15,6 +15,7 @@ const PATHS = {
   download: <path d="M12 4v11M7 11l5 5 5-5M4 20h16" />,
   edit: <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />,
   gear: <><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></>,
+  link: <path d="M10 14a4 4 0 0 0 6 .4l3-3a4.2 4.2 0 0 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6-.4l-3 3a4.2 4.2 0 0 0 6 6l1.5-1.5" />,
   logout: <path d="M14 4H5v16h9M10 12h10M16 8l4 4-4 4" />,
   mail: <path d="M3 6h18v12H3zM3 7l9 7 9-7" />,
   minus: <path d="M5 12h14" />,

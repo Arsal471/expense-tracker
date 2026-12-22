@@ -3,6 +3,8 @@ import { useAuth } from "../context/AuthContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { useSettings } from "../data/settings";
 import { writeRecurringEntry } from "../data/khata";
+import { updateLink, useLinks } from "../data/links";
+import { contentKey, linkContent } from "../utils/links";
 import { dueRecurring } from "../utils/recurring";
 import { getCustomerBalances, kindOf } from "../utils/khata";
 import { saveFilesForOffline } from "../utils/offlineFiles";
@@ -13,6 +15,7 @@ import { t } from "../i18n";
 //   1. creates this month's recurring business expenses
 //   2. once a day, shows a notification about overdue / due-today payments (if turned on in Settings)
 //   3. saves the app's files, so PDFs also work without internet
+//   4. keeps the customers' links up to date with the khata
 function BackgroundJobs() {
   const { user } = useAuth();
   if (!user?.emailVerified) return null;
@@ -26,6 +29,7 @@ function Jobs({ user }) {
   const customers = useUserCollection(uid, "customers");
   const khata = useUserCollection(uid, "khata");
   const settings = useSettings(user);
+  const links = useLinks(uid);
 
   // 1. 🔁 Recurring expenses
   useEffect(() => {
@@ -66,6 +70,23 @@ function Jobs({ user }) {
     const id = setTimeout(() => saveFilesForOffline().catch((err) => console.error("Offline files:", err)), 4000);
     return () => clearTimeout(id);
   }, []);
+
+  // 4. 🔗 Customer links
+  const { businessName, paymentDetails } = settings;
+  const ready = ![customers, khata, settings, links].some((c) => c.loading) && !customers.error && !khata.error;
+  useEffect(() => {
+    if (!ready || links.items.length === 0) return;
+    // wait a moment: right after opening, the lists can still be older copies from this phone
+    const id = setTimeout(() => {
+      links.items.forEach((link) => {
+        const customer = customers.items.find((c) => c.docId === link.customerId);
+        if (!customer) return;
+        const content = linkContent({ customer, entries: khata.items, businessName, paymentDetails });
+        if (contentKey(content) !== contentKey(link)) updateLink(link.docId, content);
+      });
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [ready, links.items, customers.items, khata.items, businessName, paymentDetails]);
 
   return null;
 }

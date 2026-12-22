@@ -2,13 +2,16 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import CustomerForm from "../components/CustomerForm";
 import ReminderPanel from "../components/ReminderPanel";
+import SharePanel, { LinkReply } from "../components/SharePanel";
 import { AttachmentPicker, AttachmentButton } from "../components/Attachment";
 import { useSettings } from "../data/settings";
+import { removeLinks, useLinkReplies, useLinks } from "../data/links";
 import { useAuth } from "../context/AuthContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { addKhataEntry, updateKhataEntry, deleteKhataEntry, restoreKhataEntry, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
-import { getCustomerBalances, getLedger, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText, receiptMessage, whatsAppLink } from "../utils/khata";
+import { getCustomerBalances, getLedger, payRecord, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText, receiptMessage, whatsAppLink } from "../utils/khata";
 import { formatMoney, formatDate, today } from "../utils/helpers";
+import { linkUrl } from "../utils/links";
 import { showNotice } from "../utils/notice";
 import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, pillClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
@@ -24,13 +27,15 @@ function CustomerPage() {
   const entries = useUserCollection(uid, "khata");
   const reminders = useUserCollection(uid, "reminders");
   const settings = useSettings(user);
+  const links = useLinks(uid);
+  const replies = useLinkReplies(uid);
 
   // /khata/<id>?entry=gave (or got / remind) opens that form straight away
   const [params, setParams] = useSearchParams();
   const [mode, setMode] = useState(() => {
     const entry = params.get("entry");
     return ["gave", "got", "remind"].includes(entry) ? entry : null;
-  }); // null | "gave" | "got" | "edit" | "remind"
+  }); // null | "gave" | "got" | "edit" | "remind" | "share"
   const [form, setForm] = useState({ amount: "", date: today(), note: "", method: "Cash", receipt: "" });
   const [editing, setEditing] = useState(null); // the entry being edited, null = new entry
   const [error, setError] = useState("");
@@ -63,6 +68,10 @@ function CustomerPage() {
   const opening = openingSigned(customer);
   const words = PARTY[kindOf(customer)];
   const businessName = settings.businessName;
+  const isCustomer = kindOf(customer) === "customer";
+  const tokens = links.items.filter((l) => l.customerId === id).map((l) => l.docId);
+  const reply = replies.items.find((r) => tokens.includes(r.docId));
+  const record = isCustomer ? payRecord(customer, entries.items) : null;
   const due = customer.dueDate && bal > 0 ? customer.dueDate : "";
 
   function close() {
@@ -114,7 +123,10 @@ function CustomerPage() {
       // photo was removed or replaced
       if (editing.attachmentId && editing.attachmentId !== data.attachmentId) deleteAttachment(uid, editing.attachmentId);
     } else {
-      addKhataEntry(uid, { ...data, customerId: customer.docId });
+      // the due date is kept with the payment, for the payment record
+      const dueDate = mode === "got" && isCustomer && bal > 0 ? customer.dueDate || "" : "";
+      addKhataEntry(uid, { ...data, customerId: customer.docId, dueDate });
+      if (dueDate && amount >= bal) updateCustomer(uid, customer.docId, { dueDate: "" }); // all paid, so nothing is due
       const href = receiptLink(data, bal + (mode === "gave" ? amount : -amount));
       showNotice({ text: t("Entry saved"), seconds: 12, action: href ? { label: t("Send receipt"), href } : undefined });
     }
@@ -125,13 +137,14 @@ function CustomerPage() {
   // WhatsApp link with a receipt for this entry, or "" if there is no number
   function receiptLink(entry, balance) {
     if (!customer.phone) return "";
-    return whatsAppLink(customer.phone, receiptMessage({ party: customer, entry, balance, businessName, paymentDetails: settings.paymentDetails }));
+    return whatsAppLink(customer.phone, receiptMessage({ party: customer, entry, balance, businessName, paymentDetails: settings.paymentDetails, link: tokens[0] && linkUrl(tokens[0]) }));
   }
 
   function handleDeleteEntry(entry) {
     if (!confirm(t("Delete this entry of {0}?", formatMoney(entry.amount)))) return;
     if (editing?.docId === entry.docId) close();
     deleteKhataEntry(uid, entry.docId);
+    if (entry.dueDate && !customer.dueDate) updateCustomer(uid, customer.docId, { dueDate: entry.dueDate }); // due again
     const saved = entries.items.find((e) => e.docId === entry.docId); // without the running balance
     showNotice({
       text: t("Entry deleted"),
@@ -143,6 +156,7 @@ function CustomerPage() {
   function handleDelete() {
     if (confirm(t("Delete {0}? This cannot be undone.", customer.name))) {
       deleteCustomer(uid, customer.docId);
+      if (tokens.length) removeLinks(tokens).catch((err) => console.error("Link:", err));
       navigate("/khata");
     }
   }
@@ -192,7 +206,7 @@ function CustomerPage() {
           <button onClick={() => openForm("got")} className={gotButton}><EntryLabel icon="down" text={t(words.got)} /></button>
         </div>
         <div className="mt-2.5 flex flex-wrap gap-2.5">
-          {kindOf(customer) === "customer" && (
+          {isCustomer && (
             <button onClick={() => (mode === "remind" ? close() : setMode("remind"))} className={secondaryButton + " flex-1"}>
               <Icon name="send" /> {t("Reminder")}
             </button>
@@ -200,6 +214,11 @@ function CustomerPage() {
           <button onClick={handlePdf} disabled={exporting} className={secondaryButton + " flex-1 disabled:opacity-50"}>
             {exporting ? t("Preparing...") : <><Icon name="download" /> {t("Ledger PDF")}</>}
           </button>
+          {isCustomer && (
+            <button onClick={() => (mode === "share" ? close() : setMode("share"))} className={secondaryButton + " w-full"}>
+              <Icon name="link" /> {tokens.length ? t("Customer link (on)") : t("Customer link")}
+            </button>
+          )}
           {customer.count === 0 && ledger.length === 0 && (
             <button onClick={handleDelete} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">
               <Icon name="trash" /> {t("Delete")}
@@ -219,7 +238,21 @@ function CustomerPage() {
             </div>
           ))}
         </dl>
+        {record && (record.days !== null || record.withDue > 0) && (
+          <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+            {[
+              record.days !== null && (record.days < 1 ? t("Usually pays the same day") : record.days === 1 ? t("Usually pays in about 1 day") : t("Usually pays in about {0} days", record.days)),
+              record.withDue > 0 && t("Payments on time: {0} of {1}", record.onTime, record.withDue),
+            ].filter(Boolean).join(" · ")}
+          </p>
+        )}
       </section>
+
+      {reply && <LinkReply name={customer.name} reply={reply} balance={bal} />}
+
+      {mode === "share" && (
+        <SharePanel uid={uid} customer={customer} entries={entries.items} settings={settings} tokens={tokens} onClose={close} />
+      )}
 
       {mode === "remind" && (
         <ReminderPanel uid={uid} customer={customer} balance={bal} settings={settings} history={history} onClose={close} />

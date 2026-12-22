@@ -53,6 +53,46 @@ export function getLedger(customer, entries) {
     });
 }
 
+// ⏱️ How a customer pays: { days, onTime, withDue }
+//   days     average days from taking udhaar to paying it (oldest udhaar is paid first), or null if not known yet
+//   withDue  payments made while a due date was set, onTime = how many of them came by that date
+export function payRecord(customer, entries) {
+  const opening = openingSigned(customer);
+  const debts = opening > 0 ? [{ left: opening, date: "" }] : []; // the opening balance has no date
+  let advance = Math.max(0, -opening);
+  let paid = 0;
+  let paidDays = 0;
+  let onTime = 0;
+  let withDue = 0;
+  getLedger(customer, entries).forEach((e) => {
+    if (e.reversed) return;
+    if (e.type === "gave") {
+      const fromAdvance = Math.min(advance, e.amount);
+      advance -= fromAdvance;
+      if (e.amount > fromAdvance) debts.push({ left: e.amount - fromAdvance, date: e.date });
+      return;
+    }
+    if (e.dueDate) {
+      withDue += 1;
+      if (e.date <= e.dueDate) onTime += 1;
+    }
+    let money = e.amount;
+    while (money > 0 && debts.length > 0) {
+      const debt = debts[0];
+      const part = Math.min(money, debt.left);
+      if (debt.date) {
+        paid += part;
+        paidDays += part * ((Date.parse(e.date) - Date.parse(debt.date)) / 86400000);
+      }
+      money -= part;
+      debt.left -= part;
+      if (debt.left <= 0) debts.shift();
+    }
+    advance += money;
+  });
+  return { days: paid > 0 ? Math.round(paidDays / paid) : null, onTime, withDue };
+}
+
 // 📱 "0300-1234567" → "923001234567" (WhatsApp needs the country code)
 export function toWhatsAppNumber(phone = "") {
   let digits = phone.replace(/\D/g, "");
@@ -63,7 +103,7 @@ export function toWhatsAppNumber(phone = "") {
 }
 
 // 🧾 WhatsApp receipt for one entry. balance = the customer's balance after it
-export function receiptMessage({ party, entry, balance, businessName, paymentDetails }) {
+export function receiptMessage({ party, entry, balance, businessName, paymentDetails, link }) {
   const what = {
     customer: { gave: "Credit (udhaar) given to you", got: "Payment received from you" },
     supplier: { gave: "Payment made to you", got: "Goods taken from you on credit" },
@@ -76,6 +116,7 @@ export function receiptMessage({ party, entry, balance, businessName, paymentDet
     balance > 0 ? t("You now have to pay: {0}", formatMoney(balance)) : balance < 0 ? t("We now have to pay you: {0}", formatMoney(-balance)) : t("Your account is now clear."),
   );
   if (balance > 0 && paymentDetails) lines.push(t("Pay here: {0}", paymentDetails));
+  if (link) lines.push(t("See your full khata: {0}", link));
   if (businessName) lines.push("", businessName);
   return lines.join("\n");
 }

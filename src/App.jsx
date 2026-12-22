@@ -13,6 +13,7 @@ import CashbookPage from "./pages/CashbookPage";
 import BusinessExpensesPage from "./pages/BusinessExpensesPage";
 import ReportsPage from "./pages/ReportsPage";
 import SettingsPage from "./pages/SettingsPage";
+import SharedKhataPage from "./pages/SharedKhataPage";
 import { AuthProvider } from "./context/AuthContext";
 import { isFirebaseConfigured } from "./firebase";
 import { cardClass } from "./constants/styles";
@@ -22,51 +23,61 @@ function App() {
   if (!isFirebaseConfigured) return <SetupNotice />;
 
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <div className="mx-auto max-w-5xl px-5 pt-[max(1.1rem,env(safe-area-inset-top))] pb-28 sm:pb-12">
-          <LockGate>
-            <Header />
-            <OfflineBar />
-            <BackgroundJobs />
+    <BrowserRouter>
+      <Routes>
+        {/* 🔗 A customer's link: no login, no PIN, no menu */}
+        <Route path="/k/:token" element={<SharedKhataPage />} />
+        <Route path="*" element={<OwnerApp />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
 
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route
-                path="/"
-                element={
-                  <ProtectedRoute>
-                    <TrackerPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/khata"
-                element={
-                  <ProtectedRoute>
-                    <KhataPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/khata/:id"
-                element={
-                  <ProtectedRoute>
-                    <CustomerPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="/cashbook" element={<ProtectedRoute><CashbookPage /></ProtectedRoute>} />
-              <Route path="/business-expenses" element={<ProtectedRoute><BusinessExpensesPage /></ProtectedRoute>} />
-              <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
-              <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
-              {/* unknown URL → home */}
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-            <NoticeBar />
-          </LockGate>
-        </div>
-      </BrowserRouter>
+function OwnerApp() {
+  return (
+    <AuthProvider>
+      <div className="mx-auto max-w-5xl px-5 pt-[max(1.1rem,env(safe-area-inset-top))] pb-28 sm:pb-12">
+        <LockGate>
+          <Header />
+          <OfflineBar />
+          <BackgroundJobs />
+
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <TrackerPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/khata"
+              element={
+                <ProtectedRoute>
+                  <KhataPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/khata/:id"
+              element={
+                <ProtectedRoute>
+                  <CustomerPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/cashbook" element={<ProtectedRoute><CashbookPage /></ProtectedRoute>} />
+            <Route path="/business-expenses" element={<ProtectedRoute><BusinessExpensesPage /></ProtectedRoute>} />
+            <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
+            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+            {/* unknown URL → home */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+          <NoticeBar />
+        </LockGate>
+      </div>
     </AuthProvider>
   );
 }
