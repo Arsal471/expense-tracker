@@ -4,7 +4,9 @@ import ur from "./i18n/ur.js";
 // A text that is missing in ur.js simply shows in English.
 // The language is fixed while the app runs: changing it reloads the page, so t() works anywhere.
 const KEY = "lang";
-export const lang = localStorage.getItem(KEY) === "ur" ? "ur" : "en";
+// A customer's link says which language it was sent in (?l=ur), until they choose one themselves
+const saved = localStorage.getItem(KEY) || (window.location.pathname.startsWith("/k/") && new URLSearchParams(window.location.search).get("l"));
+export const lang = saved === "ur" ? "ur" : "en";
 export const isUrdu = lang === "ur";
 
 document.documentElement.lang = lang;
