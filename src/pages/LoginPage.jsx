@@ -5,6 +5,7 @@ import { getAuthError } from "../utils/authErrors";
 import LanguageSwitch from "../components/LanguageSwitch";
 import Logo from "../components/Logo";
 import { inputClass, labelClass, primaryButton, cardClass } from "../constants/styles";
+import { pendingInvite } from "../utils/invite";
 import { t } from "../i18n";
 
 function LoginPage() {
@@ -16,7 +17,7 @@ function LoginPage() {
   const [busy, setBusy] = useState(false); // prevents double submits
 
   // Already logged in? Go straight to the tracker
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={pendingInvite() || "/"} replace />;
 
   const isSignup = mode === "signup";
 

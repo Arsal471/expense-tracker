@@ -13,11 +13,13 @@ function NoticeBar() {
       {notice && (
         <div key={notice.key} className="flex items-center gap-1 rounded-2xl bg-slate-900 py-1.5 pe-1 ps-4 text-white shadow-lg dark:bg-slate-700">
           <p className="min-w-0 flex-1 text-sm">{notice.text}</p>
-          {notice.action?.href ? (
-            <a href={notice.action.href} target="_blank" rel="noreferrer" onClick={runNoticeAction} className={actionClass}>{notice.action.label}</a>
-          ) : notice.action ? (
-            <button onClick={runNoticeAction} className={actionClass}>{notice.action.label}</button>
-          ) : null}
+          {notice.actions.map((action) =>
+            action.href ? (
+              <a key={action.label} href={action.href} target={action.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" onClick={() => runNoticeAction(action)} className={actionClass}>{action.label}</a>
+            ) : (
+              <button key={action.label} onClick={() => runNoticeAction(action)} className={actionClass}>{action.label}</button>
+            ),
+          )}
           <button onClick={closeNotice} aria-label={t("Close message")} className="grid h-11 w-9 shrink-0 place-items-center text-slate-300"><Icon name="close" /></button>
         </div>
       )}

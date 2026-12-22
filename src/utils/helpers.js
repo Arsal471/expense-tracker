@@ -13,6 +13,13 @@ export function isTouchDevice() {
   return window.matchMedia("(pointer: coarse)").matches;
 }
 
+// 🕒 1766400000000 → "22 Dec 2026, 14:39" on this phone's clock
+export function formatTime(ms) {
+  const d = new Date(ms);
+  const local = new Date(ms - d.getTimezoneOffset() * 60000).toISOString();
+  return formatDate(local.slice(0, 10)) + t(", ") + ltr(local.slice(11, 16));
+}
+
 // 📅 Monday of the current week as "2026-10-12"
 // getDay(): Sunday = 0, Monday = 1 ... Saturday = 6
 export function startOfWeek() {

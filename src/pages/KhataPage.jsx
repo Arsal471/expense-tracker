@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import CustomerForm from "../components/CustomerForm";
 import { useAuth } from "../context/AuthContext";
+import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { addCustomer } from "../data/khata";
 import { useLinkReplies, useLinks } from "../data/links";
@@ -19,7 +20,7 @@ function KhataPage() {
   const uid = user.uid;
   const navigate = useNavigate();
   const customers = useUserCollection(uid, "customers");
-  const entries = useUserCollection(uid, "khata");
+  const entries = useKhata();
   const business = useUserCollection(uid, "business");
   const links = useLinks(uid);
   const replies = useLinkReplies(uid);
@@ -75,6 +76,15 @@ function KhataPage() {
     const wrong = new Set(replies.items.filter((r) => r.answer === "wrong").map((r) => r.docId));
     return new Set(links.items.filter((l) => wrong.has(l.docId)).map((l) => l.customerId));
   }, [links.items, replies.items]);
+
+  // 🤝 Entries of shared khatas that wait for my answer: customer id → how many
+  const waiting = useMemo(() => {
+    const count = {};
+    entries.items.forEach((e) => {
+      if (e.needsMe) count[e.customerId] = (count[e.customerId] || 0) + 1;
+    });
+    return count;
+  }, [entries.items]);
 
   function toggleSearch() {
     setSearching(!searching);
@@ -237,7 +247,7 @@ function KhataPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{c.name}</span>
-                    <RowNote party={c} disputed={disputed.has(c.docId)} />
+                    <RowNote party={c} disputed={disputed.has(c.docId)} waiting={waiting[c.docId]} />
                   </span>
                   <span className={"text-end " + (c.balance > 0 ? "text-emerald-600 dark:text-emerald-400" : c.balance < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400")}>
                     <span className="block text-[17px] font-bold whitespace-nowrap tabular-nums">{num(Math.abs(c.balance))}</span>
@@ -266,7 +276,8 @@ const num = (n) => ltr(Number(n).toLocaleString("en-PK"));
 const hasDue = (c) => kindOf(c) === "customer" && c.balance > 0 && Boolean(c.dueDate);
 
 // Second line of a row: the payment date if there is one, otherwise phone / last entry
-function RowNote({ party: c, disputed }) {
+function RowNote({ party: c, disputed, waiting }) {
+  if (waiting) return <span className="block truncate text-[13px] font-semibold text-indigo-600 dark:text-indigo-300">{waiting === 1 ? t("1 entry waits for you") : t("{0} entries wait for you", waiting)}</span>;
   if (disputed) return <span className="block truncate text-[13px] font-semibold text-rose-600 dark:text-rose-400">{t("Says the khata is wrong")}</span>;
   if (hasDue(c)) {
     const now = today();

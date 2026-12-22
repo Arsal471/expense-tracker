@@ -1,6 +1,6 @@
 // 🔗 What a customer sees when they open their khata link
 import { lang, t } from "../i18n";
-import { getLedger, openingSigned } from "./khata";
+import { counts, getLedger, openingSigned } from "./khata";
 
 const MAX_ENTRIES = 200; // older entries are added up into the opening balance
 
@@ -19,7 +19,7 @@ export const linkMessage = ({ name, businessName, url }) =>
 
 // Only what the customer needs: no phone, address, private notes or photos
 export function linkContent({ customer, entries, businessName, paymentDetails }) {
-  const ledger = getLedger(customer, entries).filter((e) => !e.reversed);
+  const ledger = getLedger(customer, entries).filter(counts);
   const hidden = ledger.length - MAX_ENTRIES;
   const opening = hidden > 0 ? ledger[hidden - 1].running : openingSigned(customer);
   return {

@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import { formatDateEn as formatDate, formatMoneyEn as formatMoney, today } from "./helpers";
-import { openingSigned } from "./khata";
+import { counts, openingSigned } from "./khata";
 
 const BRAND = [10, 104, 112];
 const SLATE_500 = [100, 116, 139];
@@ -53,7 +53,7 @@ export function downloadLedger({ customer, ledger, businessName, email, words })
       formatDate(e.date),
       (e.note || (e.type === "gave" ? words.gaveNote : words.gotNote)) +
         (e.method ? ` (${e.method})` : "") +
-        (e.reversed ? " [REVERSED]" : ""),
+        (e.reversed ? " [REVERSED]" : counts(e) ? "" : e.approval === "pending" ? " [PENDING, NOT COUNTED]" : " [REJECTED]"),
       e.type === "gave" ? formatMoney(e.amount) : "",
       e.type === "got" ? formatMoney(e.amount) : "",
       balWord(e.running),

@@ -1,6 +1,9 @@
 import { Link, NavLink } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
+import { useKhata } from "../context/KhataContext";
+import { useUserCollection } from "../hooks/useUserCollection";
+import { shareEvents } from "../utils/shares";
 import { useSettings } from "../data/settings";
 import { iconButton } from "../constants/styles";
 import InstallButton from "./InstallButton";
@@ -32,9 +35,7 @@ function Header() {
         <nav aria-label={t("Account")} className="flex items-center">
           <InstallButton />
           {ready && (
-            <Link to="/khata?filter=due" aria-label={t("Payment reminders")} title={t("Payment reminders")} className={iconButton}>
-              <Icon name="bell" />
-            </Link>
+            <Bell uid={user.uid} />
           )}
           {/* 📱 On phones, dark mode and logout live in Settings */}
           <button
@@ -103,6 +104,26 @@ function Header() {
         </>
       )}
     </>
+  );
+}
+
+// 🔔 With the number of things that wait for an answer or are new
+function Bell({ uid }) {
+  const { items, groups } = useKhata();
+  const settings = useUserCollection(uid, "settings");
+  const seenAt = settings.items.find((d) => d.docId === "notices")?.seenAt || 0;
+  const waiting = items.filter((e) => e.needsMe);
+  const ids = new Set(waiting.map((e) => e.docId));
+  const news = settings.loading ? [] : shareEvents(groups, uid).filter((e) => e.at > seenAt && !ids.has(e.entryId));
+  const count = waiting.length + news.length;
+  const label = count ? t("Notifications ({0} new)", count) : t("Notifications");
+  return (
+    <Link to="/notifications" aria-label={label} title={label} className={iconButton + " relative"}>
+      <Icon name="bell" />
+      {count > 0 && (
+        <span aria-hidden="true" className="absolute end-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-[11px] font-bold text-white tabular-nums">{count > 99 ? "99+" : count}</span>
+      )}
+    </Link>
   );
 }
 

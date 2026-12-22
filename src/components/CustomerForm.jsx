@@ -5,8 +5,9 @@ import { inputClass, labelClass, primaryButton, secondaryButton } from "../const
 import { t, ltr } from "../i18n";
 
 // 👤 Add / edit a customer. initial = existing customer (edit) or undefined (new)
+// lockOpening: the khata is shared, so the opening balance both agreed on cannot be changed by one of them
 // parties = everyone already in the khata, to warn about adding the same person twice
-function CustomerForm({ initial, parties = [], onSubmit, onCancel, submitLabel, defaultKind = "customer" }) {
+function CustomerForm({ initial, lockOpening = false, parties = [], onSubmit, onCancel, submitLabel, defaultKind = "customer" }) {
   const [form, setForm] = useState({
     name: initial?.name || "",
     phone: initial?.phone || "",
@@ -67,7 +68,7 @@ function CustomerForm({ initial, parties = [], onSubmit, onCancel, submitLabel, 
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+      {!lockOpening && <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         {["customer", "supplier"].map((k) => (
           <button
             key={k}
@@ -78,7 +79,7 @@ function CustomerForm({ initial, parties = [], onSubmit, onCancel, submitLabel, 
             {k === "customer" ? t("Customer") : t("Supplier")}
           </button>
         ))}
-      </div>
+      </div>}
       {canPickContact && (
         <button type="button" onClick={pickContact} className={secondaryButton + " w-full text-xs"}>
           {t("Choose from contacts")}
@@ -92,7 +93,7 @@ function CustomerForm({ initial, parties = [], onSubmit, onCancel, submitLabel, 
         <label className={labelClass}>{t("Mobile number")}</label>
         <input name="phone" type="tel" value={form.phone} onChange={handleChange} className={inputClass} placeholder="03xx-xxxxxxx" />
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      {!lockOpening && <div className="grid grid-cols-2 gap-2">
         <div>
           <label className={labelClass}>{t("Opening balance")}</label>
           <input name="openingBalance" inputMode="decimal" value={form.openingBalance} onChange={handleChange} className={inputClass} placeholder="0" />
@@ -104,7 +105,7 @@ function CustomerForm({ initial, parties = [], onSubmit, onCancel, submitLabel, 
             <option value="payable">{t("I owe them (Dena)")}</option>
           </select>
         </div>
-      </div>
+      </div>}
       <div>
         <label className={labelClass}>{t("Address (optional)")}</label>
         <input name="address" value={form.address} onChange={handleChange} className={inputClass} />

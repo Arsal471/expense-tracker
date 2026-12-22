@@ -10,6 +10,7 @@ import {
   sendEmailVerification,
 } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
+import { stopPush } from "../utils/push";
 
 // 🪪 AuthContext tells the whole app who is logged in
 const AuthContext = createContext();
@@ -77,7 +78,8 @@ export function AuthProvider({ children }) {
     return auth.currentUser.emailVerified;
   }
 
-  function logout() {
+  async function logout() {
+    await stopPush(); // no more messages for this user on this phone
     return signOut(auth);
   }
 

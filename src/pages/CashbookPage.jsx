@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { addBusinessEntry, reverseBusinessEntry } from "../data/khata";
 import { getCashFlows, cashSummary, monthRange, CASH_IN_CATEGORIES, CASH_OUT_CATEGORIES } from "../utils/business";
@@ -16,7 +17,7 @@ function CashbookPage() {
   const { user } = useAuth();
   const uid = user.uid;
   const business = useUserCollection(uid, "business");
-  const khata = useUserCollection(uid, "khata");
+  const khata = useKhata();
   const parties = useUserCollection(uid, "customers");
 
   const [period, setPeriod] = useState("day"); // day | week | month

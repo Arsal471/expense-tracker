@@ -36,6 +36,9 @@ export function updateKhataEntry(uid, id, data) {
   updateDoc(doc(khataCol(uid), id), { ...data, updatedAt: Date.now() }).catch(report);
 }
 
+// An entry that was left over, not accepted, when a shared khata ended: saving it makes it a normal one
+export const asOwnEntry = (entry) => (entry.counted === false ? { counted: true, approval: "" } : {});
+
 // The receipt photo is deleted separately, once the time to undo is over
 export function deleteKhataEntry(uid, id) {
   deleteDoc(doc(khataCol(uid), id)).catch(report);

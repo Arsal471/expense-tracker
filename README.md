@@ -36,6 +36,8 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 🔒 **PIN lock** per device, **Undo** after deleting an entry, and a warning before adding the same person twice
 - 🌐 **English and Urdu** — pick the language on the login screen or in Settings; Urdu runs right to left, and WhatsApp messages are in Urdu too (PDF and CSV files stay in English)
 - 🔗 **Customer link** — a read-only page of one customer's khata, opened without login; they can answer "right" or "wrong", and you can turn the link off
+- 🤝 **Khata kept by two people** — invite a customer or supplier who has an account; both can add, edit and delete, and a change counts only after the other one accepts it (or rejects it with a reason), with the full change history on every entry
+- 🔔 **Notifications** — push or in-app for people with an account, a ready WhatsApp message or SMS for everyone else (you press Send), and a log of how each one was sent
 - ⏱️ **Payment record** — how many days a customer usually takes to pay, and how many payments came by the due date
 - 📲 **Installable PWA** — add it to your phone's home screen; opens full-screen and works offline
 
@@ -78,9 +80,19 @@ npm run dev
 1. Firebase console → **Build → Firestore Database → Create database** (production mode, any location).
 2. **Rules** tab → paste the contents of [`firestore.rules`](firestore.rules) → **Publish**.
 
+### 📲 Push notifications (optional, free)
+
+Without this, the other person still sees everything live inside the app. To also reach a closed app:
+
+1. Run `npx web-push generate-vapid-keys`.
+2. In Vercel → **Settings → Environment Variables**, add `VITE_VAPID_PUBLIC_KEY` (Public Key) and `VAPID_PRIVATE_KEY` (Private Key, keep it secret), then redeploy.
+3. In the app, turn on notifications in **Settings**. On iPhone, add the app to the Home Screen first.
+
+The sender is [`api/notify.js`](api/notify.js), a Vercel function. It reads Firestore with the sender's own login, so it needs no Firebase admin key.
+
 ## 📌 Notes
 
-Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`, `business`, `reminders`, `attachments`, `recurring`, `settings`), so each user only sees their own data. Customer links are separate copies in `links/<token>` (anyone with the link can open that one khata) and the answers are in `linkReplies/<token>`. Publish `firestore.rules` again whenever it changes.
+Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`, `business`, `reminders`, `attachments`, `recurring`, `settings`, `notifications`), so each user only sees their own data. Customer links are separate copies in `links/<token>` (anyone with the link can open that one khata) and the answers are in `linkReplies/<token>`. A khata kept by two people is in `shares/<id>`, readable only by those two (and, until someone joins, by a logged-in person who has the invitation link). Publish `firestore.rules` again whenever it changes.
 On first login on a device, entries saved in that browser's `localStorage` are uploaded once (a copy is kept as `expenses_backup_<uid>`).
 
 ## 👤 Author

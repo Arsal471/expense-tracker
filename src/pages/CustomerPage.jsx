@@ -6,10 +6,15 @@ import SharePanel, { LinkReply } from "../components/SharePanel";
 import { AttachmentPicker, AttachmentButton } from "../components/Attachment";
 import { useSettings } from "../data/settings";
 import { removeLinks, useLinkReplies, useLinks } from "../data/links";
+import TogetherPanel from "../components/TogetherPanel";
+import { EntryApproval } from "../components/EntryApproval";
+import { useSharedKhata } from "../hooks/useSharedKhata";
+import { logNotification, messageActions } from "../data/notify";
 import { useAuth } from "../context/AuthContext";
+import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
-import { addKhataEntry, updateKhataEntry, deleteKhataEntry, restoreKhataEntry, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
-import { getCustomerBalances, getLedger, payRecord, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText, receiptMessage, whatsAppLink } from "../utils/khata";
+import { addKhataEntry, asOwnEntry, updateKhataEntry, deleteKhataEntry, restoreKhataEntry, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
+import { counts, getCustomerBalances, getLedger, payRecord, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText, receiptMessage, whatsAppLink } from "../utils/khata";
 import { formatMoney, formatDate, today } from "../utils/helpers";
 import { linkUrl } from "../utils/links";
 import { showNotice } from "../utils/notice";
@@ -24,7 +29,8 @@ function CustomerPage() {
   const uid = user.uid;
   const navigate = useNavigate();
   const customers = useUserCollection(uid, "customers");
-  const entries = useUserCollection(uid, "khata");
+  const entries = useKhata();
+  const together = useSharedKhata();
   const reminders = useUserCollection(uid, "reminders");
   const settings = useSettings(user);
   const links = useLinks(uid);
@@ -35,7 +41,7 @@ function CustomerPage() {
   const [mode, setMode] = useState(() => {
     const entry = params.get("entry");
     return ["gave", "got", "remind"].includes(entry) ? entry : null;
-  }); // null | "gave" | "got" | "edit" | "remind" | "share"
+  }); // null | "gave" | "got" | "edit" | "remind" | "share" | "together"
   const [form, setForm] = useState({ amount: "", date: today(), note: "", method: "Cash", receipt: "" });
   const [editing, setEditing] = useState(null); // the entry being edited, null = new entry
   const [error, setError] = useState("");
@@ -71,6 +77,9 @@ function CustomerPage() {
   const isCustomer = kindOf(customer) === "customer";
   const tokens = links.items.filter((l) => l.customerId === id).map((l) => l.docId);
   const reply = replies.items.find((r) => tokens.includes(r.docId));
+  const share = entries.groups.find((g) => g.share.parties[uid] === id && g.share.state !== "ended")?.share;
+  const live = share?.state === "live" ? share : null; // both keep this khata now
+  const removed = live ? entries.removed.filter((e) => e.customerId === id) : [];
   const record = isCustomer ? payRecord(customer, entries.items) : null;
   const due = customer.dueDate && bal > 0 ? customer.dueDate : "";
 
@@ -87,7 +96,8 @@ function CustomerPage() {
     setForm({ amount: "", date: today(), note: "", method: "Cash", receipt: "" });
   }
 
-  function openEdit(entry) {
+  function openEdit(row) {
+    const entry = row.change ? { ...row, ...row.change } : row; // go on from the version that is waiting
     setMode(entry.type);
     setEditing(entry);
     setError("");
@@ -110,6 +120,14 @@ function CustomerPage() {
     const amount = Number(form.amount);
     if (form.amount === "" || isNaN(amount) || amount <= 0) return setError(t("Enter an amount greater than 0"));
     if (!form.date) return setError(t("Please pick a date"));
+    if (editing ? editing.shareId : live) {
+      const entry = { type: mode, amount, date: form.date, note: form.note.trim(), method: mode === words.methodOn ? form.method : "", attachmentId: form.attachmentId || "" };
+      if (editing) together.edit(editing, { ...entry, dueDate: editing.dueDate }, form.receipt);
+      else together.add(live, { ...entry, dueDate: mode === "got" && isCustomer && bal > 0 ? customer.dueDate || "" : "" }, form.receipt);
+      showNotice({ text: t("Sent to {0}. It counts after they accept it.", customer.name) });
+      navigator.vibrate?.(30);
+      return close();
+    }
     const data = {
       type: mode,
       amount,
@@ -119,7 +137,7 @@ function CustomerPage() {
       attachmentId: form.receipt ? saveAttachment(uid, form.receipt) : form.attachmentId || "",
     };
     if (editing) {
-      updateKhataEntry(uid, editing.docId, data);
+      updateKhataEntry(uid, editing.docId, { ...data, ...asOwnEntry(editing) });
       // photo was removed or replaced
       if (editing.attachmentId && editing.attachmentId !== data.attachmentId) deleteAttachment(uid, editing.attachmentId);
     } else {
@@ -127,20 +145,25 @@ function CustomerPage() {
       const dueDate = mode === "got" && isCustomer && bal > 0 ? customer.dueDate || "" : "";
       addKhataEntry(uid, { ...data, customerId: customer.docId, dueDate });
       if (dueDate && amount >= bal) updateCustomer(uid, customer.docId, { dueDate: "" }); // all paid, so nothing is due
-      const href = receiptLink(data, bal + (mode === "gave" ? amount : -amount));
-      showNotice({ text: t("Entry saved"), seconds: 12, action: href ? { label: t("Send receipt"), href } : undefined });
+      const actions = messageActions(uid, { phone: customer.phone, text: receiptText(data, bal + (mode === "gave" ? amount : -amount)), name: customer.name, customerId: customer.docId, event: "add", amount });
+      showNotice({ text: actions.length ? t("Entry saved. Send receipt:") : t("Entry saved"), seconds: 12, actions });
     }
     navigator.vibrate?.(30);
     close();
   }
 
-  // WhatsApp link with a receipt for this entry, or "" if there is no number
-  function receiptLink(entry, balance) {
-    if (!customer.phone) return "";
-    return whatsAppLink(customer.phone, receiptMessage({ party: customer, entry, balance, businessName, paymentDetails: settings.paymentDetails, link: tokens[0] && linkUrl(tokens[0]) }));
+  // The receipt for this entry, for WhatsApp or SMS
+  function receiptText(entry, balance) {
+    return receiptMessage({ party: customer, entry, balance, businessName, paymentDetails: settings.paymentDetails, link: tokens[0] && linkUrl(tokens[0]) });
   }
 
   function handleDeleteEntry(entry) {
+    if (entry.shareId) {
+      if (!entry.counted) return confirm(t("Delete this entry of {0}?", formatMoney(entry.amount))) && together.withdraw(entry);
+      if (!confirm(t("Ask {0} to delete this entry of {1}? It stays until they accept.", customer.name, formatMoney(entry.amount)))) return;
+      if (editing?.docId === entry.docId) close();
+      return together.remove(entry);
+    }
     if (!confirm(t("Delete this entry of {0}?", formatMoney(entry.amount)))) return;
     if (editing?.docId === entry.docId) close();
     deleteKhataEntry(uid, entry.docId);
@@ -219,7 +242,10 @@ function CustomerPage() {
               <Icon name="link" /> {tokens.length ? t("Customer link (on)") : t("Customer link")}
             </button>
           )}
-          {customer.count === 0 && ledger.length === 0 && (
+          <button onClick={() => (mode === "together" ? close() : setMode("together"))} className={secondaryButton + " w-full"}>
+            <Icon name="user" /> {live ? t("Khata together (on)") : share?.state === "open" ? t("Khata together (invited)") : t("Keep khata together")}
+          </button>
+          {!share && customer.count === 0 && ledger.length === 0 && (
             <button onClick={handleDelete} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">
               <Icon name="trash" /> {t("Delete")}
             </button>
@@ -254,6 +280,10 @@ function CustomerPage() {
         <SharePanel uid={uid} customer={customer} entries={entries.items} settings={settings} tokens={tokens} onClose={close} />
       )}
 
+      {mode === "together" && (
+        <TogetherPanel uid={uid} customer={customer} entries={entries.items} settings={settings} share={share} onClose={close} />
+      )}
+
       {mode === "remind" && (
         <ReminderPanel uid={uid} customer={customer} balance={bal} settings={settings} history={history} onClose={close} />
       )}
@@ -263,6 +293,7 @@ function CustomerPage() {
         <section className={cardClass}>
           <CustomerForm
             initial={customer}
+            lockOpening={Boolean(live)}
             parties={customers.items}
             submitLabel={t("Save changes")}
             onCancel={close}
@@ -316,7 +347,7 @@ function CustomerPage() {
               <div>
                 <p className={labelClass}>{t("Receipt photo")}</p>
                 <div className="flex items-center gap-2">
-                  <AttachmentButton uid={uid} id={form.attachmentId} />
+                  <AttachmentButton uid={uid} id={form.attachmentId} shareId={editing?.shareId} />
                   <button type="button" onClick={() => setForm({ ...form, attachmentId: "" })} className="py-2 text-sm font-medium text-rose-600 hover:underline dark:text-rose-400">
                     {t("Remove photo")}
                   </button>
@@ -346,13 +377,14 @@ function CustomerPage() {
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-800">
             {[...ledger].reverse().map((e) => (
-              <li key={e.docId} className={"flex items-center justify-between gap-3 py-3 " + (e.reversed ? "opacity-50" : "")}>
+              <li key={e.docId} className="py-3">
+               <div className={"flex items-center justify-between gap-3 " + (e.reversed ? "opacity-50" : "")}>
                 <div className="min-w-0">
                   <p className={"font-semibold " + (e.reversed ? "line-through" : "")}>
                     {e.note || t(e.type === "gave" ? words.gaveNote : words.gotNote)}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {[formatDate(e.date), e.method && t(e.method), t("bal {0}", balanceText(e.running, formatMoney)), e.reversed && t("reversed")].filter(Boolean).join(" · ")}
+                    {[formatDate(e.date), e.method && t(e.method), counts(e) ? t("bal {0}", balanceText(e.running, formatMoney)) : !e.reversed && t("not counted"), e.reversed && t("reversed")].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-2">
@@ -360,9 +392,9 @@ function CustomerPage() {
                     {e.type === "gave" ? "−" : "+"}{formatMoney(e.amount)}
                   </span>
                   <div className="-me-2.5 flex items-center">
-                    {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} />}
-                    {!e.reversed && customer.phone && (
-                      <a href={receiptLink(e, bal)} target="_blank" rel="noreferrer" aria-label={t("Send receipt on WhatsApp")} title={t("Send receipt on WhatsApp")} className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
+                    {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} shareId={e.shareId} />}
+                    {counts(e) && customer.phone && (
+                      <a href={whatsAppLink(customer.phone, receiptText(e, bal))} onClick={() => logNotification(uid, { name: customer.name, customerId: customer.docId, entryId: e.docId, event: "receipt", amount: e.amount, channel: "whatsapp" })} target="_blank" rel="noreferrer" aria-label={t("Send receipt on WhatsApp")} title={t("Send receipt on WhatsApp")} className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
                         <Icon name="chat" />
                       </a>
                     )}
@@ -371,14 +403,32 @@ function CustomerPage() {
                         <Icon name="edit" />
                       </button>
                     )}
-                    <button onClick={() => handleDeleteEntry(e)} aria-label={t("Delete entry")} title={t("Delete entry")} className="rounded-xl p-2.5 text-slate-500 hover:bg-rose-100 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-500/20">
+                    {(!e.shareId || e.counted || e.mine) && <button onClick={() => handleDeleteEntry(e)} aria-label={t("Delete entry")} title={t("Delete entry")} className="rounded-xl p-2.5 text-slate-500 hover:bg-rose-100 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-500/20">
                       <Icon name="trash" />
-                    </button>
+                    </button>}
                   </div>
                 </div>
+               </div>
+               {e.shareId && <EntryApproval entry={e} name={customer.name} words={words} />}
               </li>
             ))}
           </ul>
+        )}
+        {removed.length > 0 && (
+          <details className="mt-2">
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-slate-500 dark:text-slate-400">{t("Deleted entries ({0})", removed.length)}</summary>
+            <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+              {removed.map((e) => (
+                <li key={e.docId} className="py-3">
+                  <p className="flex justify-between gap-3 text-slate-500 dark:text-slate-400">
+                    <s>{[e.note || t(e.type === "gave" ? words.gaveNote : words.gotNote), formatDate(e.date)].join(" · ")}</s>
+                    <s className="whitespace-nowrap tabular-nums">{formatMoney(e.amount)}</s>
+                  </p>
+                  <EntryApproval entry={e} name={customer.name} words={words} />
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </section>
     </div>

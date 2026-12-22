@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useKhata } from "../context/KhataContext";
+import { stopPush } from "../utils/push";
 import { useSettings, saveSettings, DEFAULT_TEMPLATE, isDefaultTemplate, fillTemplate } from "../data/settings";
 import { useTheme } from "../context/ThemeContext";
 import { cardClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
@@ -64,6 +66,7 @@ function NotificationSettings({ uid, enabled }) {
 
   async function toggle() {
     if (enabled) {
+      stopPush();
       saveSettings(uid, { notifications: false }).catch(console.error);
       return;
     }
@@ -76,7 +79,7 @@ function NotificationSettings({ uid, enabled }) {
     <section className={cardClass}>
       <h2 className="mb-2 text-lg font-bold tracking-tight">{t("Notifications")}</h2>
       <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
-        {t("Once a day, when you open the app, get a notification if any customer payment is due today or overdue.")}
+        {t("Get a notification when someone you keep a khata with adds or answers an entry, and once a day when a customer payment is due.")}
       </p>
       {status === "unsupported" ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">{t("This browser doesn't support notifications. On iPhone, add the app to the Home Screen first.")}</p>
@@ -151,6 +154,7 @@ function PinSettings({ uid }) {
 
 // 💾 Khata backup & restore
 function KhataBackup({ uid }) {
+  const khata = useKhata();
   const fileInput = useRef(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null); // { text, ok }
@@ -159,7 +163,7 @@ function KhataBackup({ uid }) {
     setBusy(true);
     try {
       const { makeKhataBackup } = await import("../utils/khataBackup");
-      const file = await makeKhataBackup(uid);
+      const file = await makeKhataBackup(uid, khata.items);
       try {
         if (navigator.canShare?.({ files: [file] })) {
           await navigator.share({ files: [file], title: t("Khata backup") });
@@ -207,7 +211,7 @@ function KhataBackup({ uid }) {
         {t("Your data already syncs to the cloud. This saves an extra copy of customers, suppliers, khata, cashbook, expenses and settings as a file (receipt photos are not included). Personal entries have their own backup on the Personal tab.")}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button onClick={backup} disabled={busy} className={primaryButton + " disabled:opacity-50"}><Icon name="download" /> {t("Download backup")}</button>
+        <button onClick={backup} disabled={busy || khata.loading} className={primaryButton + " disabled:opacity-50"}><Icon name="download" /> {t("Download backup")}</button>
         <button onClick={() => fileInput.current.click()} disabled={busy} className={secondaryButton + " disabled:opacity-50"}><Icon name="upload" /> {t("Restore")}</button>
         <input ref={fileInput} type="file" accept="application/json,.json" onChange={restore} className="hidden" />
       </div>

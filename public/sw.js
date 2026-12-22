@@ -1,6 +1,6 @@
 // 🛠️ Service worker — makes the app installable and lets it open without internet.
 // Change the version when you want every phone to drop its old cache.
-const CACHE = "budget-khata-v5";
+const CACHE = "budget-khata-v6";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 // 1. Install: save the basic files
@@ -59,7 +59,19 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// 4. Tapping a notification opens (or focuses) the app on the right page
+// 4. Push: a message from the other person of a shared khata (sent by api/notify.js)
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data.json();
+  } catch {
+    // no text: still show something, browsers require it
+  }
+  const { title = "Budget Khata", body = "", url = "/notifications", tag } = message;
+  event.waitUntil(self.registration.showNotification(title, { body, tag, icon: "/icons/icon-192.png", data: { url } }));
+});
+
+// 5. Tapping a notification opens (or focuses) the app on the right page
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = event.notification.data?.url || "/";
