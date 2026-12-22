@@ -5,6 +5,7 @@ import { joinUrl } from "../utils/shares";
 import { showNotice } from "../utils/notice";
 import { cardClass, iconButton, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "./Icon";
+import { InviteByEmail, WhatsAppNow } from "./SendInApp";
 import { ask } from "../utils/ask";
 import { t } from "../i18n";
 
@@ -76,8 +77,11 @@ function TogetherPanel({ uid, customer, entries, settings, share, onClose }) {
           {state === "open" ? (
             <>
               <p className="mt-3 text-sm font-semibold">{t("Waiting for {0} to join", customer.name)}</p>
+              <InviteByEmail key={share.docId} share={share} customer={customer} />
+              <p className="mt-5 text-sm font-semibold">{t("Or send the link")}</p>
               <p dir="ltr" className="mt-2 rounded-xl bg-slate-100 px-3 py-2.5 text-sm break-all select-all dark:bg-slate-800">{url}</p>
               <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{t("Send it only to {0}: the first person who opens it can see this khata and join.", customer.name)}</p>
+              <WhatsAppNow key={"wa" + share.docId} kind="invite" id={share.docId} customer={customer} />
               <div className="mt-3 flex flex-wrap gap-2.5">
                 {actions.map((a) => (
                   <a key={a.label} href={a.href} onClick={a.onClick} target={a.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={primaryButton + " flex-1 text-center"}>{a.label}</a>

@@ -7,18 +7,18 @@ import { mergeEntries } from "../utils/shares";
 
 // 📒 All khata entries of this user: their own and the ones shared with another person.
 // Everything here is live: when the other person adds or accepts something, every screen updates by itself.
-const EMPTY = { items: [], removed: [], groups: [], loading: true, error: null };
+const EMPTY = { items: [], removed: [], groups: [], invites: [], loading: true, error: null };
 const KhataContext = createContext(EMPTY);
 
 export function KhataProvider({ children }) {
   const { user } = useAuth();
   if (!user?.emailVerified) return children;
-  return <LiveKhata key={user.uid} uid={user.uid}>{children}</LiveKhata>;
+  return <LiveKhata key={user.uid} uid={user.uid} email={user.email}>{children}</LiveKhata>;
 }
 
 const readDocs = (snap) => snap.docs.map((d) => ({ ...d.data(), docId: d.id }));
 
-function LiveKhata({ uid, children }) {
+function LiveKhata({ uid, email, children }) {
   const own = useUserCollection(uid, "khata");
   const [shares, setShares] = useState({ items: [], loading: true });
   const [entries, setEntries] = useState({}); // sid → { items, fromCache }
@@ -35,6 +35,18 @@ function LiveKhata({ uid, children }) {
         },
       ),
     [uid],
+  );
+
+  // 📨 Invitations someone sent to my email address
+  const [invites, setInvites] = useState([]);
+  useEffect(
+    () =>
+      onSnapshot(
+        query(collection(db, "shares"), where("invited", "==", email), where("state", "==", "open")),
+        (snap) => setInvites(readDocs(snap).filter((s) => s.owner !== uid)),
+        (error) => console.error("Invitations error:", error), // the new rules are not published yet
+      ),
+    [uid, email],
   );
 
   // a draft may not be on the server yet, and then its entries cannot be read
@@ -73,17 +85,19 @@ function LiveKhata({ uid, children }) {
     return {
       ...mergeEntries(own.items, active, uid),
       groups,
+      invites,
       own: own.items,
       loading: own.loading || shares.loading || active.some(({ share }) => !entries[share.docId]),
       error: own.error,
       sharesError: shares.error,
     };
-  }, [own, shares, entries, uid]);
+  }, [own, shares, entries, invites, uid]);
 
   return <KhataContext.Provider value={value}>{children}</KhataContext.Provider>;
 }
 
 // { items, loading, error } like useUserCollection(uid, "khata"), plus:
+//   invites   shares I am invited to by email
 //   removed   shared entries deleted by both    groups   [{ share, entries, ready }]    own   only the private entries
 // eslint-disable-next-line react-refresh/only-export-components
 export const useKhata = () => useContext(KhataContext);

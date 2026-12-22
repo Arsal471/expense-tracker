@@ -26,6 +26,7 @@ self.addEventListener("fetch", (event) => {
 
   // Only handle our own GET requests (Firebase / Google requests go straight to the internet)
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return; // answers of our own server are never saved
 
   // Pages: try the internet first (to get updates), fall back to the saved copy when offline
   if (request.mode === "navigate") {

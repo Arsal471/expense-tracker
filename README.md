@@ -38,7 +38,7 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 🔒 **PIN lock** per device, **Undo** after deleting an entry, and a warning before adding the same person twice
 - 🌐 **English and Urdu** — pick the language on the login screen or in Settings; Urdu runs right to left, and WhatsApp messages are in Urdu too (PDF and CSV files stay in English)
 - 🔗 **Customer link** — a read-only page of one customer's khata, opened without login; they can answer "right" or "wrong", and you can turn the link off
-- 🤝 **Khata kept by two people** — invite a customer or supplier who has an account; both can add, edit and delete, and a change counts only after the other one accepts it (or rejects it with a reason), with the full change history on every entry
+- 🤝 **Khata kept by two people** — invite a customer or supplier who has an account; both can add, edit and delete, invited by email inside the app or by link; a change counts only after the other one accepts it (or rejects it with a reason), with the full change history on every entry
 - 🔔 **Notifications** — push or in-app for people with an account, a ready WhatsApp message or SMS for everyone else (you press Send), and a log of how each one was sent
 - 🛎️ **Notifications tab** with unread badge and "Mark all as read"; tapping one opens the entry, loan or expense
 - 👤 **Profile tab** — photo, name, phone, password, notification types, theme, currency (display only) and log out
@@ -94,9 +94,26 @@ Without this, the other person still sees everything live inside the app. To als
 
 The sender is [`api/notify.js`](api/notify.js), a Vercel function. It reads Firestore with the sender's own login, so it needs no Firebase admin key.
 
+### 💬 Send links on WhatsApp from inside the app (optional, paid)
+
+Without this, the WhatsApp buttons open WhatsApp and you press Send. With it, one tap sends the invitation or customer link and the app stays open. Meta charges per message.
+
+1. [Meta for Developers](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started) → create an app with the WhatsApp use case, add a phone number and a payment method. The number becomes the sender.
+2. WhatsApp Manager → **Message templates**: make two **Utility** templates in the same language, each with one **Visit website** button of type **Dynamic**:
+
+   | Name | Body | Button URL |
+   | --- | --- | --- |
+   | `khata_invite` | `Assalam-o-Alaikum {{1}}, {{2}} has invited you to keep your khata together. Open the link below, log in and join.` | `https://<your app>/join/{{1}}` |
+   | `khata_link` | `Assalam-o-Alaikum {{1}}, your khata with {{2}} is ready. Open the link below to check your entries and balance.` | `https://<your app>/k/{{1}}` |
+
+3. Business Settings → **System users** → make a permanent token with the `whatsapp_business_messaging` permission.
+4. In Vercel add `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` (the phone number ID, not the number), `WHATSAPP_SENDERS` (login emails that may send at your cost, separated by commas) and `WHATSAPP_LANG` (the template language, `en` by default), then redeploy.
+
+The sender is [`api/whatsapp.js`](api/whatsapp.js). It only sends these two templates, and only to numbers saved in the sender's own khata.
+
 ## 📌 Notes
 
-Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`, `business`, `reminders`, `attachments`, `recurring`, `settings`, `notifications`), so each user only sees their own data. Customer links are separate copies in `links/<token>` (anyone with the link can open that one khata) and the answers are in `linkReplies/<token>`. A khata kept by two people is in `shares/<id>`, readable only by those two (and, until someone joins, by a logged-in person who has the invitation link). Publish `firestore.rules` again whenever it changes.
+Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`, `business`, `reminders`, `attachments`, `recurring`, `settings`, `notifications`), so each user only sees their own data. Customer links are separate copies in `links/<token>` (anyone with the link can open that one khata) and the answers are in `linkReplies/<token>`. A khata kept by two people is in `shares/<id>`, readable only by those two (and, until someone joins, by a logged-in person who has the invitation link or whose email it was sent to). Publish `firestore.rules` again whenever it changes.
 On first login on a device, entries saved in that browser's `localStorage` are uploaded once (a copy is kept as `expenses_backup_<uid>`).
 
 ## 👤 Author

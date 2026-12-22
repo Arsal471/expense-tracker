@@ -1,5 +1,6 @@
 // 🤝 Shared khata in Firestore. What is stored and why: utils/shares.js. Who may do what: firestore.rules
 //    shares/<sid>                 { owner, members, parties: {uid: customerId}, names, phones, kind, opening, state }
+//                                   invited: an email address, the invitation shows up inside that person's app. "" = they said no
 //    shares/<sid>/entries/<id>    one entry with its versions and history
 //    shares/<sid>/photos/<id>     receipt photos both can see
 import { arrayRemove, collection, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch } from "firebase/firestore";
@@ -42,6 +43,10 @@ export async function createShare(uid, { customer, entries, name, phone, old }) 
     await updateDoc(shareDoc(sid), { state: "open" });
   }, 40000);
 }
+
+// 📨 Show an open invitation inside the app of whoever logs in with this email address
+export const inviteByEmail = (sid, email) => online(() => updateDoc(shareDoc(sid), { invited: email, invitedAt: Date.now() }));
+export const declineInvite = (sid) => online(() => updateDoc(shareDoc(sid), { invited: "" }));
 
 export async function cancelShare(sid) {
   await online(async () => {
