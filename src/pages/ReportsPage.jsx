@@ -3,7 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { useSettings } from "../data/settings";
-import { counts, getCustomerBalances, getKhataTotals, kindOf, PARTY } from "../utils/khata";
+import { counts, formatPhone, getCustomerBalances, getKhataTotals, kindOf, PARTY } from "../utils/khata";
 import { getCashFlows, cashSummary, monthRange } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
 import { formatMoneyEn as formatMoney, formatDateEn as formatDate, formatMonthEn, formatMonth, today } from "../utils/helpers";
@@ -64,13 +64,13 @@ function ReportsPage() {
         id: "receivable", icon: "down", title: "Customer Outstanding / Receivables", subtitle: "As of today", filename: `receivables-${today()}`,
         summary: [["Total to get", rs(totals.receivable)], ["Customers pending", receivable.length]],
         head: ["Name", "Mobile", "Due date", "Last entry", "Outstanding"],
-        body: receivable.map((c) => [c.name, c.phone || "", c.dueDate ? formatDate(c.dueDate) : "", c.lastDate ? formatDate(c.lastDate) : "", c.balance]),
+        body: receivable.map((c) => [c.name, formatPhone(c.phone), c.dueDate ? formatDate(c.dueDate) : "", c.lastDate ? formatDate(c.lastDate) : "", c.balance]),
       },
       {
         id: "payable", icon: "up", title: "Supplier Payable / Payables", subtitle: "As of today", filename: `payables-${today()}`,
         summary: [["Total to give", rs(totals.payable)], ["Parties", payable.length]],
         head: ["Name", "Type", "Mobile", "Last entry", "Payable"],
-        body: payable.map((c) => [c.name, kindOf(c), c.phone || "", c.lastDate ? formatDate(c.lastDate) : "", -c.balance]),
+        body: payable.map((c) => [c.name, kindOf(c), formatPhone(c.phone), c.lastDate ? formatDate(c.lastDate) : "", -c.balance]),
       },
       {
         id: "cashbook", icon: "cash", title: "Monthly Cashbook", subtitle: period, filename: `cashbook-${month}`,

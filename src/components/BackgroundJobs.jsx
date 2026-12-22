@@ -15,6 +15,8 @@ import { showNotice } from "../utils/notice";
 import { getPushDevice, showSystemNotification } from "../utils/push";
 import { contentKey, linkContent } from "../utils/links";
 import { dueRecurring } from "../utils/recurring";
+import { applyCurrency } from "../utils/currency";
+import { dueLoans, notifyPrefs } from "../utils/notifications";
 import { counts, getCustomerBalances, kindOf } from "../utils/khata";
 import { saveFilesForOffline } from "../utils/offlineFiles";
 import { today, formatMoney } from "../utils/helpers";
@@ -39,6 +41,7 @@ function Jobs({ user }) {
   const business = useUserCollection(uid, "business");
   const customers = useUserCollection(uid, "customers");
   const khata = useKhata();
+  const personal = useUserCollection(uid, "expenses");
   const settings = useSettings(user);
   const links = useLinks(uid);
 
@@ -56,10 +59,13 @@ function Jobs({ user }) {
       (c) => kindOf(c) === "customer" && c.balance > 0 && c.dueDate && c.dueDate <= t,
     );
   }, [customers.items, khata.items]);
+  const wants = notifyPrefs(settings.saved);
+  const wantsPayments = settings.saved.notifications && wants.payment;
+  const wantsLoans = settings.saved.notifications && wants.loan;
 
   useEffect(() => {
     if (customers.loading || khata.loading || settings.loading) return;
-    if (!settings.saved.notifications || due.length === 0) return;
+    if (!wantsPayments || due.length === 0) return;
     if (!("Notification" in window) || Notification.permission !== "granted") return;
     const key = "notified_" + uid;
     if (localStorage.getItem(key) === today()) return; // already told today
@@ -69,7 +75,24 @@ function Jobs({ user }) {
     const names = due.slice(0, 3).map((c) => c.name).join(", ") + (due.length > 3 ? "…" : "");
     const title = "🔔 " + (due.length === 1 ? t("1 payment due") : t("{0} payments due", due.length)) + " · " + formatMoney(total);
     showSystemNotification(title, { body: names, tag: "khata-due", data: { url: "/khata" } });
-  }, [uid, due, customers.loading, khata.loading, settings.loading, settings.saved.notifications]);
+  }, [uid, due, customers.loading, khata.loading, settings.loading, wantsPayments]);
+
+  // the same for loans
+  const loansDue = useMemo(() => dueLoans(personal.items, today()), [personal.items]);
+  useEffect(() => {
+    if (personal.loading || !wantsLoans || loansDue.length === 0) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const key = "notified_loans_" + uid;
+    if (localStorage.getItem(key) === today()) return;
+    localStorage.setItem(key, today());
+    const title = "🔔 " + (loansDue.length === 1 ? t("1 loan due") : t("{0} loans due", loansDue.length));
+    showSystemNotification(title, { body: loansDue.slice(0, 3).map((l) => l.person).join(", "), tag: "loans-due", data: { url: "/loans" } });
+  }, [uid, loansDue, personal.loading, wantsLoans]);
+
+  // 💱 Chosen on another phone: use it here too
+  useEffect(() => {
+    if (!settings.loading) applyCurrency(settings.saved.currency);
+  }, [settings.loading, settings.saved.currency]);
 
   // 3. 📴 Wait a little so it doesn't slow down opening the app
   useEffect(() => {
@@ -94,11 +117,11 @@ function Jobs({ user }) {
     return () => clearTimeout(id);
   }, [ready, links.items, customers.items, khata.items, businessName, paymentDetails]);
 
-  useSharedJobs({ uid, khata, customers, notifications: settings.saved.notifications });
+  useSharedJobs({ uid, khata, customers, notifications: settings.saved.notifications && wants.khata, banners: wants.khata });
   return null;
 }
 
-function useSharedJobs({ uid, khata, customers, notifications }) {
+function useSharedJobs({ uid, khata, customers, notifications, banners }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { groups, own } = khata;
@@ -159,16 +182,16 @@ function useSharedJobs({ uid, khata, customers, notifications }) {
     const events = shareEvents(groups, uid);
     const news = known.current ? events.filter((e) => !known.current.has(e.key)) : [];
     known.current = new Set(events.map((e) => e.key));
-    if (news.length === 0) return;
+    if (news.length === 0 || !banners) return;
     const [latest] = news;
     const text = eventText(latest);
-    const url = "/khata/" + latest.customerId;
+    const url = "/khata/" + latest.customerId + (latest.entryId ? "?show=" + latest.entryId : "");
     if (document.visibilityState === "visible") {
       showNotice({ text, seconds: 10, action: { label: t("Open"), onClick: () => navigate(url) } });
     } else if (notifications) {
       showSystemNotification("Budget Khata", { body: text, tag: "khata-" + (latest.entryId || latest.shareId), data: { url } });
     }
-  }, [ready, uid, groups, notifications, navigate]);
+  }, [ready, uid, groups, notifications, banners, navigate]);
 
   // 📲 This phone's push address goes to every live share
   const live = groups.filter((g) => g.share.state === "live").map((g) => g.share.docId).sort().join(",");

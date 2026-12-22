@@ -8,6 +8,7 @@ import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today, startOfWeek } from "../utils/helpers";
 import { cardClass, gaveButton, inputClass, labelClass, outButton, pillClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
+import { currencyMark } from "../utils/currency";
 import { t, tAuto } from "../i18n";
 
 const SOURCE_TAG = { cashbook: "", expense: t("Expense"), khata: t("Khata") };
@@ -135,7 +136,7 @@ function CashbookPage() {
           <form onSubmit={handleSave} className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className={labelClass}>{t("Amount (Rs)")}</label>
+                <label className={labelClass}>{t("Amount ({0})", currencyMark())}</label>
                 <input name="amount" inputMode="decimal" value={form.amount} onChange={handleChange} className={inputClass} autoFocus />
               </div>
               <div>

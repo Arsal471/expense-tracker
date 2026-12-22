@@ -8,18 +8,20 @@ import { useSettings } from "../data/settings";
 import { removeLinks, useLinkReplies, useLinks } from "../data/links";
 import TogetherPanel from "../components/TogetherPanel";
 import { EntryApproval } from "../components/EntryApproval";
+import { useShowItem } from "../hooks/useShowItem";
 import { useSharedKhata } from "../hooks/useSharedKhata";
 import { logNotification, messageActions } from "../data/notify";
 import { useAuth } from "../context/AuthContext";
 import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { addKhataEntry, asOwnEntry, updateKhataEntry, deleteKhataEntry, restoreKhataEntry, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
-import { counts, getCustomerBalances, getLedger, payRecord, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText, receiptMessage, whatsAppLink } from "../utils/khata";
+import { counts, formatPhone, getCustomerBalances, getLedger, payRecord, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText, receiptMessage, whatsAppLink } from "../utils/khata";
 import { formatMoney, formatDate, today } from "../utils/helpers";
 import { linkUrl } from "../utils/links";
 import { showNotice } from "../utils/notice";
 import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, pillClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
+import { currencyMark } from "../utils/currency";
 import { t, ltr } from "../i18n";
 
 // 📖 One customer's ledger: give udhaar, receive payment, reminders, PDF
@@ -57,6 +59,8 @@ function CustomerPage() {
     () => reminders.items.filter((r) => r.customerId === id).sort((a, b) => b.createdAt - a.createdAt),
     [reminders.items, id],
   );
+
+  useShowItem(!customers.loading && !entries.loading && !settings.loading);
 
   if (customers.loading || entries.loading || settings.loading) {
     return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
@@ -207,7 +211,7 @@ function CustomerPage() {
           </button>
         </div>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          {[ltr(customer.phone) || t("No number"), customer.address].filter(Boolean).join(t(", "))}
+          {[ltr(formatPhone(customer.phone)) || t("No number"), customer.address].filter(Boolean).join(t(", "))}
         </p>
         {customer.notes && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{customer.notes}</p>}
 
@@ -323,7 +327,7 @@ function CustomerPage() {
           <form onSubmit={handleSave} className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className={labelClass}>{t("Amount (Rs)")}</label>
+                <label className={labelClass}>{t("Amount ({0})", currencyMark())}</label>
                 <input name="amount" inputMode="decimal" value={form.amount} onChange={handleChange} className={inputClass} autoFocus />
               </div>
               <div>
@@ -377,7 +381,7 @@ function CustomerPage() {
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-800">
             {[...ledger].reverse().map((e) => (
-              <li key={e.docId} className="py-3">
+              <li key={e.docId} id={"item-" + e.docId} className="py-3">
                <div className={"flex items-center justify-between gap-3 " + (e.reversed ? "opacity-50" : "")}>
                 <div className="min-w-0">
                   <p className={"font-semibold " + (e.reversed ? "line-through" : "")}>

@@ -6,6 +6,9 @@ import {
   signInWithPopup,
   signOut,
   updateProfile,
+  updatePassword,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
   sendPasswordResetEmail,
   sendEmailVerification,
 } from "firebase/auth";
@@ -78,6 +81,18 @@ export function AuthProvider({ children }) {
     return auth.currentUser.emailVerified;
   }
 
+  async function updateName(name) {
+    await updateProfile(auth.currentUser, { displayName: name });
+    refresh();
+  }
+
+  // Firebase wants to see the current password again before it changes it
+  async function changePassword(current, next) {
+    const me = auth.currentUser;
+    await reauthenticateWithCredential(me, EmailAuthProvider.credential(me.email, current));
+    await updatePassword(me, next);
+  }
+
   async function logout() {
     await stopPush(); // no more messages for this user on this phone
     return signOut(auth);
@@ -95,6 +110,8 @@ export function AuthProvider({ children }) {
         resendVerification,
         reloadUser,
         logout,
+        updateName,
+        changePassword,
       }}
     >
       {children}

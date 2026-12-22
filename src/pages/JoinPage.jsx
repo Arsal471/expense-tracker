@@ -66,7 +66,7 @@ function JoinPage() {
     setBusy(true);
     setError("");
     try {
-      const id = await joinShare(user.uid, share, { name: settings.businessName, phone: settings.businessPhone });
+      const id = await joinShare(user.uid, share, { name: settings.businessName, phone: settings.businessPhone || settings.phone });
       navigate("/khata/" + id, { replace: true });
     } catch (err) {
       console.error("Join:", err);

@@ -43,6 +43,7 @@ export function saveDevice(sid, uid, { id, subscription, lang }) {
   return setDoc(doc(db, "shares", sid, "devices", id), { uid, subscription, lang });
 }
 
-export function saveSeen(uid) {
-  setDoc(doc(db, "users", uid, "settings", "notices"), { seenAt: Date.now() }).catch((err) => console.error("Save failed:", err));
+// Which notifications were read: settings/notices { read: [ids] }, the same on every phone
+export function saveRead(uid, read) {
+  setDoc(doc(db, "users", uid, "settings", "notices"), { read }).catch((err) => console.error("Save failed:", err));
 }

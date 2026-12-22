@@ -1,9 +1,8 @@
-import { Link, NavLink } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
-import { useKhata } from "../context/KhataContext";
-import { useUserCollection } from "../hooks/useUserCollection";
-import { shareEvents } from "../utils/shares";
+import { useNotifications } from "../hooks/useNotifications";
 import { useSettings } from "../data/settings";
 import { iconButton } from "../constants/styles";
 import InstallButton from "./InstallButton";
@@ -13,12 +12,16 @@ import { t } from "../i18n";
 
 const TABS = [
   { to: "/", label: t("Home"), icon: "home", end: true },
-  { to: "/personal", label: t("Personal"), icon: "user", end: true },
+  { to: "/personal", label: t("Personal"), icon: "wallet", end: true },
   { to: "/khata", label: t("Khata"), icon: "book", end: false },
   { to: "/cashbook", label: t("Cashbook"), icon: "cash", end: true },
   { to: "/business-expenses", label: t("Expenses"), icon: "receipt", end: true },
   { to: "/reports", label: t("Reports"), icon: "chart", end: true },
+  { to: "/notifications", label: t("Alerts"), icon: "bell", end: true },
+  { to: "/profile", label: t("Profile"), icon: "user", end: true },
 ];
+// 📱 A phone has room for six: these are behind "More"
+const MORE = ["/cashbook", "/business-expenses", "/reports"];
 
 function Header() {
   const { theme, toggleTheme } = useTheme();
@@ -37,10 +40,7 @@ function Header() {
 
         <nav aria-label={t("Account")} className="flex items-center">
           <InstallButton />
-          {ready && (
-            <Bell uid={user.uid} />
-          )}
-          {/* 📱 On phones, dark mode and logout live in Settings */}
+          {/* 📱 On phones, dark mode and logout live in Profile */}
           <button
             onClick={toggleTheme}
             className={iconButton + (ready ? " max-sm:hidden" : "")}
@@ -62,71 +62,73 @@ function Header() {
         </nav>
       </header>
 
-      {ready && (
-        <>
-          {/* 💻 Bigger screens: tabs under the header */}
-          <nav aria-label={t("Main")} className="mb-6 hidden gap-1 border-b border-slate-200 sm:flex dark:border-slate-800">
-            {TABS.map((tab) => (
-              <NavLink
-                key={tab.to}
-                to={tab.to}
-                end={tab.end}
-                className={({ isActive }) =>
-                  "-mb-px flex items-center gap-1.5 border-b-2 px-2 py-3 md:gap-2 md:px-3 text-sm font-semibold transition " +
-                  (isActive
-                    ? "border-indigo-600 text-indigo-600 dark:border-indigo-300 dark:text-indigo-300"
-                    : "border-transparent text-slate-500 hover:text-indigo-900 dark:text-slate-400 dark:hover:text-slate-100")
-                }
-              >
-                <Icon name={tab.icon} className="text-lg" />
-                {tab.label}
-              </NavLink>
-            ))}
-          </nav>
-
-          {/* 📱 Phones: menu fixed at the bottom */}
-          <nav
-            aria-label={t("Main")}
-            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-slate-200 bg-white px-1 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] sm:hidden dark:border-slate-800 dark:bg-slate-950"
-          >
-            {TABS.map((tab) => (
-              <NavLink
-                key={tab.to}
-                to={tab.to}
-                end={tab.end}
-                className={({ isActive }) =>
-                  "flex min-h-12 flex-col items-center justify-center gap-1 text-[11px] font-semibold " +
-                  (isActive ? "text-indigo-600 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400")
-                }
-              >
-                <Icon name={tab.icon} className="text-lg" />
-                {tab.label}
-              </NavLink>
-            ))}
-          </nav>
-        </>
-      )}
+      {ready && <Menu uid={user.uid} />}
     </>
   );
 }
 
-// 🔔 With the number of things that wait for an answer or are new
-function Bell({ uid }) {
-  const { items, groups } = useKhata();
-  const settings = useUserCollection(uid, "settings");
-  const seenAt = settings.items.find((d) => d.docId === "notices")?.seenAt || 0;
-  const waiting = items.filter((e) => e.needsMe);
-  const ids = new Set(waiting.map((e) => e.docId));
-  const news = settings.loading ? [] : shareEvents(groups, uid).filter((e) => e.at > seenAt && !ids.has(e.entryId));
-  const count = waiting.length + news.length;
-  const label = count ? t("Notifications ({0} new)", count) : t("Notifications");
-  return (
-    <Link to="/notifications" aria-label={label} title={label} className={iconButton + " relative"}>
-      <Icon name="bell" />
-      {count > 0 && (
-        <span aria-hidden="true" className="absolute end-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-[11px] font-bold text-white tabular-nums">{count > 99 ? "99+" : count}</span>
+function Menu({ uid }) {
+  const { unread } = useNotifications(uid);
+  const { pathname } = useLocation();
+  const [openOn, setOpenOn] = useState(null); // the page "More" was opened on, so it closes by itself on the next page
+  const open = openOn === pathname;
+  const main = TABS.filter((tab) => !MORE.includes(tab.to));
+  const more = TABS.filter((tab) => MORE.includes(tab.to));
+
+  const icon = (tab) => (
+    <span className="relative">
+      <Icon name={tab.icon} className="text-lg" />
+      {tab.to === "/notifications" && unread > 0 && (
+        <span className="absolute -end-2.5 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white tabular-nums">
+          {unread > 99 ? "99+" : unread}<span className="sr-only"> {t("Unread")}</span>
+        </span>
       )}
-    </Link>
+    </span>
+  );
+  const phoneTab = (active) => "flex min-h-12 flex-col items-center justify-center gap-1 text-[11px] font-semibold " + (active ? "text-indigo-600 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400");
+  const phoneLink = (tab) => (
+    <NavLink key={tab.to} to={tab.to} end={tab.end} onClick={() => setOpenOn(null)} className={({ isActive }) => phoneTab(isActive && !open)}>
+      {icon(tab)}
+      {tab.label}
+    </NavLink>
+  );
+
+  return (
+    <>
+      {/* 💻 Bigger screens: tabs under the header */}
+      <nav aria-label={t("Main")} className="mb-6 hidden gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 sm:flex dark:border-slate-800">
+        {TABS.map((tab) => (
+          <NavLink
+            key={tab.to}
+            to={tab.to}
+            end={tab.end}
+            className={({ isActive }) =>
+              "flex shrink-0 items-center gap-1.5 border-b-2 px-2 py-3 text-sm font-semibold transition lg:gap-2 lg:px-3 " +
+              (isActive
+                ? "border-indigo-600 text-indigo-600 dark:border-indigo-300 dark:text-indigo-300"
+                : "border-transparent text-slate-500 hover:text-indigo-900 dark:text-slate-400 dark:hover:text-slate-100")
+            }
+          >
+            {icon(tab)}
+            {tab.label}
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* 📱 Phones: menu fixed at the bottom */}
+      {open && <button aria-label={t("Close")} onClick={() => setOpenOn(null)} className="fixed inset-0 z-40 bg-black/30 sm:hidden" />}
+      <nav aria-label={t("Main")} className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-1 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] sm:hidden dark:border-slate-800 dark:bg-slate-950">
+        {open && <div id="more-menu" className="mb-2 grid grid-cols-3 border-b border-slate-200 pb-2 dark:border-slate-800">{more.map(phoneLink)}</div>}
+        <div className="grid grid-cols-6">
+          {main.slice(0, 3).map(phoneLink)}
+          <button aria-expanded={open} aria-controls="more-menu" onClick={() => setOpenOn(open ? null : pathname)} className={phoneTab(open || MORE.includes(pathname))}>
+            <Icon name="menu" className="text-lg" />
+            {t("More")}
+          </button>
+          {main.slice(3).map(phoneLink)}
+        </div>
+      </nav>
+    </>
   );
 }
 

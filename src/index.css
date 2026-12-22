@@ -128,3 +128,11 @@ button:not(:disabled) {
 [dir="rtl"] input.text-center {
   text-align: center;
 }
+
+/* 👉 The item a notification was about (see hooks/useShowItem.js) */
+.show-item {
+  animation: show-item 2.5s ease-out;
+}
+@keyframes show-item {
+  from { background-color: rgb(255 180 46 / 0.45); }
+}

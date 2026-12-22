@@ -17,6 +17,7 @@ import ReportsPage from "./pages/ReportsPage";
 import SettingsPage from "./pages/SettingsPage";
 import SharedKhataPage from "./pages/SharedKhataPage";
 import JoinPage from "./pages/JoinPage";
+import ProfilePage from "./pages/ProfilePage";
 import NotificationsPage from "./pages/NotificationsPage";
 import { AuthProvider } from "./context/AuthContext";
 import { KhataProvider } from "./context/KhataContext";
@@ -81,6 +82,7 @@ function OwnerApp() {
             <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/join/:sid" element={<ProtectedRoute><JoinPage /></ProtectedRoute>} />
             {/* unknown URL → home */}
             <Route path="*" element={<Navigate to="/" replace />} />

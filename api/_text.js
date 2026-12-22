@@ -18,5 +18,5 @@ const TEXT = {
 
 export function pushText(lang, action, name, amount) {
   const text = (TEXT[lang] || TEXT.en)[action];
-  return text && text.replace("{name}", name).replace("{amount}", "Rs " + Number(amount).toLocaleString("en-PK"));
+  return text && text.replace("{name}", name).replace("{amount}", Number(amount).toLocaleString("en-PK"));
 }

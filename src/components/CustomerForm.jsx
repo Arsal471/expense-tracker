@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { findDuplicate } from "../utils/khata";
+import { useAuth } from "../context/AuthContext";
+import ContactPicker from "./ContactPicker";
+import Icon from "./Icon";
+import { findDuplicate, formatPhone, isPhone } from "../utils/khata";
 import { inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 import { t, ltr } from "../i18n";
 
@@ -17,26 +20,10 @@ function CustomerForm({ initial, lockOpening = false, parties = [], onSubmit, on
     openingType: initial?.openingType || (defaultKind === "supplier" ? "payable" : "receivable"),
     kind: initial?.kind || defaultKind,
   });
+  const { user } = useAuth();
+  const [picking, setPicking] = useState(false); // contact list open?
   const [error, setError] = useState("");
   const [duplicate, setDuplicate] = useState(null); // same person already saved? the second tap on save goes ahead
-
-  // 📇 Contact Picker: Android Chrome only. The phone asks the user, and we only get the one contact they pick.
-  const canPickContact = typeof navigator !== "undefined" && "contacts" in navigator && "ContactsManager" in window;
-
-  async function pickContact() {
-    try {
-      const [contact] = await navigator.contacts.select(["name", "tel"], { multiple: false });
-      if (!contact) return;
-      setDuplicate(null);
-      setForm((f) => ({
-        ...f,
-        name: contact.name?.[0] || f.name,
-        phone: contact.tel?.[0] || f.phone,
-      }));
-    } catch {
-      // user closed the picker — nothing to do
-    }
-  }
 
   function handleChange(e) {
     setDuplicate(null);
@@ -51,8 +38,9 @@ function CustomerForm({ initial, lockOpening = false, parties = [], onSubmit, on
     const opening = form.openingBalance === "" ? 0 : Number(form.openingBalance);
     if (isNaN(opening) || opening < 0) return setError(t("Opening balance must be 0 or more"));
     setError("");
-    const phone = form.phone.trim();
-    const changed = !initial || initial.name !== name || initial.phone !== phone || initial.kind !== form.kind;
+    if (form.phone.trim() && !isPhone(form.phone) && form.phone.trim() !== initial?.phone) return setError(t("Check the mobile number, e.g. 0300-1234567 or +92 300 1234567"));
+    const phone = formatPhone(form.phone);
+    const changed = !initial || initial.name !== name || formatPhone(initial.phone) !== phone || initial.kind !== form.kind;
     const match = changed && !duplicate && findDuplicate(parties, { name, phone, kind: form.kind }, initial?.docId);
     if (match) return setDuplicate(match);
     onSubmit({
@@ -80,10 +68,19 @@ function CustomerForm({ initial, lockOpening = false, parties = [], onSubmit, on
           </button>
         ))}
       </div>}
-      {canPickContact && (
-        <button type="button" onClick={pickContact} className={secondaryButton + " w-full text-xs"}>
-          {t("Choose from contacts")}
-        </button>
+      <button type="button" onClick={() => setPicking(true)} className={secondaryButton + " min-h-11 w-full"}>
+        <Icon name="user" /> {t("Choose from contacts")}
+      </button>
+      {picking && (
+        <ContactPicker
+          uid={user.uid}
+          onClose={() => setPicking(false)}
+          onSelect={(contact) => {
+            setDuplicate(null);
+            setForm((f) => ({ ...f, ...contact }));
+            setPicking(false);
+          }}
+        />
       )}
       <div>
         <label className={labelClass}>{t("Name *")}</label>

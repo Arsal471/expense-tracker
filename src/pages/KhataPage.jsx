@@ -6,7 +6,7 @@ import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { addCustomer } from "../data/khata";
 import { useLinkReplies, useLinks } from "../data/links";
-import { getCustomerBalances, getKhataTotals, kindOf, PARTY } from "../utils/khata";
+import { formatPhone, getCustomerBalances, getKhataTotals, kindOf, PARTY, phoneMatches } from "../utils/khata";
 import { getCashFlows, cashSummary, sumExpenses } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDayMonth, today } from "../utils/helpers";
@@ -55,7 +55,7 @@ function KhataPage() {
     const q = search.trim().toLowerCase();
     return list
       .filter((c) => kind === "all" || kindOf(c) === kind)
-      .filter((c) => !q || c.name.toLowerCase().includes(q) || (c.phone || "").replace(/\D/g, "").includes(q.replace(/\D/g, "") || "~"))
+      .filter((c) => !q || c.name.toLowerCase().includes(q) || phoneMatches(c.phone, q))
       .filter(
         (c) =>
           filter === "all" ||
@@ -95,7 +95,7 @@ function KhataPage() {
     downloadCsv(`khata-balances-${today()}.csv`, [
       ["Name", "Type", "Mobile", "Opening", "Total gave", "Total got", "Balance", "Status", "Last entry"],
       ...list.map((c) => [
-        c.name, kindOf(c), c.phone, c.openingType === "payable" ? -c.openingBalance : c.openingBalance,
+        c.name, kindOf(c), formatPhone(c.phone), c.openingType === "payable" ? -c.openingBalance : c.openingBalance,
         c.gave, c.got, c.balance, c.balance > 0 ? "To get" : c.balance < 0 ? "To give" : "Settled", c.lastDate,
       ]),
     ]);
@@ -288,7 +288,7 @@ function RowNote({ party: c, disputed, waiting }) {
       </span>
     );
   }
-  const parts = [kindOf(c) === "supplier" ? t("Supplier") : ltr(c.phone) || t("No number")];
+  const parts = [kindOf(c) === "supplier" ? t("Supplier") : ltr(formatPhone(c.phone)) || t("No number")];
   if (c.lastDate) parts.push(t("last {0}", formatDayMonth(c.lastDate)));
   return <span className="block truncate text-[13px] text-slate-500 dark:text-slate-400">{parts.join(t(", "))}</span>;
 }

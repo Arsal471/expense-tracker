@@ -1,4 +1,5 @@
 // 🔗 What a customer sees when they open their khata link
+import { getCurrency } from "./currency";
 import { lang, t } from "../i18n";
 import { counts, getLedger, openingSigned } from "./khata";
 
@@ -26,6 +27,7 @@ export function linkContent({ customer, entries, businessName, paymentDetails })
     businessName,
     name: customer.name,
     paymentDetails,
+    currency: getCurrency(),
     opening,
     balance: ledger.length ? ledger[ledger.length - 1].running : opening,
     entries: ledger.slice(Math.max(0, hidden)).map((e) => ({
@@ -42,7 +44,7 @@ export function linkContent({ customer, entries, businessName, paymentDetails })
 // Same text = same content (Firestore gives the fields back in its own order)
 export const contentKey = (c) =>
   JSON.stringify([
-    c.businessName, c.name, c.paymentDetails, c.opening, c.balance,
+    c.businessName, c.name, c.paymentDetails, c.opening, c.balance, c.currency || "PKR",
     c.entries.map((e) => [e.id, e.type, e.amount, e.date, e.note, e.method]),
   ]);
 

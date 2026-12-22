@@ -1,8 +1,13 @@
 // ⚙️ Business settings: users/<uid>/settings/profile
-import { doc, setDoc } from "firebase/firestore";
+import { deleteDoc, doc, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { getCurrency } from "../utils/currency";
+import { formatMoney } from "../utils/helpers";
 import { isUrdu, ltr, t } from "../i18n";
 import { useUserCollection } from "../hooks/useUserCollection";
+
+// Written for rupees; with another currency the amount brings its own mark
+const RUPEES = [["PKR {amount}", "{currency}"], ["{amount} روپے", "{currency}"]];
 
 const TEMPLATE_EN =
   "Assalam-o-Alaikum {customer_name},\n\n" +
@@ -20,13 +25,21 @@ export function saveSettings(uid, data) {
   return setDoc(doc(db, "users", uid, "settings", "profile"), data, { merge: true });
 }
 
-// { businessName, businessPhone, paymentDetails, reminderTemplate } with sensible defaults
+// 🖼️ Profile photo: users/<uid>/settings/photo { dataUrl }, a small picture so it needs no paid storage
+const photoDoc = (uid) => doc(db, "users", uid, "settings", "photo");
+const report = (err) => console.error("Photo:", err);
+export const savePhoto = (uid, dataUrl) => setDoc(photoDoc(uid), { dataUrl }).catch(report);
+export const removePhoto = (uid) => deleteDoc(photoDoc(uid)).catch(report);
+export const usePhoto = (uid) => useUserCollection(uid, "settings").items.find((d) => d.docId === "photo")?.dataUrl || "";
+
+// { businessName, phone (personal), businessPhone, paymentDetails, reminderTemplate } with sensible defaults
 export function useSettings(user) {
   const { items, loading } = useUserCollection(user.uid, "settings");
   const saved = items.find((d) => d.docId === "profile") || {};
   return {
     loading,
     businessName: saved.businessName || user.displayName || "",
+    phone: saved.phone || "",
     businessPhone: saved.businessPhone || "",
     paymentDetails: saved.paymentDetails || "", // e.g. "Easypaisa 0300-1234567 (Arsal)"
     reminderTemplate: isDefaultTemplate(saved.reminderTemplate) ? DEFAULT_TEMPLATE : saved.reminderTemplate,
@@ -38,7 +51,10 @@ export function useSettings(user) {
 export function fillTemplate(template, { name, amount, businessName, paymentDetails }) {
   const pay = paymentDetails ? t("Pay here: {0}", ltr(paymentDetails)) : "";
   const full = template.includes("{payment_details}") || !pay ? template : template + "\n\n{payment_details}";
-  return full
+  // the default messages say "rupees" in words: change that when the user has another currency
+  const text = isDefaultTemplate(template) && getCurrency() !== "PKR" ? RUPEES.reduce((s, [from, to]) => s.replace(from, to), full) : full;
+  return text
+    .replaceAll("{currency}", formatMoney(Number(amount)))
     .replaceAll("{payment_details}", pay)
     .replaceAll("{customer_name}", name)
     .replaceAll("{amount}", ltr(Number(amount).toLocaleString("en-PK")))

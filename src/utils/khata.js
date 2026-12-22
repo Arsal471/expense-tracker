@@ -102,7 +102,21 @@ export function toWhatsAppNumber(phone = "") {
   if (digits.startsWith("00")) digits = digits.slice(2);
   if (digits.startsWith("0")) digits = "92" + digits.slice(1);
   if (digits.length === 10 && digits.startsWith("3")) digits = "92" + digits;
+  if (digits.startsWith("920")) digits = "92" + digits.slice(3); // "+92 (0)300..."
   return digits;
+}
+
+// The one way numbers are saved and shown: "+923001234567". Text that is no phone number stays as it is
+export function formatPhone(phone = "") {
+  const digits = toWhatsAppNumber(phone);
+  return isPhone(phone) ? "+" + digits : phone.trim();
+}
+export const isPhone = (phone = "") => /^[\d\s()+.-]+$/.test(phone.trim()) && /^[1-9]\d{9,14}$/.test(toWhatsAppNumber(phone));
+
+// Finds "0300", "300", "+92 300" and "92300" in the same number
+export function phoneMatches(phone, search) {
+  const typed = search.replace(/\D/g, "").replace(/^0+/, "");
+  return typed !== "" && !/[^\d\s()+.-]/.test(search) && toWhatsAppNumber(phone).includes(typed);
 }
 
 // 🧾 WhatsApp receipt for one entry. balance = the customer's balance after it
@@ -127,7 +141,7 @@ export function receiptMessage({ party, entry, balance, businessName, paymentDet
 export const whatsAppLink = (phone, text) => `https://wa.me/${toWhatsAppNumber(phone)}?text=${encodeURIComponent(text)}`;
 
 // "?&body=" works on both Android and iPhone
-export const smsLink = (phone, text) => `sms:${(phone || "").replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(text)}`;
+export const smsLink = (phone, text) => `sms:${formatPhone(phone).replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(text)}`;
 
 // 👥 A saved party of the same kind with the same number or the same name (ignoring exceptId), or undefined
 export function findDuplicate(parties, { name, phone, kind }, exceptId) {

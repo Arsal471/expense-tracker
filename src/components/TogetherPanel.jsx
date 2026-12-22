@@ -11,7 +11,8 @@ import { t } from "../i18n";
 function TogetherPanel({ uid, customer, entries, settings, share, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const { businessName, businessPhone } = settings;
+  const { businessName } = settings;
+  const businessPhone = settings.businessPhone || settings.phone;
   const state = busy ? "" : share?.state;
   const url = share && joinUrl(share.docId);
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import CloudError from "../components/CloudError";
 import Icon from "../components/Icon";
 import LoanCard from "../components/LoanCard";
@@ -7,6 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../data/settings";
 import * as store from "../data/expenses";
 import { messageActions } from "../data/notify";
+import { useShowItem } from "../hooks/useShowItem";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { cleanEntry } from "../utils/backup";
 import { formatDate, formatMoney, getLoanPeople } from "../utils/helpers";
@@ -19,11 +21,12 @@ import { t } from "../i18n";
 // Uses the same entries as the Personal page (see utils/loans.js).
 function LoansPage() {
   const { user } = useAuth();
+  const [params] = useSearchParams(); // ?side=borrowed&show=<loan id> comes from a notification
   const uid = user.uid;
   const { items, loading, error } = useUserCollection(uid, "expenses");
   const customers = useUserCollection(uid, "customers"); // only for phone numbers
   const settings = useSettings(user);
-  const [side, setSide] = useState("lent");
+  const [side, setSide] = useState(() => (params.get("side") === "borrowed" ? "borrowed" : "lent"));
   const [adding, setAdding] = useState(false);
 
   // docId is only for reading; saving an entry back (Undo) must not store it
@@ -43,6 +46,8 @@ function LoansPage() {
     const text = loanMessage({ event, side, name: party.name, amount: formatMoney(amount), date: formatDate(date), left: formatMoney(left), from: settings.businessName });
     return messageActions(uid, { phone: party.phone, text, name: party.name, event, amount });
   }
+
+  useShowItem(!loading);
 
   function handleAdd(data) {
     store.addEntry(uid, { id: Date.now(), ...data });

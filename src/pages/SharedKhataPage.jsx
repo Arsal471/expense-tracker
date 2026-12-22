@@ -6,6 +6,7 @@ import { formatDate, formatMoney } from "../utils/helpers";
 import { cardClass, headingClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 import LanguageSwitch from "../components/LanguageSwitch";
 import Logo from "../components/Logo";
+import { showCurrency } from "../utils/currency";
 import { t } from "../i18n";
 
 // 👤 The page a customer sees from their link: read-only khata, and "right / wrong". No login.
@@ -20,7 +21,11 @@ function SharedKhataPage() {
   useEffect(() => {
     let left = false;
     loadLink(token)
-      .then((found) => !left && setState(found ? { status: "ready", ...found } : { status: "gone" }))
+      .then((found) => {
+        if (left) return;
+        if (found) showCurrency(found.link.currency || "PKR");
+        setState(found ? { status: "ready", ...found } : { status: "gone" });
+      })
       .catch((err) => {
         console.error("Link:", err);
         if (!left) setState({ status: "error" });

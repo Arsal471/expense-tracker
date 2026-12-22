@@ -30,7 +30,7 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 📎 **Receipt photos** on khata entries and business expenses (compressed and stored in Firestore, no paid Storage plan needed)
 - ⚙️ **Settings** — business name and phone (used on PDFs and reminders) and your own reminder message
 - 🔁 **Recurring business expenses** — rent, salaries etc. are added automatically every month (no duplicates across devices)
-- 📇 **Add customers from contacts** (Android Chrome, Contact Picker API — the phone asks first)
+- 📇 **Contacts inside the app** with search — filled once from the phone's own picker (Android Chrome) or a `.vcf` file (any phone), kept on that phone only; numbers are saved with the country code
 - 🔔 **Daily notification** for due / overdue payments when the app is opened (opt-in in Settings)
 - 💾 **Khata backup & restore** — JSON copy of customers, suppliers, khata, cashbook, expenses and settings
 - ☁️ **Cloud sync with Firestore** — data syncs across all your devices and works offline; old localStorage data is moved to the cloud automatically
@@ -40,6 +40,8 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 🔗 **Customer link** — a read-only page of one customer's khata, opened without login; they can answer "right" or "wrong", and you can turn the link off
 - 🤝 **Khata kept by two people** — invite a customer or supplier who has an account; both can add, edit and delete, and a change counts only after the other one accepts it (or rejects it with a reason), with the full change history on every entry
 - 🔔 **Notifications** — push or in-app for people with an account, a ready WhatsApp message or SMS for everyone else (you press Send), and a log of how each one was sent
+- 🛎️ **Notifications tab** with unread badge and "Mark all as read"; tapping one opens the entry, loan or expense
+- 👤 **Profile tab** — photo, name, phone, password, notification types, theme, currency (display only) and log out
 - ⏱️ **Payment record** — how many days a customer usually takes to pay, and how many payments came by the due date
 - 📲 **Installable PWA** — add it to your phone's home screen; opens full-screen and works offline
 

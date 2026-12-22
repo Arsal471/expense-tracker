@@ -1,15 +1,14 @@
 import { useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useKhata } from "../context/KhataContext";
-import { stopPush } from "../utils/push";
 import { useSettings, saveSettings, DEFAULT_TEMPLATE, isDefaultTemplate, fillTemplate } from "../data/settings";
-import { useTheme } from "../context/ThemeContext";
 import { cardClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 import { hasPin, setPin, checkPin, removePin } from "../utils/pin";
+import { formatPhone } from "../utils/khata";
 import LanguageSwitch from "../components/LanguageSwitch";
 import PinInput from "../components/PinInput";
 import Icon from "../components/Icon";
-import { t, ltr } from "../i18n";
+import { t } from "../i18n";
 
 // ⚙️ Business name, phone and the reminder message
 function SettingsPage() {
@@ -21,10 +20,8 @@ function SettingsPage() {
     <div className="mx-auto max-w-xl space-y-6">
       <SettingsForm key={JSON.stringify(settings.saved)} uid={user.uid} settings={settings} />
       <LanguageSettings />
-      <NotificationSettings uid={user.uid} enabled={Boolean(settings.saved.notifications)} />
       <PinSettings uid={user.uid} />
       <KhataBackup uid={user.uid} />
-      <AccountSettings />
     </div>
   );
 }
@@ -35,62 +32,6 @@ function LanguageSettings() {
     <section className={cardClass}>
       <h2 className="mb-3 text-lg font-bold tracking-tight">Language / زبان</h2>
       <LanguageSwitch />
-    </section>
-  );
-}
-
-// 👤 Dark mode and logout (on phones the header has no room for them)
-function AccountSettings() {
-  const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
-  return (
-    <section className={cardClass}>
-      <h2 className="mb-1 text-lg font-bold tracking-tight">{t("Account")}</h2>
-      <p className="mb-4 text-sm break-words text-slate-500 dark:text-slate-400">{t("Logged in as {0}", ltr(user.email))}</p>
-      <div className="flex flex-wrap gap-2">
-        <button onClick={toggleTheme} className={secondaryButton}>
-          <Icon name={theme === "light" ? "moon" : "sun"} /> {theme === "light" ? t("Dark mode") : t("Light mode")}
-        </button>
-        <button onClick={logout} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">
-          <Icon name="logout" /> {t("Log out")}
-        </button>
-      </div>
-    </section>
-  );
-}
-
-// 🔔 Daily "payments due" notification (shown when the app is opened; no paid push service needed)
-function NotificationSettings({ uid, enabled }) {
-  const supported = "Notification" in window;
-  const [status, setStatus] = useState(supported ? Notification.permission : "unsupported");
-
-  async function toggle() {
-    if (enabled) {
-      stopPush();
-      saveSettings(uid, { notifications: false }).catch(console.error);
-      return;
-    }
-    const result = await Notification.requestPermission();
-    setStatus(result);
-    if (result === "granted") saveSettings(uid, { notifications: true }).catch(console.error);
-  }
-
-  return (
-    <section className={cardClass}>
-      <h2 className="mb-2 text-lg font-bold tracking-tight">{t("Notifications")}</h2>
-      <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
-        {t("Get a notification when someone you keep a khata with adds or answers an entry, and once a day when a customer payment is due.")}
-      </p>
-      {status === "unsupported" ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t("This browser doesn't support notifications. On iPhone, add the app to the Home Screen first.")}</p>
-      ) : status === "denied" ? (
-        <p className="text-sm text-rose-600 dark:text-rose-400">{t("Notifications are blocked. Allow them for this site in your browser settings, then try again.")}</p>
-      ) : (
-        <button onClick={toggle} className={enabled ? secondaryButton : primaryButton}>
-          {enabled ? t("Turn off") : t("Turn on notifications")}
-        </button>
-      )}
-      {enabled && status === "granted" && <p className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">{t("On")}</p>}
     </section>
   );
 }
@@ -238,7 +179,7 @@ function SettingsForm({ uid, settings }) {
     e.preventDefault();
     saveSettings(uid, {
       businessName: form.businessName.trim(),
-      businessPhone: form.businessPhone.trim(),
+      businessPhone: formatPhone(form.businessPhone),
       paymentDetails: form.paymentDetails.trim(),
       reminderTemplate: isDefaultTemplate(form.reminderTemplate.trim()) ? "" : form.reminderTemplate.trim(),
     }).catch((err) => console.error(err));

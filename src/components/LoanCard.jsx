@@ -4,6 +4,7 @@ import LoanForm from "./LoanForm";
 import Meter from "./Meter";
 import { formatDate, formatDayMonth, formatMoney, today } from "../utils/helpers";
 import { cardClass, iconButton, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
+import { currencyMark } from "../utils/currency";
 import { t } from "../i18n";
 
 // 🤝 One loan: what is left, its payments, and the buttons to pay back / edit / delete
@@ -21,7 +22,7 @@ function LoanCard({ side, loan, people, onPay, onEdit, onDelete, onDeletePayment
   }
 
   return (
-    <li className={cardClass}>
+    <li id={"item-" + loan.id} className={cardClass}>
       <div className="flex items-start gap-3">
         <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-600 uppercase dark:bg-slate-800 dark:text-indigo-300">
           {loan.person[0]}
@@ -102,7 +103,7 @@ function PayForm({ loan, onSubmit, onCancel }) {
     <form onSubmit={handleSubmit} className="mt-4 space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800" noValidate>
       <div className="grid grid-cols-2 gap-3">
         <label className={labelClass + " min-w-0"}>
-          {t("Amount (Rs)")}
+          {t("Amount ({0})", currencyMark())}
           <input type="number" inputMode="numeric" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass + " mt-1"} />
         </label>
         <label className={labelClass + " min-w-0"}>
