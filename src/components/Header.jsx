@@ -9,7 +9,8 @@ import Logo from "./Logo";
 import { t } from "../i18n";
 
 const TABS = [
-  { to: "/", label: t("Personal"), icon: "user", end: true },
+  { to: "/", label: t("Home"), icon: "home", end: true },
+  { to: "/personal", label: t("Personal"), icon: "user", end: true },
   { to: "/khata", label: t("Khata"), icon: "book", end: false },
   { to: "/cashbook", label: t("Cashbook"), icon: "cash", end: true },
   { to: "/business-expenses", label: t("Expenses"), icon: "receipt", end: true },
@@ -24,7 +25,9 @@ function Header() {
   return (
     <>
       <header className="mb-5 flex items-center gap-3">
-        <Logo />
+        <Link to="/" aria-label={t("Home")} title={t("Home")} className="shrink-0">
+          <Logo />
+        </Link>
         <h1 className="min-w-0 flex-1 truncate text-lg font-bold">
           {ready ? <BusinessName user={user} /> : "Budget Khata"}
         </h1>
@@ -68,7 +71,7 @@ function Header() {
                 to={tab.to}
                 end={tab.end}
                 className={({ isActive }) =>
-                  "-mb-px flex items-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold transition " +
+                  "-mb-px flex items-center gap-1.5 border-b-2 px-2 py-3 md:gap-2 md:px-3 text-sm font-semibold transition " +
                   (isActive
                     ? "border-indigo-600 text-indigo-600 dark:border-indigo-300 dark:text-indigo-300"
                     : "border-transparent text-slate-500 hover:text-indigo-900 dark:text-slate-400 dark:hover:text-slate-100")
@@ -83,7 +86,7 @@ function Header() {
           {/* 📱 Phones: menu fixed at the bottom */}
           <nav
             aria-label={t("Main")}
-            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white px-1 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] sm:hidden dark:border-slate-800 dark:bg-slate-950"
+            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-slate-200 bg-white px-1 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] sm:hidden dark:border-slate-800 dark:bg-slate-950"
           >
             {TABS.map((tab) => (
               <NavLink
@@ -91,7 +94,7 @@ function Header() {
                 to={tab.to}
                 end={tab.end}
                 className={({ isActive }) =>
-                  "flex min-h-12 flex-col items-center justify-center gap-1 text-xs font-semibold " +
+                  "flex min-h-12 flex-col items-center justify-center gap-1 text-[11px] font-semibold " +
                   (isActive ? "text-indigo-600 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400")
                 }
               >

@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { Link } from "react-router-dom";
 import { formatMoney } from "../utils/helpers";
 import { cardClass } from "../constants/styles";
 import { t } from "../i18n";
@@ -11,9 +12,10 @@ function LoansSummary({ people, youOwe, owedToYou, selectedPerson, onSelectPerso
 
   return (
     <section className={cardClass}>
-      <h2 className="mb-4 text-lg font-bold tracking-tight">
-        {t("Loans")}
-      </h2>
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-bold tracking-tight">{t("Loans")}</h2>
+        <Link to="/loans" className="text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300">{t("Open loans")}</Link>
+      </div>
 
       <div className="mb-4 grid grid-cols-2 gap-2">
         <div className="rounded-xl bg-rose-50 p-3 dark:bg-rose-500/10">

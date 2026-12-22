@@ -6,6 +6,8 @@ import NoticeBar from "./components/NoticeBar";
 import OfflineBar from "./components/OfflineBar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
+import HomePage from "./pages/HomePage";
+import LoansPage from "./pages/LoansPage";
 import TrackerPage from "./pages/Tracker";
 import KhataPage from "./pages/KhataPage";
 import CustomerPage from "./pages/CustomerPage";
@@ -48,10 +50,12 @@ function OwnerApp() {
               path="/"
               element={
                 <ProtectedRoute>
-                  <TrackerPage />
+                  <HomePage />
                 </ProtectedRoute>
               }
             />
+            <Route path="/personal" element={<ProtectedRoute><TrackerPage /></ProtectedRoute>} />
+            <Route path="/loans" element={<ProtectedRoute><LoansPage /></ProtectedRoute>} />
             <Route
               path="/khata"
               element={
