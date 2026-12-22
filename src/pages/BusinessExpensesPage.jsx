@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useShowItem } from "../hooks/useShowItem";
 import { useAuth } from "../context/AuthContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { addBusinessEntry, reverseBusinessEntry, saveAttachment, addRecurring, stopRecurring } from "../data/khata";
@@ -9,20 +11,24 @@ import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today } from "../utils/helpers";
 import { cardClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
+import { currencyMark } from "../utils/currency";
+import { ask } from "../utils/ask";
 import { t } from "../i18n";
 
 // 🧾 Business expenses (kept separate from personal expenses)
 function BusinessExpensesPage() {
   const { user } = useAuth();
   const uid = user.uid;
+  const [params] = useSearchParams(); // ?month=2026-12&show=<id> comes from a notification
   const business = useUserCollection(uid, "business");
+  useShowItem(!business.loading);
   const recurring = useUserCollection(uid, "recurring");
   const activeRecurring = recurring.items.filter((r) => r.active).sort((a, b) => a.day - b.day);
 
   const blank = { category: "Rent", custom: "", amount: "", date: today(), method: "Cash", note: "", receipt: "", repeat: false };
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
-  const [month, setMonth] = useState(today().slice(0, 7));
+  const [month, setMonth] = useState(() => (/^\d{4}-\d{2}$/.test(params.get("month")) ? params.get("month") : today().slice(0, 7)));
 
   const expenses = useMemo(() => business.items.filter((b) => b.kind === "expense"), [business.items]);
 
@@ -77,8 +83,8 @@ function BusinessExpensesPage() {
     setForm({ ...blank, category: form.category === "__new" ? category : form.category, method: form.method });
   }
 
-  function handleReverse(e) {
-    if (confirm(t("Reverse this {0} expense? It stays in history but no longer counts.", formatMoney(e.amount)))) {
+  async function handleReverse(e) {
+    if (await ask({ text: t("Reverse this {0} expense? It stays in history but no longer counts.", formatMoney(e.amount)), detail: e.note || t(e.category), yes: t("Reverse") })) {
       reverseBusinessEntry(uid, e.docId);
     }
   }
@@ -109,7 +115,7 @@ function BusinessExpensesPage() {
           )}
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className={labelClass}>{t("Amount (Rs)")}</label>
+              <label className={labelClass}>{t("Amount ({0})", currencyMark())}</label>
               <input name="amount" inputMode="decimal" value={form.amount} onChange={handleChange} className={inputClass} />
             </div>
             <div>
@@ -152,7 +158,7 @@ function BusinessExpensesPage() {
                     {r.note || t(r.category)} <span className="text-xs text-slate-500 dark:text-slate-400">· {t("day {0}", r.day)} · {formatMoney(r.amount)}</span>
                   </span>
                   <button
-                    onClick={() => confirm(t('Stop the monthly "{0}" expense? Past entries stay.', r.note || t(r.category))) && stopRecurring(uid, r.docId)}
+                    onClick={async () => (await ask({ text: t('Stop the monthly "{0}" expense? Past entries stay.', r.note || t(r.category)), yes: t("Stop") })) && stopRecurring(uid, r.docId)}
                     className="shrink-0 text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline"
                   >
                     {t("Stop")}
@@ -199,7 +205,7 @@ function BusinessExpensesPage() {
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-800">
             {shown.map((e) => (
-              <li key={e.docId} className={"flex items-center justify-between gap-3 py-3 " + (e.reversed ? "opacity-50" : "")}>
+              <li key={e.docId} id={"item-" + e.docId} className={"flex items-center justify-between gap-3 py-3 " + (e.reversed ? "opacity-50" : "")}>
                 <div className="min-w-0">
                   <p className={"text-sm font-medium " + (e.reversed ? "line-through" : "")}>{e.note || t(e.category)}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">

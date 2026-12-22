@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { useSettings } from "../data/settings";
-import { getCustomerBalances, getKhataTotals, kindOf, PARTY } from "../utils/khata";
+import { counts, formatPhone, getCustomerBalances, getKhataTotals, kindOf, PARTY } from "../utils/khata";
 import { getCashFlows, cashSummary, monthRange } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
 import { formatMoneyEn as formatMoney, formatDateEn as formatDate, formatMonthEn, formatMonth, today } from "../utils/helpers";
@@ -16,7 +17,7 @@ function ReportsPage() {
   const uid = user.uid;
   const settings = useSettings(user);
   const parties = useUserCollection(uid, "customers");
-  const khata = useUserCollection(uid, "khata");
+  const khata = useKhata();
   const business = useUserCollection(uid, "business");
   const [month, setMonth] = useState(today().slice(0, 7));
   const [busy, setBusy] = useState("");
@@ -44,7 +45,7 @@ function ReportsPage() {
     const income = [
       ...business.items.filter((b) => b.kind === "in" && !b.reversed && inMonth(b)).map((b) => [b.date, b.category, b.note || "", "Cash", b.amount]),
       ...khata.items
-        .filter((e) => !e.reversed && inMonth(e) && e.type === "got" && kindOf(byId[e.customerId]) === "customer" && byId[e.customerId])
+        .filter((e) => counts(e) && inMonth(e) && e.type === "got" && kindOf(byId[e.customerId]) === "customer" && byId[e.customerId])
         .map((e) => [e.date, "Customer Payment", byId[e.customerId].name, e.method || "", e.amount]),
     ].sort((a, b) => a[0].localeCompare(b[0]));
     const incomeTotal = income.reduce((s, r) => s + r[4], 0);
@@ -55,7 +56,7 @@ function ReportsPage() {
       .map((e) => {
         const p = byId[e.customerId];
         const w = PARTY[kindOf(p)];
-        return [e.date, p.name, kindOf(p), e.type === "gave" ? w.gaveNote : w.gotNote, e.note || "", e.method || "", e.amount, e.reversed ? "Reversed" : ""];
+        return [e.date, p.name, kindOf(p), e.type === "gave" ? w.gaveNote : w.gotNote, e.note || "", e.method || "", e.amount, e.reversed ? "Reversed" : counts(e) ? "" : e.approval === "pending" ? "Pending" : "Rejected"];
       });
 
     return [
@@ -63,13 +64,13 @@ function ReportsPage() {
         id: "receivable", icon: "down", title: "Customer Outstanding / Receivables", subtitle: "As of today", filename: `receivables-${today()}`,
         summary: [["Total to get", rs(totals.receivable)], ["Customers pending", receivable.length]],
         head: ["Name", "Mobile", "Due date", "Last entry", "Outstanding"],
-        body: receivable.map((c) => [c.name, c.phone || "", c.dueDate ? formatDate(c.dueDate) : "", c.lastDate ? formatDate(c.lastDate) : "", c.balance]),
+        body: receivable.map((c) => [c.name, formatPhone(c.phone), c.dueDate ? formatDate(c.dueDate) : "", c.lastDate ? formatDate(c.lastDate) : "", c.balance]),
       },
       {
         id: "payable", icon: "up", title: "Supplier Payable / Payables", subtitle: "As of today", filename: `payables-${today()}`,
         summary: [["Total to give", rs(totals.payable)], ["Parties", payable.length]],
         head: ["Name", "Type", "Mobile", "Last entry", "Payable"],
-        body: payable.map((c) => [c.name, kindOf(c), c.phone || "", c.lastDate ? formatDate(c.lastDate) : "", -c.balance]),
+        body: payable.map((c) => [c.name, kindOf(c), formatPhone(c.phone), c.lastDate ? formatDate(c.lastDate) : "", -c.balance]),
       },
       {
         id: "cashbook", icon: "cash", title: "Monthly Cashbook", subtitle: period, filename: `cashbook-${month}`,

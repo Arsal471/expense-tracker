@@ -15,9 +15,9 @@ function newToken() {
 }
 
 // Offline, Firestore waits for the internet and never answers. A link must really be online (or really be gone).
-function online(work) {
+export function online(work, ms = 12000) {
   if (!navigator.onLine) return Promise.reject(new Error("offline"));
-  return Promise.race([work(), new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 12000))]);
+  return Promise.race([work(), new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
 }
 
 // Live list of this user's links or replies; docId is the token

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { addBusinessEntry, reverseBusinessEntry } from "../data/khata";
 import { getCashFlows, cashSummary, monthRange, CASH_IN_CATEGORIES, CASH_OUT_CATEGORIES } from "../utils/business";
@@ -7,6 +8,8 @@ import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today, startOfWeek } from "../utils/helpers";
 import { cardClass, gaveButton, inputClass, labelClass, outButton, pillClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
+import { currencyMark } from "../utils/currency";
+import { ask } from "../utils/ask";
 import { t, tAuto } from "../i18n";
 
 const SOURCE_TAG = { cashbook: "", expense: t("Expense"), khata: t("Khata") };
@@ -16,7 +19,7 @@ function CashbookPage() {
   const { user } = useAuth();
   const uid = user.uid;
   const business = useUserCollection(uid, "business");
-  const khata = useUserCollection(uid, "khata");
+  const khata = useKhata();
   const parties = useUserCollection(uid, "customers");
 
   const [period, setPeriod] = useState("day"); // day | week | month
@@ -61,8 +64,8 @@ function CashbookPage() {
     setMode(null);
   }
 
-  function handleReverse(f) {
-    if (confirm(t("Reverse this {0} entry? It stays in history but no longer counts.", formatMoney(f.amount)))) {
+  async function handleReverse(f) {
+    if (await ask({ text: t("Reverse this {0} entry? It stays in history but no longer counts.", formatMoney(f.amount)), detail: f.note || t(f.category), yes: t("Reverse") })) {
       reverseBusinessEntry(uid, f.docId);
     }
   }
@@ -134,7 +137,7 @@ function CashbookPage() {
           <form onSubmit={handleSave} className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className={labelClass}>{t("Amount (Rs)")}</label>
+                <label className={labelClass}>{t("Amount ({0})", currencyMark())}</label>
                 <input name="amount" inputMode="decimal" value={form.amount} onChange={handleChange} className={inputClass} autoFocus />
               </div>
               <div>

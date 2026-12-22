@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { checkPin, hasPin, removePin } from "../utils/pin";
 import Logo from "./Logo";
 import PinInput from "./PinInput";
+import { ask } from "../utils/ask";
 import { t } from "../i18n";
 
 const AWAY_MS = 60_000; // lock again after 1 minute in the background (a quick WhatsApp trip doesn't lock)
@@ -53,7 +54,7 @@ function LockScreen({ uid, onUnlock }) {
   }
 
   async function handleForgot() {
-    if (!confirm(t("Log out and remove the PIN? You need internet and your email or Google account to log in again."))) return;
+    if (!(await ask({ text: t("Log out and remove the PIN? You need internet and your email or Google account to log in again."), yes: t("Log out") }))) return;
     await logout();
     removePin(uid);
   }

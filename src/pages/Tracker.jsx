@@ -12,11 +12,12 @@ import { cleanEntry } from "../utils/backup";
 import { useAuth } from "../context/AuthContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import * as store from "../data/expenses";
-import { today, startOfWeek, formatMoney, formatMonth, sumBy, getBalances, getLoanPeople } from "../utils/helpers";
+import { today, startOfWeek, formatDate, formatMoney, formatMonth, sumBy, getBalances, getLoanPeople } from "../utils/helpers";
 import { cardClass } from "../constants/styles";
 import { isBuiltInCategory, isLoan } from "../constants/categories";
 import Icon from "../components/Icon";
-import { t } from "../i18n";
+import { ask, listed } from "../utils/ask";
+import { t, tAuto } from "../i18n";
 
 // Entry shape: { id, type, title, amount, category, date }
 // type: "expense" | "income" | "saving" | "withdrawal" | "borrow" | "lend" | "repay" | "collect"
@@ -117,10 +118,21 @@ function Tracker({ uid, userName, email }) {
     store.importEntries(uid, entries);
   }, [uid]);
 
-  const deleteExpense = useCallback((id) => {
+  const deleteExpense = useCallback(async (id) => {
     const entry = expenses.find((e) => e.id === id);
+    if (!entry) return;
+    if (!(await ask({ text: t("Delete this entry of {0}?", formatMoney(entry.amount)), detail: [tAuto(entry.title), formatDate(entry.date)].join(" · ") }))) return;
     store.deleteEntry(uid, id);
-    if (entry) showNotice({ text: t("Entry deleted"), action: { label: t("Undo"), onClick: () => store.addEntry(uid, entry) } });
+    showNotice({ text: t("Entry deleted"), action: { label: t("Undo"), onClick: () => store.addEntry(uid, entry) } });
+  }, [uid, expenses]);
+
+  // Returns true when they were deleted
+  const deleteMany = useCallback(async (ids) => {
+    const list = expenses.filter((e) => ids.includes(e.id));
+    if (!(await ask({ text: t("Delete the selected entries ({0})?", list.length), detail: listed(list.map((e) => tAuto(e.title))) }))) return false;
+    store.clearEntries(uid, list);
+    showNotice({ text: t("Entries deleted ({0})", list.length), action: { label: t("Undo"), onClick: () => store.importEntries(uid, list) } });
+    return true;
   }, [uid, expenses]);
 
   const editExpense = useCallback((id, data) => {
@@ -286,6 +298,7 @@ function Tracker({ uid, userName, email }) {
             allEntries={expenses}
             hasAnyExpense={expenses.length > 0}
             onDelete={deleteExpense}
+            onDeleteMany={deleteMany}
             onEdit={editExpense}
           />
 
@@ -294,8 +307,8 @@ function Tracker({ uid, userName, email }) {
             <BackupControls uid={uid} entries={expenses} onImport={importEntries} />
             {expenses.length > 0 && (
               <button
-                onClick={() => {
-                  if (confirm(t("Delete ALL entries (income, expenses, savings and loans)? This cannot be undone."))) {
+                onClick={async () => {
+                  if (await ask({ text: t("Delete ALL entries (income, expenses, savings and loans)? This cannot be undone."), yes: t("Delete all") })) {
                     store.clearEntries(uid, expenses);
                   }
                 }}

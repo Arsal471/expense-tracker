@@ -6,12 +6,21 @@ import { today } from "./helpers";
 
 const COLLECTIONS = ["customers", "khata", "business", "reminders", "recurring", "settings"];
 
-export async function makeKhataBackup(uid) {
+// khata = all entries as this user sees them, so entries shared with another person are in the file too
+export async function makeKhataBackup(uid, khata) {
   const data = {};
   for (const name of COLLECTIONS) {
     const snap = await getDocs(collection(db, "users", uid, name));
     data[name] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
+  const shared = khata.filter((e) => e.shareId && e.counted);
+  const ids = new Set(shared.map((e) => e.docId));
+  data.khata = [
+    ...data.khata.filter((e) => !ids.has(e.id) && khata.some((k) => k.docId === e.id)),
+    ...shared.map(({ docId, customerId, type, amount, date, note, method, dueDate, createdAt, noCash }) => ({
+      id: docId, customerId, type, amount, date, note, method, dueDate, createdAt, noCash, reversed: false,
+    })),
+  ];
   const file = { app: "budget-tracker-khata", version: 1, exportedAt: new Date().toISOString(), data };
   return new File([JSON.stringify(file, null, 2)], `khata-backup-${today()}.json`, { type: "application/json" });
 }

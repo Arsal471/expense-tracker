@@ -7,6 +7,7 @@
 // cashbook and business expense entries are still reversed, not deleted.
 import { collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { inChunks } from "./batch";
 
 const customersCol = (uid) => collection(db, "users", uid, "customers");
 const khataCol = (uid) => collection(db, "users", uid, "khata");
@@ -36,6 +37,9 @@ export function updateKhataEntry(uid, id, data) {
   updateDoc(doc(khataCol(uid), id), { ...data, updatedAt: Date.now() }).catch(report);
 }
 
+// An entry that was left over, not accepted, when a shared khata ended: saving it makes it a normal one
+export const asOwnEntry = (entry) => (entry.counted === false ? { counted: true, approval: "" } : {});
+
 // The receipt photo is deleted separately, once the time to undo is over
 export function deleteKhataEntry(uid, id) {
   deleteDoc(doc(khataCol(uid), id)).catch(report);
@@ -44,6 +48,15 @@ export function deleteKhataEntry(uid, id) {
 // ↩️ Undo a delete: puts the same entry back under the same id
 export function restoreKhataEntry(uid, { docId, ...data }) {
   setDoc(doc(khataCol(uid), docId), data).catch(report);
+}
+
+// Several entries at once, and their undo
+export function deleteKhataEntries(uid, entries) {
+  inChunks(entries, (batch, e) => batch.delete(doc(khataCol(uid), e.docId))).catch(report);
+}
+
+export function restoreKhataEntries(uid, entries) {
+  inChunks(entries, (batch, { docId, ...data }) => batch.set(doc(khataCol(uid), docId), data)).catch(report);
 }
 
 // 💼 Business expenses + cashbook entries: users/<uid>/business/<id>

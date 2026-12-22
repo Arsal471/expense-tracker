@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { updateCustomer, logReminder } from "../data/khata";
 import { fillTemplate } from "../data/settings";
-import { toWhatsAppNumber, whatsAppLink } from "../utils/khata";
+import { smsLink, toWhatsAppNumber, whatsAppLink } from "../utils/khata";
 import { formatDate, formatMoney, today } from "../utils/helpers";
 import { cardClass, inputClass, labelClass, secondaryButton } from "../constants/styles";
 import Icon from "./Icon";
@@ -29,8 +29,6 @@ function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
   }
 
   const waLink = whatsAppLink(customer.phone, text);
-  // "?&body=" works on both Android and iPhone
-  const smsLink = `sms:${customer.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(text)}`;
 
   return (
     <section className={cardClass}>
@@ -65,7 +63,7 @@ function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
               <Icon name="chat" /> WhatsApp
             </a>
             <a
-              href={customer.phone ? smsLink : undefined}
+              href={customer.phone ? smsLink(customer.phone, text) : undefined}
               onClick={() => customer.phone && sent("sms")}
               className={"rounded-xl px-3 py-2 text-center text-sm font-semibold text-white " + (customer.phone ? "bg-slate-600 hover:bg-slate-700" : "pointer-events-none bg-slate-300")}
             >

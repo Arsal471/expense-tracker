@@ -1,3 +1,4 @@
+import { currencyMark } from "./currency";
 import { isUrdu, ltr, t } from "../i18n";
 
 // 📅 Today's date as "2026-10-15" (the format input type="date" expects)
@@ -11,6 +12,13 @@ export function today() {
 // Used to stop the keyboard from popping up on its own.
 export function isTouchDevice() {
   return window.matchMedia("(pointer: coarse)").matches;
+}
+
+// 🕒 1766400000000 → "22 Dec 2026, 14:39" on this phone's clock
+export function formatTime(ms) {
+  const d = new Date(ms);
+  const local = new Date(ms - d.getTimezoneOffset() * 60000).toISOString();
+  return formatDate(local.slice(0, 10)) + t(", ") + ltr(local.slice(11, 16));
 }
 
 // 📅 Monday of the current week as "2026-10-12"
@@ -27,12 +35,12 @@ export function startOfWeek() {
 // ...En versions are for PDF and CSV files, which stay in English
 export function formatMoneyEn(amount) {
   const sign = amount < 0 ? "-" : "";
-  return sign + "Rs " + Math.abs(amount).toLocaleString("en-PK");
+  return sign + currencyMark() + " " + Math.abs(amount).toLocaleString("en-PK");
 }
 // In Urdu text the "Rs" must not be split from its number at the end of a line
 export const formatMoney = (amount) => {
   const text = formatMoneyEn(amount);
-  return isUrdu ? ltr(text.replace("Rs ", "Rs\u00a0")) : text;
+  return isUrdu ? ltr(text.replace(" ", "\u00a0")) : text;
 };
 
 // ➕ Adds up the amounts of one type, e.g. sumBy(list, "income")

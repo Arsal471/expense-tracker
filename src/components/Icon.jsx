@@ -19,6 +19,7 @@ const PATHS = {
   link: <path d="M10 14a4 4 0 0 0 6 .4l3-3a4.2 4.2 0 0 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6-.4l-3 3a4.2 4.2 0 0 0 6 6l1.5-1.5" />,
   logout: <path d="M14 4H5v16h9M10 12h10M16 8l4 4-4 4" />,
   mail: <path d="M3 6h18v12H3zM3 7l9 7 9-7" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   minus: <path d="M5 12h14" />,
   moon: <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />,
   plus: <path d="M12 5v14M5 12h14" />,
@@ -32,6 +33,7 @@ const PATHS = {
   undo: <path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3" />,
   up: <path d="M12 20V5M6 11l6-6 6 6" />,
   upload: <path d="M12 16V5M7 9l5-5 5 5M4 20h16" />,
+  wallet: <path d="M4 7h15v12H4zM4 7l11-3v3M15 13h4" />,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-5 4-7 8-7s7 2 8 7" /></>,
 };
 

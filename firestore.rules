@@ -25,6 +25,142 @@ service cloud.firestore {
       allow delete: if request.auth != null && (resource == null || isOwner(resource.data));
     }
 
+    // 🤝 Khata kept by two people. "owner" made the invitation, the other one joined through it.
+    //    draft / open: only the owner writes (a copy of their khata), and "open" can be joined with the secret id
+    //    live:         both write, and nothing counts until the OTHER one accepts it
+    //    ended:        read only, each side copies it back into their own khata and leaves
+    match /shares/{sid} {
+      function share() { return get(/databases/$(database)/documents/shares/$(sid)).data; }
+      function signedIn() { return request.auth != null; }
+      function me() { return request.auth.uid; }
+      function isMember(s) { return signedIn() && me() in s.members; }
+      function starting(s) { return s.state in ['draft', 'open'] && s.owner == me(); }
+
+      allow get: if signedIn() && (resource.data.state == 'open' || isMember(resource.data));
+      allow list: if isMember(resource.data);
+      allow create: if signedIn() && sid.size() >= 32 && isShare(request.resource.data)
+        && request.resource.data.owner == me() && request.resource.data.members == [me()]
+        && request.resource.data.state == 'draft';
+      allow update: if signedIn() && isShare(request.resource.data)
+        && request.resource.data.owner == resource.data.owner
+        && (ownerPrepares(resource.data, request.resource.data)
+          || joins(resource.data, request.resource.data)
+          || ends(resource.data, request.resource.data)
+          || leaves(resource.data, request.resource.data));
+      allow delete: if signedIn() && starting(resource.data);
+
+      function isShare(s) {
+        return s.keys().hasOnly(['owner', 'members', 'parties', 'names', 'phones', 'kind', 'opening', 'state', 'createdAt', 'joinedAt', 'endedBy'])
+          && s.members is list && s.parties is map && s.names is map && s.phones is map
+          && s.opening is number && s.kind in ['customer', 'supplier'];
+      }
+      function changed(r, n) { return n.diff(r).affectedKeys(); }
+      function ownerPrepares(r, n) {
+        return starting(r) && n.state in ['draft', 'open'] && n.members == r.members
+          && changed(r, n).hasOnly(['state', 'opening', 'names', 'phones', 'kind']);
+      }
+      function joins(r, n) {
+        return r.state == 'open' && n.state == 'live' && r.owner != me()
+          && n.members == [r.owner, me()]
+          && changed(r, n).hasOnly(['state', 'members', 'parties', 'names', 'phones', 'joinedAt'])
+          && n.parties.diff(r.parties).affectedKeys().hasOnly([me()])
+          && n.names.diff(r.names).affectedKeys().hasOnly([me()])
+          && n.phones.diff(r.phones).affectedKeys().hasOnly([me()]);
+      }
+      function ends(r, n) {
+        return r.state == 'live' && isMember(r) && n.state == 'ended' && n.endedBy == me()
+          && changed(r, n).hasOnly(['state', 'endedBy']);
+      }
+      function leaves(r, n) {
+        return r.state == 'ended' && isMember(r) && changed(r, n).hasOnly(['members'])
+          && n.members == r.members.removeAll([me()]);
+      }
+
+      match /entries/{id} {
+        allow read: if signedIn() && (share().state == 'open' || isMember(share()));
+        allow create: if signedIn() && (
+          (starting(share()) && isCopy(request.resource.data))
+          || (share().state == 'live' && isMember(share()) && isNew(request.resource.data)));
+        allow update: if signedIn() && (
+          (starting(share()) && isCopy(request.resource.data))
+          || (share().state == 'live' && isMember(share()) && isStep(resource.data, request.resource.data)));
+        allow delete: if signedIn() && starting(share());
+
+        function isEntry(v) {
+          return v.keys().hasAll(['type', 'amount', 'date', 'note', 'method', 'attachmentId', 'dueDate'])
+            && v.keys().hasOnly(['type', 'amount', 'date', 'note', 'method', 'attachmentId', 'dueDate'])
+            && v.type in ['gave', 'got'] && v.amount is number && v.amount > 0
+            && v.date is string && v.date.size() == 10
+            && v.note is string && v.note.size() <= 1000
+            && v.method is string && v.method.size() <= 40
+            && v.attachmentId is string && v.attachmentId.size() <= 60
+            && v.dueDate is string && v.dueDate.size() <= 10;
+        }
+        function isCopy(n) {
+          return n.status == 'accepted' && isEntry(n.accepted) && n.proposed == null && n.remove == false
+            && n.createdBy == me() && n.history.size() == 1;
+        }
+        function isNew(n) {
+          return n.keys().hasOnly(['accepted', 'proposed', 'remove', 'status', 'by', 'reason', 'history', 'createdAt', 'createdBy'])
+            && n.status == 'pending' && n.accepted == null && isEntry(n.proposed) && n.remove == false
+            && n.by == me() && n.createdBy == me() && n.reason == ''
+            && n.history.size() == 1 && did(n, 'add') && n.history[0].values == n.proposed;
+        }
+        // The last line of the history says who did what. Older lines can never be changed,
+        // so nobody can act on a version of the entry they have not seen.
+        function did(n, action) {
+          return n.history[n.history.size() - 1].by == me() && n.history[n.history.size() - 1].action == action;
+        }
+        function isStep(r, n) {
+          return changed(r, n).hasOnly(['accepted', 'proposed', 'remove', 'status', 'by', 'reason', 'history'])
+            && r.status != 'deleted'
+            && n.history.size() == r.history.size() + 1
+            && n.history[0:r.history.size()] == r.history
+            && (edits(r, n) || asksRemove(r, n) || accepts(r, n) || rejects(r, n) || takesBack(r, n));
+        }
+        function edits(r, n) {
+          return did(n, 'edit') && n.status == 'pending' && n.by == me() && n.accepted == r.accepted
+            && isEntry(n.proposed) && n.remove == false && n.reason == ''
+            && n.history[n.history.size() - 1].values == n.proposed;
+        }
+        function asksRemove(r, n) {
+          return did(n, 'remove') && r.accepted != null && n.status == 'pending' && n.by == me()
+            && n.accepted == r.accepted && n.proposed == null && n.remove == true && n.reason == '';
+        }
+        function accepts(r, n) {
+          return did(n, 'accept') && r.status == 'pending' && r.by != me() && n.by == r.by
+            && n.proposed == null && n.remove == false && n.reason == ''
+            && (r.remove ? (n.status == 'deleted' && n.accepted == r.accepted)
+                         : (n.status == 'accepted' && n.accepted == r.proposed));
+        }
+        function rejects(r, n) {
+          return did(n, 'reject') && r.status == 'pending' && r.by != me() && n.by == r.by
+            && n.status == 'rejected' && n.accepted == r.accepted && n.proposed == r.proposed && n.remove == r.remove
+            && n.reason is string && n.reason.size() <= 300;
+        }
+        // the one who asked drops it: a new entry goes away, a changed entry stays as it was
+        function takesBack(r, n) {
+          return did(n, 'withdraw') && r.status in ['pending', 'rejected'] && r.by == me() && n.by == r.by
+            && n.accepted == r.accepted && n.proposed == null && n.remove == false && n.reason == ''
+            && n.status == (r.accepted == null ? 'deleted' : 'accepted');
+        }
+      }
+
+      // 📎 Receipt photos both can see
+      match /photos/{id} {
+        allow read: if isMember(share());
+        allow create: if isMember(share()) && share().state == 'live' && request.resource.data.by == me();
+      }
+
+      // 📲 Phones that want push notifications about this khata
+      match /devices/{id} {
+        allow read, delete: if isMember(share());
+        allow create, update: if isMember(share()) && request.resource.data.uid == me()
+          && request.resource.data.keys().hasOnly(['uid', 'subscription', 'lang'])
+          && request.resource.data.subscription is string && request.resource.data.subscription.size() <= 2000;
+      }
+    }
+
     function isOwner(data) {
       return request.auth != null && data.owner == request.auth.uid;
     }

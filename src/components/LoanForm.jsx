@@ -2,6 +2,7 @@ import { useState } from "react";
 import { autoTitle, SIDES } from "../utils/loans";
 import { formatMoney, normalizePerson, today, validateExpense } from "../utils/helpers";
 import { inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
+import { currencyMark } from "../utils/currency";
 import { t } from "../i18n";
 
 // ➕✏️ Add a loan, or edit one. side = "lent" | "borrowed", people = names already used
@@ -43,7 +44,7 @@ function LoanForm({ side, loan, people, onSubmit, onCancel }) {
         </datalist>
       </div>
       <div>
-        <label className={labelClass} htmlFor="loan-amount">{t("Amount (Rs)")}</label>
+        <label className={labelClass} htmlFor="loan-amount">{t("Amount ({0})", currencyMark())}</label>
         <input id="loan-amount" name="amount" type="number" inputMode="numeric" min="1" value={form.amount} onChange={handleChange} placeholder="500" className={inputClass} />
       </div>
       <div className="grid grid-cols-2 gap-3">

@@ -2,6 +2,9 @@
 // Any file can call showNotice(); <NoticeBar /> in App.jsx shows it.
 //   text        what to say
 //   action      { label, onClick } or { label, href } (opens in a new tab)
+//   actions     more than one of them
+//   important   the user must read this: news does not replace it
+//   news        something that came in by itself, not from what the user just did
 //   seconds     how long it stays
 //   onExpire    runs when it goes away WITHOUT the action being used
 let current = null;
@@ -21,19 +24,19 @@ function expire() {
   old.onExpire?.();
 }
 
-export function showNotice({ seconds = 8, ...notice }) {
+export function showNotice({ seconds = 8, action, actions = action ? [action] : [], ...notice }) {
+  if (notice.news && current?.important) return; // the bell still shows it
   expire(); // the new message replaces the old one
-  set({ ...notice, key: Date.now() + Math.random() });
+  set({ ...notice, actions, key: Date.now() + Math.random() });
   timer = setTimeout(expire, seconds * 1000);
 }
 
 export const closeNotice = expire;
 
-export function runNoticeAction() {
-  const action = current?.action;
+export function runNoticeAction(action) {
   clearTimeout(timer);
   set(null);
-  action?.onClick?.();
+  action.onClick?.();
 }
 
 export const subscribeNotice = (fn) => {

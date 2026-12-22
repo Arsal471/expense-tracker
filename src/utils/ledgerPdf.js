@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import { formatDateEn as formatDate, formatMoneyEn as formatMoney, today } from "./helpers";
-import { openingSigned } from "./khata";
+import { counts, formatPhone, openingSigned } from "./khata";
 
 const BRAND = [10, 104, 112];
 const SLATE_500 = [100, 116, 139];
@@ -38,7 +38,7 @@ export function downloadLedger({ customer, ledger, businessName, email, words })
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.setTextColor(...SLATE_500);
-  doc.text([customer.phone, customer.address].filter(Boolean).join("  ·  ") || "", MARGIN, 52);
+  doc.text([formatPhone(customer.phone), customer.address].filter(Boolean).join("  ·  ") || "", MARGIN, 52);
 
   doc.setTextColor(15, 23, 42);
   doc.text(`Opening balance: ${balWord(openingSigned(customer))}`, MARGIN, 62);
@@ -53,7 +53,7 @@ export function downloadLedger({ customer, ledger, businessName, email, words })
       formatDate(e.date),
       (e.note || (e.type === "gave" ? words.gaveNote : words.gotNote)) +
         (e.method ? ` (${e.method})` : "") +
-        (e.reversed ? " [REVERSED]" : ""),
+        (e.reversed ? " [REVERSED]" : counts(e) ? "" : e.approval === "pending" ? " [PENDING, NOT COUNTED]" : " [REJECTED]"),
       e.type === "gave" ? formatMoney(e.amount) : "",
       e.type === "got" ? formatMoney(e.amount) : "",
       balWord(e.running),

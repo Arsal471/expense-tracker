@@ -10,6 +10,7 @@ import {
 } from "../utils/helpers";
 import { inputClass, labelClass, secondaryButton } from "../constants/styles";
 import Icon from "./Icon";
+import { currencyMark } from "../utils/currency";
 import { t } from "../i18n";
 
 // ♻️ One reusable form used in two places: AddExpense and EditExpenseModal
@@ -307,7 +308,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelClass} htmlFor="amount">{t("Amount (Rs)")}</label>
+          <label className={labelClass} htmlFor="amount">{t("Amount ({0})", currencyMark())}</label>
           <input
             id="amount"
             name="amount"

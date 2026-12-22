@@ -27,3 +27,20 @@ export async function compressImage(file) {
     URL.revokeObjectURL(url);
   }
 }
+
+// 👤 Profile photo: the middle of the picture, 320 × 320 (about 30 KB)
+export async function compressPhoto(file) {
+  if (!file.type.startsWith("image/")) throw new Error("Please choose a picture (JPG or PNG)");
+  const img = await createImageBitmap(file).catch(() => {
+    throw new Error("Could not read this picture");
+  });
+  const side = Math.min(img.width, img.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 320;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, 320, 320);
+  ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 320, 320);
+  img.close();
+  return canvas.toDataURL("image/jpeg", 0.8);
+}

@@ -1,6 +1,7 @@
 // 🔗 What a customer sees when they open their khata link
+import { getCurrency } from "./currency";
 import { lang, t } from "../i18n";
-import { getLedger, openingSigned } from "./khata";
+import { counts, getLedger, openingSigned } from "./khata";
 
 const MAX_ENTRIES = 200; // older entries are added up into the opening balance
 
@@ -19,13 +20,14 @@ export const linkMessage = ({ name, businessName, url }) =>
 
 // Only what the customer needs: no phone, address, private notes or photos
 export function linkContent({ customer, entries, businessName, paymentDetails }) {
-  const ledger = getLedger(customer, entries).filter((e) => !e.reversed);
+  const ledger = getLedger(customer, entries).filter(counts);
   const hidden = ledger.length - MAX_ENTRIES;
   const opening = hidden > 0 ? ledger[hidden - 1].running : openingSigned(customer);
   return {
     businessName,
     name: customer.name,
     paymentDetails,
+    currency: getCurrency(),
     opening,
     balance: ledger.length ? ledger[ledger.length - 1].running : opening,
     entries: ledger.slice(Math.max(0, hidden)).map((e) => ({
@@ -42,7 +44,7 @@ export function linkContent({ customer, entries, businessName, paymentDetails })
 // Same text = same content (Firestore gives the fields back in its own order)
 export const contentKey = (c) =>
   JSON.stringify([
-    c.businessName, c.name, c.paymentDetails, c.opening, c.balance,
+    c.businessName, c.name, c.paymentDetails, c.opening, c.balance, c.currency || "PKR",
     c.entries.map((e) => [e.id, e.type, e.amount, e.date, e.note, e.method]),
   ]);
 

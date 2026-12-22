@@ -3,6 +3,7 @@ import Header from "./components/Header";
 import BackgroundJobs from "./components/BackgroundJobs";
 import LockGate from "./components/LockGate";
 import NoticeBar from "./components/NoticeBar";
+import ConfirmDialog from "./components/ConfirmDialog";
 import OfflineBar from "./components/OfflineBar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
@@ -16,7 +17,11 @@ import BusinessExpensesPage from "./pages/BusinessExpensesPage";
 import ReportsPage from "./pages/ReportsPage";
 import SettingsPage from "./pages/SettingsPage";
 import SharedKhataPage from "./pages/SharedKhataPage";
+import JoinPage from "./pages/JoinPage";
+import ProfilePage from "./pages/ProfilePage";
+import NotificationsPage from "./pages/NotificationsPage";
 import { AuthProvider } from "./context/AuthContext";
+import { KhataProvider } from "./context/KhataContext";
 import { isFirebaseConfigured } from "./firebase";
 import { cardClass } from "./constants/styles";
 
@@ -38,6 +43,7 @@ function App() {
 function OwnerApp() {
   return (
     <AuthProvider>
+      <KhataProvider>
       <div className="mx-auto max-w-5xl px-5 pt-[max(1.1rem,env(safe-area-inset-top))] pb-28 sm:pb-12">
         <LockGate>
           <Header />
@@ -76,12 +82,17 @@ function OwnerApp() {
             <Route path="/business-expenses" element={<ProtectedRoute><BusinessExpensesPage /></ProtectedRoute>} />
             <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+            <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+            <Route path="/join/:sid" element={<ProtectedRoute><JoinPage /></ProtectedRoute>} />
             {/* unknown URL → home */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <NoticeBar />
         </LockGate>
+        <ConfirmDialog />
       </div>
+      </KhataProvider>
     </AuthProvider>
   );
 }

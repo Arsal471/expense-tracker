@@ -1,6 +1,6 @@
 // 💼 Business money: expenses, cashbook, and cash from khata payments
 // "business" collection docs: { kind: "expense" | "in" | "out", amount, date, category, method, note, createdAt, reversed }
-import { kindOf } from "./khata.js";
+import { counts, kindOf } from "./khata.js";
 
 export const EXPENSE_CATEGORIES = [
   "Rent", "Electricity", "Gas", "Internet", "Employee Salaries", "Transportation",
@@ -26,7 +26,7 @@ export function getCashFlows(business, khata, parties) {
   const byId = Object.fromEntries(parties.map((p) => [p.docId, p]));
   khata.forEach((e) => {
     const party = byId[e.customerId];
-    if (!party || e.method !== "Cash") return;
+    if (!party || e.method !== "Cash" || e.noCash || (!e.reversed && !counts(e))) return;
     const kind = kindOf(party);
     if (kind === "customer" && e.type === "got") {
       flows.push({ ...e, key: "k" + e.docId, dir: "in", label: `Payment from ${party.name}`, category: "Customer Payment", source: "khata" });

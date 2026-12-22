@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { compressImage } from "../utils/image";
 import { loadAttachment } from "../data/khata";
+import { loadSharedPhoto } from "../data/shares";
 import { labelClass } from "../constants/styles";
 import Icon from "./Icon";
 import { t } from "../i18n";
@@ -44,15 +45,15 @@ export function AttachmentPicker({ value, onChange }) {
   );
 }
 
-// 📎 Small button that loads and shows a saved receipt
-export function AttachmentButton({ uid, id }) {
+// 📎 Small button that loads and shows a saved receipt. shareId: the entry is in a khata shared with someone
+export function AttachmentButton({ uid, id, shareId }) {
   const [src, setSrc] = useState(null);
   const [loading, setLoading] = useState(false);
 
   async function open() {
     setLoading(true);
     try {
-      setSrc((await loadAttachment(uid, id)) || "missing");
+      setSrc((shareId && (await loadSharedPhoto(shareId, id))) || (await loadAttachment(uid, id)) || "missing");
     } finally {
       setLoading(false);
     }
