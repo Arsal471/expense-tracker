@@ -1,5 +1,6 @@
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SAVING_CATEGORIES } from "../constants/categories";
 import { inputClass, labelClass } from "../constants/styles";
+import Icon from "./Icon";
 
 // Filter state lives in the parent — this component only displays it and reports changes up 📞
 // customCategories = { expense: ["Gym"], income: ["Tuition"], savings: ["Hajj"] } — names typed under "Other"
@@ -34,11 +35,11 @@ function Filters({
           onChange={(e) => onTypeChange(e.target.value)}
           className={inputClass}
         >
-          <option value="all">↕️ All</option>
-          <option value="expense">➖ Expenses</option>
-          <option value="income">➕ Income</option>
-          <option value="savings">🏦 Savings</option>
-          <option value="loans">🤝 Loans</option>
+          <option value="all">All</option>
+          <option value="expense">Expenses</option>
+          <option value="income">Income</option>
+          <option value="savings">Savings</option>
+          <option value="loans">Loans</option>
         </select>
       </div>
 
@@ -52,7 +53,7 @@ function Filters({
           onChange={(e) => onCategoryChange(e.target.value)}
           className={inputClass}
         >
-          <option value="All">{type === "loans" ? "👥 Everyone" : "🗂️ All categories"}</option>
+          <option value="All">{type === "loans" ? "Everyone" : "All categories"}</option>
           {showExpense && (
             <optgroup label="Expenses">
               {EXPENSE_CATEGORIES.map((c) => (
@@ -92,7 +93,7 @@ function Filters({
           {showLoans && loanPeople.length > 0 && (
             <optgroup label="Loans (people)">
               {loanPeople.map((name) => (
-                <option key={"l-" + name} value={name}>🤝 {name}</option>
+                <option key={"l-" + name} value={name}>{name}</option>
               ))}
             </optgroup>
           )}
@@ -113,9 +114,9 @@ function Filters({
       {isFiltered && (
         <button
           onClick={onReset}
-          className="rounded-lg px-3 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/10"
+          className="rounded-xl px-3 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/10"
         >
-          ✕ Clear filters
+          <Icon name="close" /> Clear filters
         </button>
       )}
     </div>

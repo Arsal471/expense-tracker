@@ -3,7 +3,7 @@ import { autoTable } from "jspdf-autotable";
 import { formatDate, formatMoney, today } from "./helpers";
 import { openingSigned } from "./khata";
 
-const INDIGO = [79, 70, 229];
+const BRAND = [10, 104, 112];
 const SLATE_500 = [100, 116, 139];
 const MARGIN = 14;
 
@@ -15,7 +15,7 @@ export function downloadLedger({ customer, ledger, businessName, email, words })
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
 
-  doc.setFillColor(...INDIGO);
+  doc.setFillColor(...BRAND);
   doc.rect(0, 0, pageWidth, 34, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
@@ -58,7 +58,7 @@ export function downloadLedger({ customer, ledger, businessName, email, words })
       e.type === "got" ? formatMoney(e.amount) : "",
       balWord(e.running),
     ]),
-    headStyles: { fillColor: INDIGO },
+    headStyles: { fillColor: BRAND },
     styles: { fontSize: 9 },
     columnStyles: { 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" } },
     margin: { left: MARGIN, right: MARGIN },

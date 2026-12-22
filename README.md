@@ -1,4 +1,4 @@
-# 💸 Budget Tracker
+# Budget Khata
 
 A personal budget tracker built with **React**, **Tailwind CSS** and **Firebase Authentication**.
 Track money coming in and going out — each user logs in and sees only their own data.

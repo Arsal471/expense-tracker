@@ -8,6 +8,7 @@ import { PAYMENT_METHODS } from "../utils/khata";
 import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today } from "../utils/helpers";
 import { cardClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
+import Icon from "../components/Icon";
 
 // 🧾 Business expenses (kept separate from personal expenses)
 function BusinessExpensesPage() {
@@ -88,18 +89,18 @@ function BusinessExpensesPage() {
     ]);
   }
 
-  if (business.loading) return <p className="py-20 text-center text-slate-500">⏳ Loading...</p>;
+  if (business.loading) return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Loading...</p>;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
       <section className={cardClass + " h-fit"}>
-        <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">➕ Business Expense</h2>
+        <h2 className="mb-4 text-lg font-bold tracking-tight">Business expense</h2>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
             <label className={labelClass}>Category</label>
             <select name="category" value={form.category} onChange={handleChange} className={inputClass}>
               {categories.map((c) => <option key={c}>{c}</option>)}
-              <option value="__new">➕ New category...</option>
+              <option value="__new">New category...</option>
             </select>
           </div>
           {form.category === "__new" && (
@@ -128,10 +129,10 @@ function BusinessExpensesPage() {
           {!form.repeat && <AttachmentPicker value={form.receipt} onChange={(receipt) => setForm({ ...form, receipt })} />}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={form.repeat} onChange={(e) => setForm({ ...form, repeat: e.target.checked })} className="h-4 w-4 accent-indigo-600" />
-            🔁 Repeat every month (e.g. rent, salaries)
+            Repeat every month (e.g. rent, salaries)
           </label>
           {form.repeat && (
-            <p className="-mt-1 text-xs text-slate-500">
+            <p className="-mt-1 text-xs text-slate-500 dark:text-slate-400">
               Added automatically on day {Math.min(28, Number(form.date.slice(8, 10)) || 1)} of every month, starting {formatMonth(form.date.slice(0, 7))}.
             </p>
           )}
@@ -142,16 +143,16 @@ function BusinessExpensesPage() {
 
         {activeRecurring.length > 0 && (
           <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
-            <p className={labelClass}>🔁 Monthly expenses</p>
+            <p className={labelClass}>Monthly expenses</p>
             <ul className="space-y-2">
               {activeRecurring.map((r) => (
                 <li key={r.docId} className="flex items-center justify-between gap-2 text-sm">
                   <span className="min-w-0 truncate">
-                    {r.note || r.category} <span className="text-xs text-slate-500">· day {r.day} · {formatMoney(r.amount)}</span>
+                    {r.note || r.category} <span className="text-xs text-slate-500 dark:text-slate-400">· day {r.day} · {formatMoney(r.amount)}</span>
                   </span>
                   <button
                     onClick={() => confirm(`Stop the monthly "${r.note || r.category}" expense? Past entries stay.`) && stopRecurring(uid, r.docId)}
-                    className="shrink-0 text-xs font-medium text-rose-600 hover:underline"
+                    className="shrink-0 text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline"
                   >
                     Stop
                   </button>
@@ -164,16 +165,16 @@ function BusinessExpensesPage() {
 
       <section className={cardClass}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">🧾 {formatMonth(month)}</h2>
+          <h2 className="text-lg font-bold tracking-tight">{formatMonth(month)}</h2>
           <div className="flex gap-2">
-            <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inputClass + " w-auto py-1.5"} />
-            <button onClick={exportCsv} disabled={shown.length === 0} className={secondaryButton + " px-3 py-1.5 text-xs disabled:opacity-50"}>⬇️ CSV</button>
+            <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inputClass + " max-w-44"} />
+            <button onClick={exportCsv} disabled={shown.length === 0} className={secondaryButton + " shrink-0 px-3 py-1.5 text-xs disabled:opacity-50"}><Icon name="download" /> CSV</button>
           </div>
         </div>
 
-        <div className="mb-4 rounded-xl bg-amber-50 p-3 dark:bg-amber-500/10">
-          <p className="text-xs font-medium text-amber-700 dark:text-amber-300">Total this month</p>
-          <p className="text-xl font-bold tabular-nums text-amber-700 dark:text-amber-300">{formatMoney(total)}</p>
+        <div className="mb-5">
+          <p className="text-[15px] text-slate-500 dark:text-slate-400">Total this month</p>
+          <p className="text-4xl leading-tight font-extrabold tracking-tighter tabular-nums">{formatMoney(total)}</p>
         </div>
 
         {byCategory.length > 0 && (
@@ -182,10 +183,10 @@ function BusinessExpensesPage() {
               <div key={cat}>
                 <div className="flex justify-between text-xs">
                   <span>{cat}</span>
-                  <span className="tabular-nums text-slate-500">{formatMoney(amt)}</span>
+                  <span className="tabular-nums text-slate-500 dark:text-slate-400">{formatMoney(amt)}</span>
                 </div>
                 <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800">
-                  <div className="h-1.5 rounded-full bg-amber-500" style={{ width: (amt / total) * 100 + "%" }} />
+                  <div className="h-1.5 rounded-full bg-amber-400" style={{ width: (amt / total) * 100 + "%" }} />
                 </div>
               </div>
             ))}
@@ -201,14 +202,14 @@ function BusinessExpensesPage() {
                 <div className="min-w-0">
                   <p className={"text-sm font-medium " + (e.reversed ? "line-through" : "")}>{e.note || e.category}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatDate(e.date)} · {e.category} · {e.method}{e.recurringId && " · 🔁 monthly"}{e.reversed && " · reversed"}
+                    {formatDate(e.date)} · {e.category} · {e.method}{e.recurringId && " · monthly"}{e.reversed && " · reversed"}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="whitespace-nowrap font-semibold tabular-nums text-rose-600 dark:text-rose-400">−{formatMoney(e.amount)}</span>
                   {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} />}
                   {!e.reversed && (
-                    <button onClick={() => handleReverse(e)} title="Reverse (undo) this entry" className="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">↩️</button>
+                    <button onClick={() => handleReverse(e)} title="Reverse (undo) this entry" className="rounded p-2.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><Icon name="undo" /></button>
                   )}
                 </div>
               </li>

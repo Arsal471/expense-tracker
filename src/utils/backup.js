@@ -38,7 +38,7 @@ export async function readBackupFile(file) {
 
   // accept { entries: [...] } (our format) or a plain [...] list
   const list = Array.isArray(data) ? data : data?.entries;
-  if (!Array.isArray(list)) throw new Error("This file isn't a Budget Tracker backup");
+  if (!Array.isArray(list)) throw new Error("This file isn't a Budget Khata backup");
 
   // keep only entries that look right
   return list

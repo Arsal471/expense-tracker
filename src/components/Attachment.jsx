@@ -2,6 +2,7 @@ import { useState } from "react";
 import { compressImage } from "../utils/image";
 import { loadAttachment } from "../data/khata";
 import { labelClass } from "../constants/styles";
+import Icon from "./Icon";
 
 // 📎 Picker for a receipt photo. value = data URL or "" ; onChange(dataUrl)
 export function AttachmentPicker({ value, onChange }) {
@@ -28,16 +29,16 @@ export function AttachmentPicker({ value, onChange }) {
       <label className={labelClass}>Receipt photo (optional)</label>
       {value ? (
         <div className="flex items-center gap-3">
-          <img src={value} alt="Receipt" className="h-14 w-14 rounded-lg border border-slate-200 object-cover dark:border-slate-700" />
-          <button type="button" onClick={() => onChange("")} className="text-xs font-medium text-rose-600 hover:underline">Remove</button>
+          <img src={value} alt="Receipt" className="h-14 w-14 rounded-xl border border-slate-200 object-cover dark:border-slate-700" />
+          <button type="button" onClick={() => onChange("")} className="text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline">Remove</button>
         </div>
       ) : (
-        <label className="flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
-          {busy ? "Processing..." : "📎 Add photo"}
+        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+          {busy ? "Processing..." : <><Icon name="clip" className="text-base" /> Add photo</>}
           <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
         </label>
       )}
-      {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
     </div>
   );
 }
@@ -58,15 +59,15 @@ export function AttachmentButton({ uid, id }) {
 
   return (
     <>
-      <button type="button" onClick={open} title="View receipt" className="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
-        {loading ? "…" : "📎"}
+      <button type="button" onClick={open} title="View receipt" className="rounded p-2.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+        {loading ? "…" : <Icon name="clip" />}
       </button>
       {src && (
         <div onClick={() => setSrc(null)} className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4">
           {src === "missing" ? (
-            <p className="rounded-lg bg-white p-4 text-sm">Receipt not found.</p>
+            <p className="rounded-xl bg-white p-4 text-sm">Receipt not found.</p>
           ) : (
-            <img src={src} alt="Receipt" className="max-h-full max-w-full rounded-lg" />
+            <img src={src} alt="Receipt" className="max-h-full max-w-full rounded-xl" />
           )}
         </div>
       )}

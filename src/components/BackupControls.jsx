@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { makeBackupFile, readBackupFile } from "../utils/backup";
 import { formatDate, today } from "../utils/helpers";
+import Icon from "./Icon";
 
 // 💾 Download a backup of all entries, or restore one.
 // Restore MERGES: entries already in the app (same id) are skipped, so nothing is duplicated or lost.
@@ -34,7 +35,7 @@ function BackupControls({ uid, entries, onImport }) {
     try {
       // 📱 Try the phone's share sheet first (WhatsApp, Drive...)
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Budget Tracker backup" });
+        await navigator.share({ files: [file], title: "Budget Khata backup" });
         how = "shared";
       } else {
         download(file);
@@ -54,8 +55,8 @@ function BackupControls({ uid, entries, onImport }) {
     setLastBackup(today());
     show(
       how === "shared"
-        ? `✅ Backup shared (${entries.length} entries)`
-        : `✅ Backup downloaded (${entries.length} entries) — check your Downloads folder`,
+        ? `Backup shared (${entries.length} entries)`
+        : `Backup downloaded (${entries.length} entries) — check your Downloads folder`,
     );
   }
 
@@ -74,7 +75,7 @@ function BackupControls({ uid, entries, onImport }) {
         return;
       }
       onImport(fresh);
-      show(`✅ Restored ${fresh.length} entries` + (backup.length > fresh.length ? ` (${backup.length - fresh.length} already here)` : ""));
+      show(`Restored ${fresh.length} entries` + (backup.length > fresh.length ? ` (${backup.length - fresh.length} already here)` : ""));
     } catch (err) {
       show(err.message, false);
     }
@@ -87,16 +88,16 @@ function BackupControls({ uid, entries, onImport }) {
   const stale = entries.length > 0 && (daysSince === null || daysSince > 7);
 
   const btn =
-    "rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800";
+    "rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800";
 
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={handleBackup} disabled={entries.length === 0} className={btn}>
-          💾 Backup
+          <Icon name="download" /> Backup
         </button>
         <button onClick={() => fileInput.current.click()} className={btn}>
-          📂 Restore
+          <Icon name="upload" /> Restore
         </button>
         <input
           ref={fileInput}

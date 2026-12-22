@@ -30,8 +30,8 @@ function MonthlySummary({ expenses, selectedMonth, onSelectMonth }) {
 
   return (
     <section className={cardClass}>
-      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-        📅 Monthly Summary
+      <h2 className="mb-4 text-lg font-bold tracking-tight">
+        Monthly summary
       </h2>
 
       {months.length === 0 ? (
@@ -45,7 +45,7 @@ function MonthlySummary({ expenses, selectedMonth, onSelectMonth }) {
                 <button
                   onClick={() => onSelectMonth(active ? "" : m.month)}
                   className={
-                    "w-full rounded-lg p-2 text-left transition " +
+                    "w-full rounded-xl p-2 text-left transition " +
                     (active
                       ? "bg-indigo-50 ring-1 ring-indigo-300 dark:bg-indigo-500/10 dark:ring-indigo-500/40"
                       : "hover:bg-slate-100 dark:hover:bg-slate-800")

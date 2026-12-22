@@ -6,8 +6,8 @@ import { cardClass } from "../constants/styles";
 function AddExpense({ onAdd, entries }) {
   return (
     <section className={cardClass}>
-      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-        ➕ New Entry
+      <h2 className="mb-4 text-lg font-bold tracking-tight">
+        New entry
       </h2>
       {/* no submitLabel → the form shows "Add Expense" or "Add Income" itself */}
       <ExpenseForm

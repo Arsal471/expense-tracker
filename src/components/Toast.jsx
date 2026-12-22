@@ -8,24 +8,24 @@ const COLORS = {
   income: "bg-emerald-600",
   saving: "bg-sky-600",
   withdrawal: "bg-sky-600",
-  borrow: "bg-amber-500",
-  lend: "bg-amber-500",
-  repay: "bg-amber-500",
-  collect: "bg-amber-500",
+  borrow: "bg-amber-600",
+  lend: "bg-amber-600",
+  repay: "bg-amber-600",
+  collect: "bg-amber-600",
 };
 
 // What the toast says for each type
 function message({ type, title, amount, category }) {
   const rs = formatMoney(amount);
   return {
-    expense: `➖ Expense added · ${title} · ${rs}`,
-    income: `➕ Income added · ${title} · ${rs}`,
-    saving: `🏦 ${rs} saved to ${category}`,
-    withdrawal: `🏦 ${rs} withdrawn from ${category}`,
-    borrow: `🤝 Borrowed ${rs} from ${category}`,
-    lend: `🤝 Lent ${rs} to ${category}`,
-    repay: `🤝 Repaid ${rs} to ${category}`,
-    collect: `🤝 ${category} repaid you ${rs}`,
+    expense: `Expense added · ${title} · ${rs}`,
+    income: `Income added · ${title} · ${rs}`,
+    saving: `${rs} saved to ${category}`,
+    withdrawal: `${rs} withdrawn from ${category}`,
+    borrow: `Borrowed ${rs} from ${category}`,
+    lend: `Lent ${rs} to ${category}`,
+    repay: `Repaid ${rs} to ${category}`,
+    collect: `${category} repaid you ${rs}`,
   }[type];
 }
 
@@ -40,7 +40,7 @@ function Toast({ toast, onDone }) {
   if (!toast) return null;
 
   const text =
-    toast.action === "updated" ? `✏️ Updated · ${toast.entry.title}` : message(toast.entry);
+    toast.action === "updated" ? `Updated · ${toast.entry.title}` : message(toast.entry);
 
   return (
     <div

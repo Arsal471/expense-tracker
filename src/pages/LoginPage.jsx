@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getAuthError } from "../utils/authErrors";
+import Logo from "../components/Logo";
 import { inputClass, labelClass, primaryButton, cardClass } from "../constants/styles";
 
 function LoginPage() {
@@ -66,7 +67,7 @@ function LoginPage() {
     if (form.email.trim() === "") return setError("Enter your email above first");
     try {
       await resetPassword(form.email.trim());
-      setInfo("📧 Password reset link sent — check your inbox (and spam folder)");
+      setInfo("Password reset link sent — check your inbox (and spam folder)");
     } catch (err) {
       setError(getAuthError(err));
     }
@@ -75,9 +76,7 @@ function LoginPage() {
   return (
     <div className="mx-auto mt-6 max-w-sm">
       <div className="mb-6 text-center">
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-indigo-600 text-3xl text-white shadow-lg">
-          💸
-        </span>
+        <Logo className="mx-auto h-20 w-20" />
         <h1 className="mt-3 text-2xl font-bold">
           {isSignup ? "Create an account" : "Welcome back"}
         </h1>
@@ -90,7 +89,7 @@ function LoginPage() {
         <button
           onClick={handleGoogle}
           disabled={busy}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 py-2 text-sm font-medium transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 py-2 text-sm font-medium transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800"
         >
           <GoogleIcon /> {isSignup ? "Sign up" : "Log in"} with Google
         </button>
@@ -129,12 +128,12 @@ function LoginPage() {
           </div>
 
           {error && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
-              ⚠️ {error}
+            <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+              {error}
             </p>
           )}
           {info && (
-            <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+            <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
               {info}
             </p>
           )}

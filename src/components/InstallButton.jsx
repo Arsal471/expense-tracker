@@ -33,9 +33,9 @@ function InstallButton() {
   return (
     <button
       onClick={handleClick}
-      className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+      className="mr-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
     >
-      📲 Install
+      Install
     </button>
   );
 }
