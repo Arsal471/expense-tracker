@@ -1,6 +1,7 @@
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SAVING_CATEGORIES } from "../constants/categories";
 import { inputClass, labelClass } from "../constants/styles";
 import Icon from "./Icon";
+import { t } from "../i18n";
 
 // Filter state lives in the parent — this component only displays it and reports changes up 📞
 // customCategories = { expense: ["Gym"], income: ["Tuition"], savings: ["Hajj"] } — names typed under "Other"
@@ -28,24 +29,24 @@ function Filters({
     // 📱 phones: 2 columns; bigger screens: one row
     <div className="mb-4 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
       <div className="sm:min-w-28 sm:flex-1">
-        <label className={labelClass} htmlFor="filter-type">Type</label>
+        <label className={labelClass} htmlFor="filter-type">{t("Type")}</label>
         <select
           id="filter-type"
           value={type}
           onChange={(e) => onTypeChange(e.target.value)}
           className={inputClass}
         >
-          <option value="all">All</option>
-          <option value="expense">Expenses</option>
-          <option value="income">Income</option>
-          <option value="savings">Savings</option>
-          <option value="loans">Loans</option>
+          <option value="all">{t("All")}</option>
+          <option value="expense">{t("Expenses")}</option>
+          <option value="income">{t("Income")}</option>
+          <option value="savings">{t("Savings")}</option>
+          <option value="loans">{t("Loans")}</option>
         </select>
       </div>
 
       <div className="sm:min-w-36 sm:flex-1">
         <label className={labelClass} htmlFor="filter-category">
-          {type === "loans" ? "Person" : "Category"}
+          {type === "loans" ? t("Person") : t("Category")}
         </label>
         <select
           id="filter-category"
@@ -53,12 +54,12 @@ function Filters({
           onChange={(e) => onCategoryChange(e.target.value)}
           className={inputClass}
         >
-          <option value="All">{type === "loans" ? "Everyone" : "All categories"}</option>
+          <option value="All">{type === "loans" ? t("Everyone") : t("All categories")}</option>
           {showExpense && (
-            <optgroup label="Expenses">
+            <optgroup label={t("Expenses")}>
               {EXPENSE_CATEGORIES.map((c) => (
                 <option key={"e-" + c.name} value={c.name}>
-                  {c.emoji} {c.name}
+                  {c.emoji} {t(c.name)}
                 </option>
               ))}
               {customCategories.expense.map((name) => (
@@ -67,10 +68,10 @@ function Filters({
             </optgroup>
           )}
           {showIncome && (
-            <optgroup label="Income">
+            <optgroup label={t("Income")}>
               {INCOME_CATEGORIES.filter((c) => !(showExpense && c.name === "Other")).map((c) => (
                 <option key={"i-" + c.name} value={c.name}>
-                  {c.emoji} {c.name}
+                  {c.emoji} {t(c.name)}
                 </option>
               ))}
               {customCategories.income.map((name) => (
@@ -79,10 +80,10 @@ function Filters({
             </optgroup>
           )}
           {showSavings && (
-            <optgroup label="Savings">
+            <optgroup label={t("Savings")}>
               {SAVING_CATEGORIES.filter((c) => !((showExpense || showIncome) && c.name === "Other")).map((c) => (
                 <option key={"s-" + c.name} value={c.name}>
-                  {c.emoji} {c.name}
+                  {c.emoji} {t(c.name)}
                 </option>
               ))}
               {customCategories.savings.map((name) => (
@@ -91,7 +92,7 @@ function Filters({
             </optgroup>
           )}
           {showLoans && loanPeople.length > 0 && (
-            <optgroup label="Loans (people)">
+            <optgroup label={t("Loans (people)")}>
               {loanPeople.map((name) => (
                 <option key={"l-" + name} value={name}>{name}</option>
               ))}
@@ -101,7 +102,7 @@ function Filters({
       </div>
 
       <div className="sm:min-w-36 sm:flex-1">
-        <label className={labelClass} htmlFor="filter-month">Month</label>
+        <label className={labelClass} htmlFor="filter-month">{t("Month")}</label>
         <input
           id="filter-month"
           type="month"
@@ -116,7 +117,7 @@ function Filters({
           onClick={onReset}
           className="rounded-xl px-3 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/10"
         >
-          <Icon name="close" /> Clear filters
+          <Icon name="close" /> {t("Clear filters")}
         </button>
       )}
     </div>

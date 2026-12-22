@@ -9,6 +9,7 @@ import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today } from "../utils/helpers";
 import { cardClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
+import { t } from "../i18n";
 
 // 🧾 Business expenses (kept separate from personal expenses)
 function BusinessExpensesPage() {
@@ -52,11 +53,11 @@ function BusinessExpensesPage() {
   function handleSubmit(e) {
     e.preventDefault();
     const amount = Number(form.amount);
-    if (form.amount === "" || isNaN(amount) || amount <= 0) return setError("Enter an amount greater than 0");
-    if (!form.date) return setError("Please pick a date");
+    if (form.amount === "" || isNaN(amount) || amount <= 0) return setError(t("Enter an amount greater than 0"));
+    if (!form.date) return setError(t("Please pick a date"));
     const category = form.category === "__new" ? form.custom.trim() : form.category;
-    if (!category) return setError("Type a category name");
-    if (category.length > 25) return setError("Category must be 25 characters or less");
+    if (!category) return setError(t("Type a category name"));
+    if (category.length > 25) return setError(t("Category must be 25 characters or less"));
     setError("");
     if (form.repeat) {
       // the monthly entries (including this month's) are created automatically by BackgroundJobs
@@ -77,7 +78,7 @@ function BusinessExpensesPage() {
   }
 
   function handleReverse(e) {
-    if (confirm(`Reverse this ${formatMoney(e.amount)} expense? It stays in history but no longer counts.`)) {
+    if (confirm(t("Reverse this {0} expense? It stays in history but no longer counts.", formatMoney(e.amount)))) {
       reverseBusinessEntry(uid, e.docId);
     }
   }
@@ -89,72 +90,72 @@ function BusinessExpensesPage() {
     ]);
   }
 
-  if (business.loading) return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Loading...</p>;
+  if (business.loading) return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
       <section className={cardClass + " h-fit"}>
-        <h2 className="mb-4 text-lg font-bold tracking-tight">Business expense</h2>
+        <h2 className="mb-4 text-lg font-bold tracking-tight">{t("Business expense")}</h2>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className={labelClass}>Category</label>
+            <label className={labelClass}>{t("Category")}</label>
             <select name="category" value={form.category} onChange={handleChange} className={inputClass}>
-              {categories.map((c) => <option key={c}>{c}</option>)}
-              <option value="__new">New category...</option>
+              {categories.map((c) => <option key={c} value={c}>{t(c)}</option>)}
+              <option value="__new">{t("New category...")}</option>
             </select>
           </div>
           {form.category === "__new" && (
-            <input name="custom" value={form.custom} onChange={handleChange} className={inputClass} placeholder="Category name" autoFocus />
+            <input name="custom" value={form.custom} onChange={handleChange} className={inputClass} placeholder={t("Category name")} autoFocus />
           )}
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className={labelClass}>Amount (Rs)</label>
+              <label className={labelClass}>{t("Amount (Rs)")}</label>
               <input name="amount" inputMode="decimal" value={form.amount} onChange={handleChange} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>Date</label>
+              <label className={labelClass}>{t("Date")}</label>
               <input name="date" type="date" value={form.date} max={today()} onChange={handleChange} className={inputClass} />
             </div>
           </div>
           <div>
-            <label className={labelClass}>Paid by</label>
+            <label className={labelClass}>{t("Paid by")}</label>
             <select name="method" value={form.method} onChange={handleChange} className={inputClass}>
-              {PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}
+              {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{t(m)}</option>)}
             </select>
           </div>
           <div>
-            <label className={labelClass}>Description (optional)</label>
-            <input name="note" value={form.note} onChange={handleChange} className={inputClass} placeholder="e.g. December rent" />
+            <label className={labelClass}>{t("Description (optional)")}</label>
+            <input name="note" value={form.note} onChange={handleChange} className={inputClass} placeholder={t("e.g. December rent")} />
           </div>
           {!form.repeat && <AttachmentPicker value={form.receipt} onChange={(receipt) => setForm({ ...form, receipt })} />}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={form.repeat} onChange={(e) => setForm({ ...form, repeat: e.target.checked })} className="h-4 w-4 accent-indigo-600" />
-            Repeat every month (e.g. rent, salaries)
+            {t("Repeat every month (e.g. rent, salaries)")}
           </label>
           {form.repeat && (
             <p className="-mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Added automatically on day {Math.min(28, Number(form.date.slice(8, 10)) || 1)} of every month, starting {formatMonth(form.date.slice(0, 7))}.
+              {t("Added automatically on day {0} of every month, starting {1}.", Math.min(28, Number(form.date.slice(8, 10)) || 1), formatMonth(form.date.slice(0, 7)))}
             </p>
           )}
-          {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
-          <button type="submit" className={primaryButton + " w-full"}>{form.repeat ? "Add Monthly Expense" : "Add Expense"}</button>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Cash expenses also show in the Cashbook.</p>
+          {error && <p className="text-sm text-rose-600 dark:text-rose-400">{t(error)}</p>}
+          <button type="submit" className={primaryButton + " w-full"}>{form.repeat ? t("Add Monthly Expense") : t("Add Expense")}</button>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{t("Cash expenses also show in the Cashbook.")}</p>
         </form>
 
         {activeRecurring.length > 0 && (
           <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
-            <p className={labelClass}>Monthly expenses</p>
+            <p className={labelClass}>{t("Monthly expenses")}</p>
             <ul className="space-y-2">
               {activeRecurring.map((r) => (
                 <li key={r.docId} className="flex items-center justify-between gap-2 text-sm">
                   <span className="min-w-0 truncate">
-                    {r.note || r.category} <span className="text-xs text-slate-500 dark:text-slate-400">· day {r.day} · {formatMoney(r.amount)}</span>
+                    {r.note || t(r.category)} <span className="text-xs text-slate-500 dark:text-slate-400">· {t("day {0}", r.day)} · {formatMoney(r.amount)}</span>
                   </span>
                   <button
-                    onClick={() => confirm(`Stop the monthly "${r.note || r.category}" expense? Past entries stay.`) && stopRecurring(uid, r.docId)}
+                    onClick={() => confirm(t('Stop the monthly "{0}" expense? Past entries stay.', r.note || t(r.category))) && stopRecurring(uid, r.docId)}
                     className="shrink-0 text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline"
                   >
-                    Stop
+                    {t("Stop")}
                   </button>
                 </li>
               ))}
@@ -173,7 +174,7 @@ function BusinessExpensesPage() {
         </div>
 
         <div className="mb-5">
-          <p className="text-[15px] text-slate-500 dark:text-slate-400">Total this month</p>
+          <p className="text-[15px] text-slate-500 dark:text-slate-400">{t("Total this month")}</p>
           <p className="text-4xl leading-tight font-extrabold tracking-tighter tabular-nums">{formatMoney(total)}</p>
         </div>
 
@@ -182,7 +183,7 @@ function BusinessExpensesPage() {
             {byCategory.map(([cat, amt]) => (
               <div key={cat}>
                 <div className="flex justify-between text-xs">
-                  <span>{cat}</span>
+                  <span>{t(cat)}</span>
                   <span className="tabular-nums text-slate-500 dark:text-slate-400">{formatMoney(amt)}</span>
                 </div>
                 <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800">
@@ -194,22 +195,22 @@ function BusinessExpensesPage() {
         )}
 
         {shown.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">No business expenses this month.</p>
+          <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">{t("No business expenses this month.")}</p>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-800">
             {shown.map((e) => (
               <li key={e.docId} className={"flex items-center justify-between gap-3 py-3 " + (e.reversed ? "opacity-50" : "")}>
                 <div className="min-w-0">
-                  <p className={"text-sm font-medium " + (e.reversed ? "line-through" : "")}>{e.note || e.category}</p>
+                  <p className={"text-sm font-medium " + (e.reversed ? "line-through" : "")}>{e.note || t(e.category)}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatDate(e.date)} · {e.category} · {e.method}{e.recurringId && " · monthly"}{e.reversed && " · reversed"}
+                    {[formatDate(e.date), t(e.category), t(e.method), e.recurringId && t("monthly"), e.reversed && t("reversed")].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="whitespace-nowrap font-semibold tabular-nums text-rose-600 dark:text-rose-400">−{formatMoney(e.amount)}</span>
+                  <span dir="ltr" className="whitespace-nowrap font-semibold tabular-nums text-rose-600 dark:text-rose-400">−{formatMoney(e.amount)}</span>
                   {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} />}
                   {!e.reversed && (
-                    <button onClick={() => handleReverse(e)} title="Reverse (undo) this entry" className="rounded p-2.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><Icon name="undo" /></button>
+                    <button onClick={() => handleReverse(e)} title={t("Reverse (undo) this entry")} className="rounded p-2.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><Icon name="undo" /></button>
                   )}
                 </div>
               </li>

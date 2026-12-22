@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getAuthError } from "../utils/authErrors";
+import LanguageSwitch from "../components/LanguageSwitch";
 import Logo from "../components/Logo";
 import { inputClass, labelClass, primaryButton, cardClass } from "../constants/styles";
+import { t } from "../i18n";
 
 function LoginPage() {
   const { user, login, signup, loginWithGoogle, resetPassword } = useAuth();
@@ -33,9 +35,9 @@ function LoginPage() {
     setError("");
     setInfo("");
 
-    if (isSignup && form.name.trim() === "") return setError("Name is required");
-    if (form.email.trim() === "") return setError("Email is required");
-    if (form.password.length < 6) return setError("Password must be at least 6 characters");
+    if (isSignup && form.name.trim() === "") return setError(t("Name is required"));
+    if (form.email.trim() === "") return setError(t("Email is required"));
+    if (form.password.length < 6) return setError(t("Password must be at least 6 characters"));
 
     setBusy(true);
     try {
@@ -64,10 +66,10 @@ function LoginPage() {
   async function handleForgot() {
     setError("");
     setInfo("");
-    if (form.email.trim() === "") return setError("Enter your email above first");
+    if (form.email.trim() === "") return setError(t("Enter your email above first"));
     try {
       await resetPassword(form.email.trim());
-      setInfo("Password reset link sent — check your inbox (and spam folder)");
+      setInfo(t("Password reset link sent — check your inbox (and spam folder)"));
     } catch (err) {
       setError(getAuthError(err));
     }
@@ -78,10 +80,10 @@ function LoginPage() {
       <div className="mb-6 text-center">
         <Logo className="mx-auto h-20 w-20" />
         <h1 className="mt-3 text-2xl font-bold">
-          {isSignup ? "Create an account" : "Welcome back"}
+          {isSignup ? t("Create an account") : t("Welcome back")}
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          {isSignup ? "Start tracking your income and expenses" : "Log in to see your budget"}
+          {isSignup ? t("Start tracking your income and expenses") : t("Log in to see your budget")}
         </p>
       </div>
 
@@ -91,34 +93,34 @@ function LoginPage() {
           disabled={busy}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 py-2 text-sm font-medium transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800"
         >
-          <GoogleIcon /> {isSignup ? "Sign up" : "Log in"} with Google
+          <GoogleIcon /> {isSignup ? t("Sign up with Google") : t("Log in with Google")}
         </button>
 
         <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
-          <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" /> or with email
+          <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" /> {t("or with email")}
           <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3" noValidate>
           {isSignup && (
             <div>
-              <label className={labelClass} htmlFor="name">Name</label>
+              <label className={labelClass} htmlFor="name">{t("Name")}</label>
               <input id="name" name="name" value={form.name} onChange={handleChange}
-                placeholder="Your name" className={inputClass} />
+                placeholder={t("Your name")} className={inputClass} />
             </div>
           )}
           <div>
-            <label className={labelClass} htmlFor="email">Email</label>
+            <label className={labelClass} htmlFor="email">{t("Email")}</label>
             <input id="email" name="email" type="email" value={form.email} onChange={handleChange}
               placeholder="you@example.com" autoComplete="email" className={inputClass} />
           </div>
           <div>
             <div className="flex items-baseline justify-between">
-              <label className={labelClass} htmlFor="password">Password</label>
+              <label className={labelClass} htmlFor="password">{t("Password")}</label>
               {!isSignup && (
                 <button type="button" onClick={handleForgot}
                   className="text-xs text-indigo-600 hover:underline dark:text-indigo-400">
-                  Forgot password?
+                  {t("Forgot password?")}
                 </button>
               )}
             </div>
@@ -129,27 +131,28 @@ function LoginPage() {
 
           {error && (
             <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
-              {error}
+              {t(error)}
             </p>
           )}
           {info && (
             <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
-              {info}
+              {t(info)}
             </p>
           )}
 
           <button type="submit" disabled={busy} className={primaryButton + " w-full disabled:opacity-60"}>
-            {busy ? "Please wait..." : isSignup ? "Create Account" : "Log In"}
+            {busy ? t("Please wait...") : isSignup ? t("Create Account") : t("Log In")}
           </button>
         </form>
       </div>
 
       <p className="mt-4 text-center text-sm text-slate-500 dark:text-slate-400">
-        {isSignup ? "Already have an account?" : "Don't have an account?"}{" "}
+        {isSignup ? t("Already have an account?") : t("Don't have an account?")}{" "}
         <button onClick={switchMode} className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
-          {isSignup ? "Log in" : "Sign up"}
+          {isSignup ? t("Log in") : t("Sign up")}
         </button>
       </p>
+      <div className="mt-6 flex justify-center"><LanguageSwitch /></div>
     </div>
   );
 }

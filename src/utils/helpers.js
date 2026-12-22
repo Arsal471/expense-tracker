@@ -1,3 +1,5 @@
+import { isUrdu, ltr, t } from "../i18n";
+
 // 📅 Today's date as "2026-10-15" (the format input type="date" expects)
 export function today() {
   const d = new Date();
@@ -22,10 +24,16 @@ export function startOfWeek() {
 }
 
 // 💰 1500 → "Rs 1,500"   (-200 → "-Rs 200")
-export function formatMoney(amount) {
+// ...En versions are for PDF and CSV files, which stay in English
+export function formatMoneyEn(amount) {
   const sign = amount < 0 ? "-" : "";
   return sign + "Rs " + Math.abs(amount).toLocaleString("en-PK");
 }
+// In Urdu text the "Rs" must not be split from its number at the end of a line
+export const formatMoney = (amount) => {
+  const text = formatMoneyEn(amount);
+  return isUrdu ? ltr(text.replace("Rs ", "Rs\u00a0")) : text;
+};
 
 // ➕ Adds up the amounts of one type, e.g. sumBy(list, "income")
 export function sumBy(list, type) {
@@ -86,16 +94,26 @@ export function normalizePerson(text, existingNames = []) {
 }
 
 // 📅 "2026-10-15" → "15 Oct 2026"
-export function formatDate(date) {
+export function formatDateEn(date) {
   return new Date(date + "T00:00:00").toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
 }
+export const formatDate = (date) => (isUrdu ? `${formatDayMonth(date)} ${date.slice(0, 4)}` : formatDateEn(date));
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const monthName = (date) => t(MONTHS[Number(date.slice(5, 7)) - 1]);
+
+// 📅 "2026-10-15" → "15 Oct"
+export function formatDayMonth(date) {
+  return Number(date.slice(8, 10)) + " " + (isUrdu ? monthName(date) : monthName(date).slice(0, 3));
+}
 
 // 📅 "2026-10" → "October 2026"
-export function formatMonth(month) {
+export const formatMonth = (month) => (isUrdu ? `${monthName(month)} ${month.slice(0, 4)}` : formatMonthEn(month));
+export function formatMonthEn(month) {
   return new Date(month + "-01T00:00:00").toLocaleDateString("en-GB", {
     month: "long",
     year: "numeric",

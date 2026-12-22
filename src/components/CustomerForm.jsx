@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { findDuplicate } from "../utils/khata";
 import { inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
+import { t, ltr } from "../i18n";
 
 // 👤 Add / edit a customer. initial = existing customer (edit) or undefined (new)
 // parties = everyone already in the khata, to warn about adding the same person twice
@@ -44,10 +45,10 @@ function CustomerForm({ initial, parties = [], onSubmit, onCancel, submitLabel, 
   function handleSubmit(e) {
     e.preventDefault();
     const name = form.name.trim().replace(/\s+/g, " ");
-    if (!name) return setError("Name is required");
-    if (name.length > 40) return setError("Name must be 40 characters or less");
+    if (!name) return setError(t("Name is required"));
+    if (name.length > 40) return setError(t("Name must be 40 characters or less"));
     const opening = form.openingBalance === "" ? 0 : Number(form.openingBalance);
-    if (isNaN(opening) || opening < 0) return setError("Opening balance must be 0 or more");
+    if (isNaN(opening) || opening < 0) return setError(t("Opening balance must be 0 or more"));
     setError("");
     const phone = form.phone.trim();
     const changed = !initial || initial.name !== name || initial.phone !== phone || initial.kind !== form.kind;
@@ -74,57 +75,57 @@ function CustomerForm({ initial, parties = [], onSubmit, onCancel, submitLabel, 
             onClick={() => { setDuplicate(null); setForm({ ...form, kind: k, openingType: k === "supplier" ? "payable" : "receivable" }); }}
             className={"rounded-lg py-1.5 text-xs font-semibold capitalize " + (form.kind === k ? "bg-white text-indigo-700  dark:bg-slate-900 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400")}
           >
-            {k === "customer" ? "Customer" : "Supplier"}
+            {k === "customer" ? t("Customer") : t("Supplier")}
           </button>
         ))}
       </div>
       {canPickContact && (
         <button type="button" onClick={pickContact} className={secondaryButton + " w-full text-xs"}>
-          Choose from contacts
+          {t("Choose from contacts")}
         </button>
       )}
       <div>
-        <label className={labelClass}>Name *</label>
-        <input name="name" value={form.name} onChange={handleChange} className={inputClass} placeholder="e.g. Ahmed" autoFocus />
+        <label className={labelClass}>{t("Name *")}</label>
+        <input name="name" value={form.name} onChange={handleChange} className={inputClass} placeholder={t("e.g. Ahmed")} autoFocus />
       </div>
       <div>
-        <label className={labelClass}>Mobile number</label>
+        <label className={labelClass}>{t("Mobile number")}</label>
         <input name="phone" type="tel" value={form.phone} onChange={handleChange} className={inputClass} placeholder="03xx-xxxxxxx" />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className={labelClass}>Opening balance</label>
+          <label className={labelClass}>{t("Opening balance")}</label>
           <input name="openingBalance" inputMode="decimal" value={form.openingBalance} onChange={handleChange} className={inputClass} placeholder="0" />
         </div>
         <div>
-          <label className={labelClass}>Type</label>
+          <label className={labelClass}>{t("Type")}</label>
           <select name="openingType" value={form.openingType} onChange={handleChange} className={inputClass}>
-            <option value="receivable">They owe me (Lena)</option>
-            <option value="payable">I owe them (Dena)</option>
+            <option value="receivable">{t("They owe me (Lena)")}</option>
+            <option value="payable">{t("I owe them (Dena)")}</option>
           </select>
         </div>
       </div>
       <div>
-        <label className={labelClass}>Address (optional)</label>
+        <label className={labelClass}>{t("Address (optional)")}</label>
         <input name="address" value={form.address} onChange={handleChange} className={inputClass} />
       </div>
       <div>
-        <label className={labelClass}>Notes (optional)</label>
+        <label className={labelClass}>{t("Notes (optional)")}</label>
         <input name="notes" value={form.notes} onChange={handleChange} className={inputClass} />
       </div>
-      {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+      {error && <p className="text-sm text-rose-600 dark:text-rose-400">{t(error)}</p>}
       {duplicate && (
         <p role="alert" className="rounded-xl bg-amber-100 px-4 py-3 text-sm text-indigo-900 dark:bg-amber-500/15 dark:text-amber-100">
-          {duplicate.name}{duplicate.phone && ` (${duplicate.phone})`} is already in your khata.{" "}
-          <Link to={"/khata/" + duplicate.docId} className="font-bold underline">Open</Link>
+          {t("{0} is already in your khata.", duplicate.name + (duplicate.phone && ` (${ltr(duplicate.phone)})`))}{" "}
+          <Link to={"/khata/" + duplicate.docId} className="font-bold underline">{t("Open")}</Link>
         </p>
       )}
       <div className="flex gap-2">
         <button type="submit" className={primaryButton + " flex-1"}>
-          {duplicate ? "Save anyway" : submitLabel || (form.kind === "supplier" ? "Add Supplier" : "Add Customer")}
+          {duplicate ? t("Save anyway") : submitLabel || (form.kind === "supplier" ? t("Add Supplier") : t("Add Customer"))}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className={secondaryButton}>Cancel</button>
+          <button type="button" onClick={onCancel} className={secondaryButton}>{t("Cancel")}</button>
         )}
       </div>
     </form>

@@ -5,9 +5,10 @@ import { useSettings } from "../data/settings";
 import { getCustomerBalances, getKhataTotals, kindOf, PARTY } from "../utils/khata";
 import { getCashFlows, cashSummary, monthRange } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
-import { formatMoney, formatDate, formatMonth, today } from "../utils/helpers";
+import { formatMoneyEn as formatMoney, formatDateEn as formatDate, formatMonthEn, formatMonth, today } from "../utils/helpers";
 import { cardClass, inputClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
+import { t, ltr, isUrdu } from "../i18n";
 
 // 📊 Business reports: each one can be downloaded as PDF or CSV
 function ReportsPage() {
@@ -22,7 +23,7 @@ function ReportsPage() {
 
   const reports = useMemo(() => {
     const [from, to] = monthRange(month);
-    const period = formatMonth(month);
+    const period = formatMonthEn(month); // files are in English
     const list = getCustomerBalances(parties.items, khata.items);
     const totals = getKhataTotals(list);
     const byId = Object.fromEntries(parties.items.map((p) => [p.docId, p]));
@@ -114,27 +115,27 @@ function ReportsPage() {
   }
 
   if (parties.loading || khata.loading || business.loading || settings.loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Loading...</p>;
+    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold tracking-tight">Reports</h2>
+        <h2 className="text-lg font-bold tracking-tight">{t("Reports")}</h2>
         <label className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-          Month
+          {t("Month")}
           <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inputClass + " max-w-44"} />
         </label>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {reports.map((r) => (
           <section key={r.id} className={cardClass}>
-            <p className="font-semibold"><Icon name={r.icon} className="mr-1 text-lg text-indigo-600 dark:text-indigo-300" /> {r.title}</p>
-            <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">{r.subtitle} · {r.body.length} rows</p>
-            <p className="mb-3 text-sm tabular-nums">{r.summary.map(([l, v]) => `${l}: ${v}`).join(" · ")}</p>
+            <p className="font-semibold"><Icon name={r.icon} className="me-1 text-lg text-indigo-600 dark:text-indigo-300" /> {t(r.title)}</p>
+            <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">{r.subtitle === "As of today" ? t("As of today") : formatMonth(month)} · {t("{0} rows", r.body.length)}</p>
+            <p className="mb-3 text-sm tabular-nums">{r.summary.map(([l, v]) => `${t(l)}: ${ltr(v)}`).join(" · ")}</p>
             <div className="flex gap-2">
               <button onClick={() => pdf(r)} disabled={busy === r.id} className={secondaryButton + " px-3 py-1.5 text-xs disabled:opacity-50"}>
-                {busy === r.id ? "Preparing..." : <><Icon name="download" /> PDF</>}
+                {busy === r.id ? t("Preparing...") : <><Icon name="download" /> PDF</>}
               </button>
               <button onClick={() => csv(r)} className={secondaryButton + " px-3 py-1.5 text-xs"}><Icon name="download" /> CSV</button>
             </div>
@@ -142,7 +143,8 @@ function ReportsPage() {
         ))}
       </div>
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        On a phone, open the downloaded file and use Share to send it on WhatsApp or email.
+        {isUrdu && t("PDF and CSV files are in English.") + " "}
+        {t("On a phone, open the downloaded file and use Share to send it on WhatsApp or email.")}
       </p>
     </div>
   );

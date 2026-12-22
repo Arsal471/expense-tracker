@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { t } from "../i18n";
 
 // 📲 "Install" button — Chrome/Android tells us when the app can be installed
 // (the "beforeinstallprompt" event). We keep that event and show it when clicked.
@@ -33,9 +34,9 @@ function InstallButton() {
   return (
     <button
       onClick={handleClick}
-      className="mr-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+      className="me-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
     >
-      Install
+      {t("Install")}
     </button>
   );
 }

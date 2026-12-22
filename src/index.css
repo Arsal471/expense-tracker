@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/albert-sans/wght.css";
+@import "@fontsource-variable/noto-sans-arabic/wght.css"; /* اردو: only downloaded when Urdu text is shown */
 
 /* 🌙 dark: variants apply when <body class="dark"> (set by ThemeContext) */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -8,7 +9,7 @@
    indigo + emerald = firozi (brand / money to get), rose = money to give,
    amber = mango accent, slate = greys with a hint of firozi */
 @theme {
-  --font-sans: "Albert Sans Variable", system-ui, sans-serif;
+  --font-sans: "Albert Sans Variable", "Noto Sans Arabic Variable", system-ui, sans-serif;
 
   --color-indigo-50: #edf7f8;
   --color-indigo-100: #ddf0f1;
@@ -92,4 +93,16 @@ button:not(:disabled) {
 }
 .toast-anim {
   animation: toast-in-out 2s ease forwards;
+}
+
+/* 🌐 اردو (right to left) */
+[lang="ur"] * {
+  letter-spacing: 0 !important; /* spacing between letters breaks joined Urdu letters */
+}
+[dir="rtl"] input:is([type="tel"], [type="email"], [type="password"]) {
+  direction: ltr;
+  text-align: right;
+}
+[dir="rtl"] input.text-center {
+  text-align: center;
 }

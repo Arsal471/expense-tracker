@@ -1,4 +1,5 @@
 import { formatMoney, formatDate } from "../utils/helpers";
+import { t } from "../i18n";
 
 // Where your money is (total = current + savings), then this month / this week.
 // Values come from the parent via props.
@@ -9,7 +10,7 @@ function Balance({ total, current, savings, monthIncome, monthExpense, weekExpen
   return (
     <section className="mb-8 lg:flex lg:items-start lg:justify-between lg:gap-12">
       <div className="min-w-0">
-        <p className="text-[15px] text-slate-500 dark:text-slate-400">Total balance</p>
+        <p className="text-[15px] text-slate-500 dark:text-slate-400">{t("Total balance")}</p>
         <p className={"text-5xl leading-tight font-extrabold tracking-tighter tabular-nums " + (total < 0 ? "text-rose-600 dark:text-rose-400" : "")}>
           {formatMoney(total)}
         </p>
@@ -17,20 +18,20 @@ function Balance({ total, current, savings, monthIncome, monthExpense, weekExpen
 
       <div className="mt-4 lg:mt-0 lg:w-[560px]">
         <div className="grid grid-cols-2 gap-1">
-          <div className={"rounded-l-2xl rounded-r p-4 text-white " + (current < 0 ? "bg-rose-600" : "bg-indigo-600")}>
-            <p className="text-sm">Current</p>
+          <div className={"rounded-s-2xl rounded-e p-4 text-white " + (current < 0 ? "bg-rose-600" : "bg-indigo-600")}>
+            <p className="text-sm">{t("Current")}</p>
             <p className="text-[22px] leading-tight font-bold tracking-tight tabular-nums">{formatMoney(current)}</p>
           </div>
-          <div className="rounded-l rounded-r-2xl bg-amber-400 p-4 text-indigo-900">
-            <p className="text-sm">Savings</p>
+          <div className="rounded-s rounded-e-2xl bg-amber-400 p-4 text-indigo-900">
+            <p className="text-sm">{t("Savings")}</p>
             <p className="text-[22px] leading-tight font-bold tracking-tight tabular-nums">{formatMoney(savings)}</p>
           </div>
         </div>
 
         <dl className="mt-4 grid grid-cols-3 gap-3">
-          <Stat label="Income" hint={monthName} value={monthIncome} color="text-emerald-600 dark:text-emerald-400" />
-          <Stat label="Expenses" hint={monthName} value={monthExpense} color="text-rose-600 dark:text-rose-400" />
-          <Stat label="This week" hint={`Spent since ${since}`} value={weekExpense} color="text-rose-600 dark:text-rose-400" />
+          <Stat label={t("Income")} hint={monthName} value={monthIncome} color="text-emerald-600 dark:text-emerald-400" />
+          <Stat label={t("Expenses")} hint={monthName} value={monthExpense} color="text-rose-600 dark:text-rose-400" />
+          <Stat label={t("This week")} hint={t("Spent since {0}", since)} value={weekExpense} color="text-rose-600 dark:text-rose-400" />
         </dl>
       </div>
     </section>
@@ -42,7 +43,7 @@ function Stat({ label, hint, value, color }) {
     <div>
       <dt className="text-[13px] font-medium text-slate-500 dark:text-slate-400" title={hint}>{label}</dt>
       <dd className={"font-bold tabular-nums sm:text-lg " + color}>{formatMoney(value)}</dd>
-      <dd className="text-xs text-slate-500 dark:text-slate-400">{hint}</dd>
+      <dd className="text-xs text-slate-500 dark:text-slate-400">{t(hint)}</dd>
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { memo, useState, useCallback, useRef, useLayoutEffect } from "react";
 import EditExpenseModal from "./EditExpenseModal";
-import { getCategory, TYPE_STYLES } from "../constants/categories";
+import { getCategory, isLoan, TYPE_STYLES } from "../constants/categories";
 import { formatDate, formatMoney } from "../utils/helpers";
 import Icon from "./Icon";
+import { t, tAuto } from "../i18n";
 
 // allEntries = every entry (not just the filtered ones) — the edit form needs it for balance checks
 function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) {
@@ -36,8 +37,8 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
     return (
       <div className="rounded-xl border-2 border-dashed border-slate-200 py-12 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
         {hasAnyExpense
-          ? "No entries match these filters"
-          : "Nothing here yet — add your first entry!"}
+          ? t("No entries match these filters")
+          : t("Nothing here yet — add your first entry!")}
       </div>
     );
   }
@@ -62,19 +63,19 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
               </span>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{expense.title}</p>
+                <p className="truncate font-medium">{tAuto(expense.title)}</p>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                   <span className={"rounded-full px-2 py-0.5 font-medium " + cat.color}>
-                    {cat.name}
+                    {isLoan(expense.type) ? cat.name : t(cat.name)}
                   </span>
-                  {style.tag && <span className="font-medium">{style.tag}</span>}
+                  {style.tag && <span className="font-medium">{t(style.tag)}</span>}
                   <span>{formatDate(expense.date)}</span>
                 </div>
               </div>
 
               <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
                 {/* income = green "+", expense = red "−", savings = blue. Phone: buttons sit under the amount so the title has room */}
-                <p className={"font-semibold tabular-nums " + style.text}>
+                <p dir="ltr" className={"font-semibold tabular-nums " + style.text}>
                   {style.sign}
                   {formatMoney(expense.amount)}
                 </p>
@@ -83,16 +84,16 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
                   <button
                     onClick={() => setEditing(expense)}
                     className="rounded-xl p-1.5 hover:bg-indigo-100 dark:hover:bg-indigo-500/20"
-                    aria-label="Edit"
-                    title="Edit"
+                    aria-label={t("Edit")}
+                    title={t("Edit")}
                   >
                     <Icon name="edit" />
                   </button>
                   <button
                     onClick={() => onDelete(expense.id)}
                     className="rounded-xl p-1.5 hover:bg-rose-100 dark:hover:bg-rose-500/20"
-                    aria-label="Delete"
-                    title="Delete"
+                    aria-label={t("Delete")}
+                    title={t("Delete")}
                   >
                     <Icon name="trash" />
                   </button>

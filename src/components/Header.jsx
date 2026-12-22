@@ -6,13 +6,14 @@ import { iconButton } from "../constants/styles";
 import InstallButton from "./InstallButton";
 import Icon from "./Icon";
 import Logo from "./Logo";
+import { t } from "../i18n";
 
 const TABS = [
-  { to: "/", label: "Personal", icon: "user", end: true },
-  { to: "/khata", label: "Khata", icon: "book", end: false },
-  { to: "/cashbook", label: "Cashbook", icon: "cash", end: true },
-  { to: "/business-expenses", label: "Expenses", icon: "receipt", end: true },
-  { to: "/reports", label: "Reports", icon: "chart", end: true },
+  { to: "/", label: t("Personal"), icon: "user", end: true },
+  { to: "/khata", label: t("Khata"), icon: "book", end: false },
+  { to: "/cashbook", label: t("Cashbook"), icon: "cash", end: true },
+  { to: "/business-expenses", label: t("Expenses"), icon: "receipt", end: true },
+  { to: "/reports", label: t("Reports"), icon: "chart", end: true },
 ];
 
 function Header() {
@@ -28,10 +29,10 @@ function Header() {
           {ready ? <BusinessName user={user} /> : "Budget Khata"}
         </h1>
 
-        <nav aria-label="Account" className="flex items-center">
+        <nav aria-label={t("Account")} className="flex items-center">
           <InstallButton />
           {ready && (
-            <Link to="/khata?filter=due" aria-label="Payment reminders" title="Payment reminders" className={iconButton}>
+            <Link to="/khata?filter=due" aria-label={t("Payment reminders")} title={t("Payment reminders")} className={iconButton}>
               <Icon name="bell" />
             </Link>
           )}
@@ -39,18 +40,18 @@ function Header() {
           <button
             onClick={toggleTheme}
             className={iconButton + (ready ? " max-sm:hidden" : "")}
-            aria-label={theme === "light" ? "Dark mode" : "Light mode"}
-            title={theme === "light" ? "Dark mode" : "Light mode"}
+            aria-label={theme === "light" ? t("Dark mode") : t("Light mode")}
+            title={theme === "light" ? t("Dark mode") : t("Light mode")}
           >
             <Icon name={theme === "light" ? "moon" : "sun"} />
           </button>
           {ready && (
-            <NavLink to="/settings" aria-label="Settings" title="Settings" className={iconButton}>
+            <NavLink to="/settings" aria-label={t("Settings")} title={t("Settings")} className={iconButton}>
               <Icon name="gear" />
             </NavLink>
           )}
           {user && (
-            <button onClick={logout} aria-label="Log out" title="Log out" className={iconButton + (ready ? " max-sm:hidden" : "")}>
+            <button onClick={logout} aria-label={t("Log out")} title={t("Log out")} className={iconButton + (ready ? " max-sm:hidden" : "")}>
               <Icon name="logout" />
             </button>
           )}
@@ -60,7 +61,7 @@ function Header() {
       {ready && (
         <>
           {/* 💻 Bigger screens: tabs under the header */}
-          <nav aria-label="Main" className="mb-6 hidden gap-1 border-b border-slate-200 sm:flex dark:border-slate-800">
+          <nav aria-label={t("Main")} className="mb-6 hidden gap-1 border-b border-slate-200 sm:flex dark:border-slate-800">
             {TABS.map((tab) => (
               <NavLink
                 key={tab.to}
@@ -81,7 +82,7 @@ function Header() {
 
           {/* 📱 Phones: menu fixed at the bottom */}
           <nav
-            aria-label="Main"
+            aria-label={t("Main")}
             className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white px-1 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] sm:hidden dark:border-slate-800 dark:bg-slate-950"
           >
             {TABS.map((tab) => (

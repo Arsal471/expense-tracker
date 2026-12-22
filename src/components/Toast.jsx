@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { formatMoney } from "../utils/helpers";
+import { t, tAuto } from "../i18n";
 
 // 🔔 Small coloured message at the top for 2 seconds after saving an entry
 // toast = { entry, action: "added" | "updated", key } — key changes every time, so a new toast restarts
@@ -18,14 +19,14 @@ const COLORS = {
 function message({ type, title, amount, category }) {
   const rs = formatMoney(amount);
   return {
-    expense: `Expense added · ${title} · ${rs}`,
-    income: `Income added · ${title} · ${rs}`,
-    saving: `${rs} saved to ${category}`,
-    withdrawal: `${rs} withdrawn from ${category}`,
-    borrow: `Borrowed ${rs} from ${category}`,
-    lend: `Lent ${rs} to ${category}`,
-    repay: `Repaid ${rs} to ${category}`,
-    collect: `${category} repaid you ${rs}`,
+    expense: t("Expense added · {0} · {1}", title, rs),
+    income: t("Income added · {0} · {1}", title, rs),
+    saving: t("{0} saved to {1}", rs, category),
+    withdrawal: t("{0} withdrawn from {1}", rs, category),
+    borrow: t("Borrowed {0} from {1}", rs, category),
+    lend: t("Lent {0} to {1}", rs, category),
+    repay: t("Repaid {0} to {1}", rs, category),
+    collect: t("{0} repaid you {1}", category, rs),
   }[type];
 }
 
@@ -40,7 +41,7 @@ function Toast({ toast, onDone }) {
   if (!toast) return null;
 
   const text =
-    toast.action === "updated" ? `Updated · ${toast.entry.title}` : message(toast.entry);
+    toast.action === "updated" ? t("Updated · {0}", tAuto(toast.entry.title)) : message(toast.entry);
 
   return (
     <div

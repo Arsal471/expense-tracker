@@ -16,6 +16,7 @@ import { today, startOfWeek, formatMoney, formatMonth, sumBy, getBalances, getLo
 import { cardClass } from "../constants/styles";
 import { isBuiltInCategory, isLoan } from "../constants/categories";
 import Icon from "../components/Icon";
+import { t } from "../i18n";
 
 // Entry shape: { id, type, title, amount, category, date }
 // type: "expense" | "income" | "saving" | "withdrawal" | "borrow" | "lend" | "repay" | "collect"
@@ -119,7 +120,7 @@ function Tracker({ uid, userName, email }) {
   const deleteExpense = useCallback((id) => {
     const entry = expenses.find((e) => e.id === id);
     store.deleteEntry(uid, id);
-    if (entry) showNotice({ text: "Entry deleted", action: { label: "Undo", onClick: () => store.addEntry(uid, entry) } });
+    if (entry) showNotice({ text: t("Entry deleted"), action: { label: t("Undo"), onClick: () => store.addEntry(uid, entry) } });
   }, [uid, expenses]);
 
   const editExpense = useCallback((id, data) => {
@@ -181,7 +182,7 @@ function Tracker({ uid, userName, email }) {
   }, []);
 
   if (loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Loading your data...</p>;
+    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading your data...")}</p>;
   }
 
   return (
@@ -189,12 +190,12 @@ function Tracker({ uid, userName, email }) {
       <Toast toast={toast} onDone={hideToast} />
       {error && (
         <p className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          Could not reach the cloud database ({error.code}). Check that Firestore is enabled and its rules are published.
+          {t("Could not reach the cloud database ({0}). Check that Firestore is enabled and its rules are published.", error.code)}
         </p>
       )}
       {migrated > 0 && (
         <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-          {migrated} old entries from this device were moved to the cloud. They now sync on all your devices.
+          {t("{0} old entries from this device were moved to the cloud. They now sync on all your devices.", migrated)}
         </p>
       )}
       <Balance
@@ -230,14 +231,15 @@ function Tracker({ uid, userName, email }) {
         <section className={cardClass}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold tracking-tight">
-              Transactions
+              {t("Transactions")}
             </h2>
             <div className="flex items-center gap-3">
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                {filteredExpenses.length} {filteredExpenses.length === 1 ? "entry" : "entries"} ·{" "}
+                {filteredExpenses.length === 1 ? t("1 entry") : t("{0} entries", filteredExpenses.length)} ·{" "}
                 <span
+                  dir="ltr"
                   className={
-                    "font-semibold " +
+                    "inline-block font-semibold " +
                     (showingSavings
                       ? "text-sky-600 dark:text-sky-400"
                       : filteredNet >= 0
@@ -246,10 +248,10 @@ function Tracker({ uid, userName, email }) {
                   }
                   title={
                     showingSavings
-                      ? "Saved − withdrawn for the entries shown"
+                      ? t("Saved − withdrawn for the entries shown")
                       : showingLoans
-                        ? "Owed to you − you owe (for the entries shown)"
-                        : "Income − expenses for the entries shown"
+                        ? t("Owed to you − you owe (for the entries shown)")
+                        : t("Income − expenses for the entries shown")
                   }
                 >
                   {filteredNet > 0 ? "+" : ""}
@@ -259,10 +261,10 @@ function Tracker({ uid, userName, email }) {
               <button
                 onClick={handleDownloadPdf}
                 disabled={filteredExpenses.length === 0 || exporting}
-                title="Download a PDF of the entries shown below"
+                title={t("Download a PDF of the entries shown below")}
                 className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                {exporting ? "Preparing..." : <><Icon name="download" /> PDF</>}
+                {exporting ? t("Preparing...") : <><Icon name="download" /> PDF</>}
               </button>
             </div>
           </div>
@@ -293,13 +295,13 @@ function Tracker({ uid, userName, email }) {
             {expenses.length > 0 && (
               <button
                 onClick={() => {
-                  if (confirm("Delete ALL entries (income, expenses, savings and loans)? This cannot be undone.")) {
+                  if (confirm(t("Delete ALL entries (income, expenses, savings and loans)? This cannot be undone."))) {
                     store.clearEntries(uid, expenses);
                   }
                 }}
                 className="rounded-xl px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
               >
-                <Icon name="trash" /> Clear all
+                <Icon name="trash" /> {t("Clear all")}
               </button>
             )}
           </div>

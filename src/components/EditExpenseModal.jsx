@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import ExpenseForm from "./ExpenseForm";
 import { isBuiltInCategory, isLoan } from "../constants/categories";
+import { t } from "../i18n";
 
 // 🪟 Edit popup (modal) — replaces the old prompt()
 function EditExpenseModal({ expense, entries, onSave, onClose }) {
@@ -24,7 +25,7 @@ function EditExpenseModal({ expense, entries, onSave, onClose }) {
         role="dialog"
         aria-modal="true"
       >
-        <h2 className="mb-4 text-lg font-bold">Edit entry</h2>
+        <h2 className="mb-4 text-lg font-bold">{t("Edit entry")}</h2>
         <ExpenseForm
           initial={{
             type: expense.type,
@@ -42,7 +43,7 @@ function EditExpenseModal({ expense, entries, onSave, onClose }) {
                 : expense.category,
             date: expense.date,
           }}
-          submitLabel="Save Changes"
+          submitLabel={t("Save Changes")}
           onSubmit={onSave}
           onCancel={onClose}
           entries={entries}

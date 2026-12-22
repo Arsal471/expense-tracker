@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { checkPin, hasPin, removePin } from "../utils/pin";
 import Logo from "./Logo";
 import PinInput from "./PinInput";
+import { t } from "../i18n";
 
 const AWAY_MS = 60_000; // lock again after 1 minute in the background (a quick WhatsApp trip doesn't lock)
 
@@ -48,11 +49,11 @@ function LockScreen({ uid, onUnlock }) {
     setBusy(false);
     if (result.ok) return onUnlock();
     setPin("");
-    setError(result.wait ? `Wrong PIN too many times. Try again in ${result.wait} seconds.` : "Wrong PIN. Try again.");
+    setError(result.wait ? t("Wrong PIN too many times. Try again in {0} seconds.", result.wait) : t("Wrong PIN. Try again."));
   }
 
   async function handleForgot() {
-    if (!confirm("Log out and remove the PIN? You need internet and your email or Google account to log in again.")) return;
+    if (!confirm(t("Log out and remove the PIN? You need internet and your email or Google account to log in again."))) return;
     await logout();
     removePin(uid);
   }
@@ -60,11 +61,11 @@ function LockScreen({ uid, onUnlock }) {
   return (
     <main className="mx-auto max-w-xs pt-16 text-center">
       <div className="mb-4 flex justify-center"><Logo /></div>
-      <h1 className="mb-6 text-xl font-bold">Budget Khata is locked</h1>
-      <PinInput id="unlock-pin" label="Enter your PIN" value={pin} onChange={handleChange} readOnly={busy} autoFocus />
-      {error && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+      <h1 className="mb-6 text-xl font-bold">{t("Budget Khata is locked")}</h1>
+      <PinInput id="unlock-pin" label={t("Enter your PIN")} value={pin} onChange={handleChange} readOnly={busy} autoFocus />
+      {error && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-400">{t(error)}</p>}
       <button onClick={handleForgot} className="mt-6 min-h-11 px-3 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300">
-        Forgot PIN?
+        {t("Forgot PIN?")}
       </button>
     </main>
   );

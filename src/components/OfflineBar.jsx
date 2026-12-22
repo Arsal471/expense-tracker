@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { t } from "../i18n";
 
 function subscribe(fn) {
   window.addEventListener("online", fn);
@@ -15,7 +16,7 @@ function OfflineBar() {
   if (online) return null;
   return (
     <p role="status" className="mb-4 rounded-xl bg-amber-100 px-4 py-2.5 text-sm font-medium text-indigo-900 dark:bg-amber-500/15 dark:text-amber-100">
-      No internet. Entries are saved on this device and sync when you are back online.
+      {t("No internet. Entries are saved on this device and sync when you are back online.")}
     </p>
   );
 }
