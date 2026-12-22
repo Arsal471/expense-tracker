@@ -5,7 +5,8 @@ import { addBusinessEntry, reverseBusinessEntry } from "../data/khata";
 import { getCashFlows, cashSummary, monthRange, CASH_IN_CATEGORIES, CASH_OUT_CATEGORIES } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today, startOfWeek } from "../utils/helpers";
-import { cardClass, inputClass, labelClass, secondaryButton } from "../constants/styles";
+import { cardClass, gaveButton, inputClass, labelClass, outButton, pillClass, secondaryButton } from "../constants/styles";
+import Icon from "../components/Icon";
 
 const SOURCE_TAG = { cashbook: "", expense: "Expense", khata: "Khata" };
 
@@ -82,46 +83,51 @@ function CashbookPage() {
   }
 
   if (business.loading || khata.loading || parties.loading) {
-    return <p className="py-20 text-center text-slate-500">⏳ Loading...</p>;
+    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Loading...</p>;
   }
 
   return (
     <div className="space-y-6">
       {/* Period picker */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 rounded-lg bg-slate-200/70 p-1 dark:bg-slate-800">
+        <div className="flex gap-2">
           {["day", "week", "month"].map((p) => (
             <button key={p} onClick={() => setPeriod(p)}
-              className={"rounded-md px-3 py-1.5 text-xs font-semibold capitalize " + (period === p ? "bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300" : "text-slate-500")}>
+              className={pillClass(period === p)}>
               {p === "day" ? "Daily" : p === "week" ? "Weekly" : "Monthly"}
             </button>
           ))}
         </div>
         {period === "day" && (
-          <input type="date" value={day} max={today()} onChange={(e) => e.target.value && setDay(e.target.value)} className={inputClass + " w-auto py-1.5"} />
+          <input type="date" value={day} max={today()} onChange={(e) => e.target.value && setDay(e.target.value)} className={inputClass + " max-w-44"} />
         )}
         {period === "month" && (
-          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inputClass + " w-auto py-1.5"} />
+          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inputClass + " max-w-44"} />
         )}
-        <button onClick={exportCsv} className={secondaryButton + " ml-auto px-3 py-1.5 text-xs"}>⬇️ CSV</button>
+        <button onClick={exportCsv} className={secondaryButton + " ml-auto px-3 py-1.5 text-xs"}><Icon name="download" /> CSV</button>
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Box label="Opening cash" value={summary.opening} cls="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200" />
-        <Box label="Cash in" value={summary.cashIn} cls="bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300" />
-        <Box label="Cash out" value={summary.cashOut} cls="bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300" />
-        <Box label="Closing cash" value={summary.closing} cls="bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300" />
+      <div>
+        <p className="text-[15px] text-slate-500 dark:text-slate-400">Closing cash</p>
+        <p className={"text-5xl leading-tight font-extrabold tracking-tighter tabular-nums " + (summary.closing < 0 ? "text-rose-600 dark:text-rose-400" : "")}>
+          {formatMoney(summary.closing)}
+        </p>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Opening cash {formatMoney(summary.opening)}</p>
+        <div className="mt-4 grid grid-cols-2 gap-1">
+          <Box label="Cash in" value={summary.cashIn} cls="rounded-l-2xl rounded-r bg-indigo-600" />
+          <Box label="Cash out" value={summary.cashOut} cls="rounded-l rounded-r-2xl bg-rose-600" />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <button onClick={() => openForm("in")} className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">⬇️ Cash In</button>
-        <button onClick={() => openForm("out")} className="rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700">⬆️ Cash Out</button>
+        <button onClick={() => openForm("in")} className={gaveButton}><Icon name="down" /> Cash In</button>
+        <button onClick={() => openForm("out")} className={outButton}><Icon name="up" /> Cash Out</button>
       </div>
 
       {mode && (
         <section className={cardClass}>
-          <h3 className={"mb-3 font-semibold " + (mode === "in" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
+          <h3 className={"mb-3 text-lg font-bold"}>
             {mode === "in" ? "Cash In" : "Cash Out"}
           </h3>
           <form onSubmit={handleSave} className="space-y-3">
@@ -147,7 +153,7 @@ function CashbookPage() {
             </div>
             {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
             <div className="flex gap-2">
-              <button type="submit" className={"flex-1 rounded-lg px-4 py-2 text-sm font-semibold text-white " + (mode === "in" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700")}>Save</button>
+              <button type="submit" className={"flex-1 " + (mode === "in" ? gaveButton : outButton)}>Save</button>
               <button type="button" onClick={() => setMode(null)} className={secondaryButton}>Cancel</button>
             </div>
           </form>
@@ -155,7 +161,7 @@ function CashbookPage() {
       )}
 
       <section className={cardClass}>
-        <h3 className="mb-1 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">💵 {title}</h3>
+        <h3 className="mb-1 text-lg font-bold tracking-tight">{title}</h3>
         <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
           Includes cash expenses and cash payments from the khata automatically.
         </p>
@@ -169,7 +175,7 @@ function CashbookPage() {
                   <p className={"text-sm font-medium " + (f.reversed ? "line-through" : "")}>
                     {f.label}
                     {SOURCE_TAG[f.source] && (
-                      <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500 dark:bg-slate-800">{SOURCE_TAG[f.source]}</span>
+                      <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 dark:bg-slate-800">{SOURCE_TAG[f.source]}</span>
                     )}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -181,9 +187,9 @@ function CashbookPage() {
                     {f.dir === "in" ? "+" : "−"}{formatMoney(f.amount)}
                   </span>
                   {f.source === "cashbook" && !f.reversed ? (
-                    <button onClick={() => handleReverse(f)} title="Reverse (undo) this entry" className="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">↩️</button>
+                    <button onClick={() => handleReverse(f)} title="Reverse (undo) this entry" className="rounded p-2.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><Icon name="undo" /></button>
                   ) : (
-                    <span className="w-7" />
+                    <span className="w-9" />
                   )}
                 </div>
               </li>
@@ -197,9 +203,9 @@ function CashbookPage() {
 
 function Box({ label, value, cls }) {
   return (
-    <div className={"rounded-2xl p-4 " + cls}>
-      <p className="text-xs font-medium">{label}</p>
-      <p className="text-lg font-bold tabular-nums">{formatMoney(value)}</p>
+    <div className={"px-4 py-3 text-white " + cls}>
+      <p className="text-sm">{label}</p>
+      <p className="text-xl leading-tight font-bold tracking-tight tabular-nums">{formatMoney(value)}</p>
     </div>
   );
 }

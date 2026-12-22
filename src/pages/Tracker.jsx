@@ -14,6 +14,7 @@ import * as store from "../data/expenses";
 import { today, startOfWeek, formatMoney, formatMonth, sumBy, getBalances, getLoanPeople } from "../utils/helpers";
 import { cardClass } from "../constants/styles";
 import { isBuiltInCategory, isLoan } from "../constants/categories";
+import Icon from "../components/Icon";
 
 // Entry shape: { id, type, title, amount, category, date }
 // type: "expense" | "income" | "saving" | "withdrawal" | "borrow" | "lend" | "repay" | "collect"
@@ -177,7 +178,7 @@ function Tracker({ uid, userName, email }) {
   }, []);
 
   if (loading) {
-    return <p className="py-20 text-center text-slate-500">⏳ Loading your data...</p>;
+    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Loading your data...</p>;
   }
 
   return (
@@ -185,12 +186,12 @@ function Tracker({ uid, userName, email }) {
       <Toast toast={toast} onDone={hideToast} />
       {error && (
         <p className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          ⚠️ Could not reach the cloud database ({error.code}). Check that Firestore is enabled and its rules are published.
+          Could not reach the cloud database ({error.code}). Check that Firestore is enabled and its rules are published.
         </p>
       )}
       {migrated > 0 && (
         <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-          ☁️ {migrated} old entries from this device were moved to the cloud. They now sync on all your devices.
+          {migrated} old entries from this device were moved to the cloud. They now sync on all your devices.
         </p>
       )}
       <Balance
@@ -204,7 +205,7 @@ function Tracker({ uid, userName, email }) {
         monthName={formatMonth(thisMonth)}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         {/* ⬅️ Left column */}
         <div className="space-y-6">
           <AddExpense onAdd={addExpense} entries={expenses} />
@@ -225,8 +226,8 @@ function Tracker({ uid, userName, email }) {
         {/* ➡️ Right column */}
         <section className={cardClass}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              🧾 Transactions
+            <h2 className="text-lg font-bold tracking-tight">
+              Transactions
             </h2>
             <div className="flex items-center gap-3">
               <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -256,9 +257,9 @@ function Tracker({ uid, userName, email }) {
                 onClick={handleDownloadPdf}
                 disabled={filteredExpenses.length === 0 || exporting}
                 title="Download a PDF of the entries shown below"
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                {exporting ? "Preparing..." : "⬇️ PDF"}
+                {exporting ? "Preparing..." : <><Icon name="download" /> PDF</>}
               </button>
             </div>
           </div>
@@ -293,9 +294,9 @@ function Tracker({ uid, userName, email }) {
                     store.clearEntries(uid, expenses);
                   }
                 }}
-                className="rounded-lg px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                className="rounded-xl px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
               >
-                🗑️ Clear All
+                <Icon name="trash" /> Clear all
               </button>
             )}
           </div>

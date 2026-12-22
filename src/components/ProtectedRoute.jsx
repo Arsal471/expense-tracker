@@ -10,7 +10,7 @@ function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <p className="py-20 text-center text-slate-500">⏳ Checking...</p>;
+    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Checking...</p>;
   }
 
   if (!user) return <Navigate to="/login" replace />;

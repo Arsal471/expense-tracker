@@ -7,6 +7,7 @@ import { getCashFlows, cashSummary, monthRange } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today } from "../utils/helpers";
 import { cardClass, inputClass, secondaryButton } from "../constants/styles";
+import Icon from "../components/Icon";
 
 // 📊 Business reports: each one can be downloaded as PDF or CSV
 function ReportsPage() {
@@ -58,37 +59,37 @@ function ReportsPage() {
 
     return [
       {
-        id: "receivable", icon: "📈", title: "Customer Outstanding / Receivables", subtitle: "As of today", filename: `receivables-${today()}`,
+        id: "receivable", icon: "down", title: "Customer Outstanding / Receivables", subtitle: "As of today", filename: `receivables-${today()}`,
         summary: [["Total to get", rs(totals.receivable)], ["Customers pending", receivable.length]],
         head: ["Name", "Mobile", "Due date", "Last entry", "Outstanding"],
         body: receivable.map((c) => [c.name, c.phone || "", c.dueDate ? formatDate(c.dueDate) : "", c.lastDate ? formatDate(c.lastDate) : "", c.balance]),
       },
       {
-        id: "payable", icon: "📉", title: "Supplier Payable / Payables", subtitle: "As of today", filename: `payables-${today()}`,
+        id: "payable", icon: "up", title: "Supplier Payable / Payables", subtitle: "As of today", filename: `payables-${today()}`,
         summary: [["Total to give", rs(totals.payable)], ["Parties", payable.length]],
         head: ["Name", "Type", "Mobile", "Last entry", "Payable"],
         body: payable.map((c) => [c.name, kindOf(c), c.phone || "", c.lastDate ? formatDate(c.lastDate) : "", -c.balance]),
       },
       {
-        id: "cashbook", icon: "💵", title: "Monthly Cashbook", subtitle: period, filename: `cashbook-${month}`,
+        id: "cashbook", icon: "cash", title: "Monthly Cashbook", subtitle: period, filename: `cashbook-${month}`,
         summary: [["Opening cash", rs(cash.opening)], ["Cash in", rs(cash.cashIn)], ["Cash out", rs(cash.cashOut)], ["Closing cash", rs(cash.closing)]],
         head: ["Date", "Description", "Category", "Cash in", "Cash out", "Status"],
         body: cashRows.map((f) => [f.date, f.label, f.category, f.dir === "in" ? f.amount : "", f.dir === "out" ? f.amount : "", f.reversed ? "Reversed" : ""]),
       },
       {
-        id: "expenses", icon: "🧾", title: "Business Expense Report", subtitle: period, filename: `business-expenses-report-${month}`,
+        id: "expenses", icon: "receipt", title: "Business Expense Report", subtitle: period, filename: `business-expenses-report-${month}`,
         summary: [["Total expenses", rs(expenseTotal)], ["Entries", expenses.length]],
         head: ["Date", "Category", "Description", "Method", "Amount"],
         body: expenses.map((e) => [e.date, e.category, e.note || "", e.method || "", e.amount]),
       },
       {
-        id: "income", icon: "💰", title: "Income Report", subtitle: period, filename: `income-${month}`,
+        id: "income", icon: "plus", title: "Income Report", subtitle: period, filename: `income-${month}`,
         summary: [["Total income", rs(incomeTotal)], ["Entries", income.length]],
         head: ["Date", "Source", "From / note", "Method", "Amount"],
         body: income,
       },
       {
-        id: "history", icon: "📜", title: "Khata Transaction History", subtitle: period, filename: `transactions-${month}`,
+        id: "history", icon: "book", title: "Khata Transaction History", subtitle: period, filename: `transactions-${month}`,
         summary: [["Entries", txns.length]],
         head: ["Date", "Party", "Type", "Entry", "Description", "Method", "Amount", "Status"],
         body: txns,
@@ -113,29 +114,29 @@ function ReportsPage() {
   }
 
   if (parties.loading || khata.loading || business.loading || settings.loading) {
-    return <p className="py-20 text-center text-slate-500">⏳ Loading...</p>;
+    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Loading...</p>;
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">📊 Reports</h2>
-        <label className="flex items-center gap-2 text-xs text-slate-500">
+        <h2 className="text-lg font-bold tracking-tight">Reports</h2>
+        <label className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           Month
-          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inputClass + " w-auto py-1.5"} />
+          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inputClass + " max-w-44"} />
         </label>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {reports.map((r) => (
           <section key={r.id} className={cardClass}>
-            <p className="font-semibold">{r.icon} {r.title}</p>
+            <p className="font-semibold"><Icon name={r.icon} className="mr-1 text-lg text-indigo-600 dark:text-indigo-300" /> {r.title}</p>
             <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">{r.subtitle} · {r.body.length} rows</p>
             <p className="mb-3 text-sm tabular-nums">{r.summary.map(([l, v]) => `${l}: ${v}`).join(" · ")}</p>
             <div className="flex gap-2">
               <button onClick={() => pdf(r)} disabled={busy === r.id} className={secondaryButton + " px-3 py-1.5 text-xs disabled:opacity-50"}>
-                {busy === r.id ? "Preparing..." : "⬇️ PDF"}
+                {busy === r.id ? "Preparing..." : <><Icon name="download" /> PDF</>}
               </button>
-              <button onClick={() => csv(r)} className={secondaryButton + " px-3 py-1.5 text-xs"}>⬇️ CSV</button>
+              <button onClick={() => csv(r)} className={secondaryButton + " px-3 py-1.5 text-xs"}><Icon name="download" /> CSV</button>
             </div>
           </section>
         ))}

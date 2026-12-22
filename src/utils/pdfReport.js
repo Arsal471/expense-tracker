@@ -3,7 +3,7 @@ import { autoTable } from "jspdf-autotable";
 import { formatDate, formatMoney, formatMonth, today, getBalances, getLoanPeople } from "./helpers";
 
 // 🎨 Colours as [r, g, b] (jsPDF doesn't understand Tailwind classes)
-const INDIGO = [79, 70, 229];
+const BRAND = [10, 104, 112];
 const SLATE_900 = [15, 23, 42];
 const SLATE_500 = [100, 116, 139];
 const SLATE_100 = [241, 245, 249];
@@ -24,7 +24,7 @@ export function buildReport({ expenses, typeFilter = "all", categoryFilter, mont
   const pageWidth = doc.internal.pageSize.getWidth();
 
   // ---------- 1. Header band ----------
-  doc.setFillColor(...INDIGO);
+  doc.setFillColor(...BRAND);
   doc.rect(0, 0, pageWidth, 34, "F");
 
   doc.setTextColor(255, 255, 255);
@@ -168,7 +168,7 @@ export function buildReport({ expenses, typeFilter = "all", categoryFilter, mont
     ],
     theme: "striped",
     showFoot: "lastPage", // totals only once, at the very end
-    headStyles: { fillColor: INDIGO, textColor: 255, fontSize: 9 },
+    headStyles: { fillColor: BRAND, textColor: 255, fontSize: 9 },
     footStyles: { fillColor: SLATE_100, textColor: SLATE_900, fontStyle: "bold", fontSize: 9 },
     bodyStyles: { textColor: SLATE_900, fontSize: 9 },
     alternateRowStyles: { fillColor: [248, 250, 252] },
@@ -210,7 +210,7 @@ export function buildReport({ expenses, typeFilter = "all", categoryFilter, mont
     doc.line(MARGIN, pageHeight - 12, pageWidth - MARGIN, pageHeight - 12);
     doc.setFontSize(8);
     doc.setTextColor(...SLATE_500);
-    doc.text("Budget Tracker", MARGIN, pageHeight - 7);
+    doc.text("Budget Khata", MARGIN, pageHeight - 7);
     doc.text(`Page ${i} of ${pages}`, pageWidth - MARGIN, pageHeight - 7, { align: "right" });
   }
 

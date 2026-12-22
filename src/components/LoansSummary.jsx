@@ -10,8 +10,8 @@ function LoansSummary({ people, youOwe, owedToYou, selectedPerson, onSelectPerso
 
   return (
     <section className={cardClass}>
-      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-        🤝 Loans
+      <h2 className="mb-4 text-lg font-bold tracking-tight">
+        Loans
       </h2>
 
       <div className="mb-4 grid grid-cols-2 gap-2">
@@ -31,7 +31,7 @@ function LoansSummary({ people, youOwe, owedToYou, selectedPerson, onSelectPerso
 
       {people.length === 0 ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          No loans yet. Use the <span className="font-semibold">🤝 Loan</span> tab to add one.
+          No loans yet. Use the <span className="font-semibold">Loan</span> tab to add one.
         </p>
       ) : (
         <ul className="space-y-1">
@@ -42,7 +42,7 @@ function LoansSummary({ people, youOwe, owedToYou, selectedPerson, onSelectPerso
                 <button
                   onClick={() => onSelectPerson(active ? "" : p.name)}
                   className={
-                    "flex w-full items-center gap-3 rounded-lg p-2 text-left transition " +
+                    "flex w-full items-center gap-3 rounded-xl p-2 text-left transition " +
                     (active
                       ? "bg-amber-50 ring-1 ring-amber-300 dark:bg-amber-500/10 dark:ring-amber-500/40"
                       : "hover:bg-slate-100 dark:hover:bg-slate-800")
@@ -54,7 +54,7 @@ function LoansSummary({ people, youOwe, owedToYou, selectedPerson, onSelectPerso
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{p.name}</span>
                     <span className="block text-xs text-slate-500 dark:text-slate-400">
-                      {p.net > 0 ? "owes you" : p.net < 0 ? "you owe" : "settled ✓"}
+                      {p.net > 0 ? "owes you" : p.net < 0 ? "you owe" : "settled"}
                     </span>
                   </span>
                   {p.net !== 0 && (

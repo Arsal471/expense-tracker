@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import CustomerForm from "../components/CustomerForm";
 import ReminderPanel from "../components/ReminderPanel";
 import { AttachmentPicker, AttachmentButton } from "../components/Attachment";
@@ -9,7 +9,8 @@ import { useUserCollection } from "../hooks/useUserCollection";
 import { addKhataEntry, reverseKhataEntry, updateCustomer, deleteCustomer, saveAttachment } from "../data/khata";
 import { getCustomerBalances, getLedger, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText } from "../utils/khata";
 import { formatMoney, formatDate, today } from "../utils/helpers";
-import { cardClass, inputClass, labelClass, secondaryButton } from "../constants/styles";
+import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, secondaryButton } from "../constants/styles";
+import Icon from "../components/Icon";
 
 // 📖 One customer's ledger: give udhaar, receive payment, reminders, PDF
 function CustomerPage() {
@@ -22,7 +23,12 @@ function CustomerPage() {
   const reminders = useUserCollection(uid, "reminders");
   const settings = useSettings(user);
 
-  const [mode, setMode] = useState(null); // null | "gave" | "got" | "edit" | "remind"
+  // /khata/<id>?entry=gave (or got / remind) opens that form straight away
+  const [params, setParams] = useSearchParams();
+  const [mode, setMode] = useState(() => {
+    const entry = params.get("entry");
+    return ["gave", "got", "remind"].includes(entry) ? entry : null;
+  }); // null | "gave" | "got" | "edit" | "remind"
   const [form, setForm] = useState({ amount: "", date: today(), note: "", method: "Cash", receipt: "" });
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -39,21 +45,27 @@ function CustomerPage() {
   );
 
   if (customers.loading || entries.loading || settings.loading) {
-    return <p className="py-20 text-center text-slate-500">⏳ Loading...</p>;
+    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Loading...</p>;
   }
   if (!customer) {
     return (
       <div className={cardClass + " text-center"}>
-        <p className="text-slate-500">Customer not found.</p>
-        <Link to="/khata" className="mt-3 inline-block text-indigo-600 hover:underline">← Back to Khata</Link>
+        <p className="text-slate-500 dark:text-slate-400">Customer not found.</p>
+        <Link to="/khata" className="mt-3 inline-block text-indigo-600 hover:underline">Back to Khata</Link>
       </div>
     );
   }
 
   const bal = customer.balance;
+  const opening = openingSigned(customer);
   const words = PARTY[kindOf(customer)];
   const businessName = settings.businessName;
   const due = customer.dueDate && bal > 0 ? customer.dueDate : "";
+
+  function close() {
+    setMode(null);
+    if (params.has("entry")) setParams({}, { replace: true }); // so a refresh doesn't open the form again
+  }
 
   function openForm(type) {
     setMode(type);
@@ -80,7 +92,7 @@ function CustomerPage() {
       attachmentId: form.receipt ? saveAttachment(uid, form.receipt) : "",
     });
     navigator.vibrate?.(30);
-    setMode(null);
+    close();
   }
 
   function handleReverse(entry) {
@@ -108,76 +120,70 @@ function CustomerPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <Link to="/khata" className="text-sm text-indigo-600 hover:underline dark:text-indigo-400">← All {words.plural.toLowerCase()}</Link>
-
+    <div className="mx-auto max-w-2xl space-y-6">
       {/* 👤 Customer + balance */}
-      <section className={cardClass}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-bold">{customer.name}</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              {customer.phone || "No number"}{customer.address ? ` · ${customer.address}` : ""}
-            </p>
-            {customer.notes && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">📝 {customer.notes}</p>}
-            {due && (
-              <p className={"mt-1 text-sm font-medium " + (due < today() ? "text-rose-600" : due === today() ? "text-amber-600" : "text-slate-500 dark:text-slate-400")}>
-                🔔 Due {formatDate(due)}{due < today() ? " (overdue)" : due === today() ? " (today)" : ""}
-              </p>
-            )}
-          </div>
-          <div className="text-right">
-            <p className={"text-2xl font-bold tabular-nums " + (bal > 0 ? "text-emerald-600 dark:text-emerald-400" : bal < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-400")}>
-              {formatMoney(Math.abs(bal))}
-            </p>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              {bal > 0 ? "You will get" : bal < 0 ? "You will give" : "All settled ✅"}
-            </p>
-          </div>
+      <section>
+        <div className="-ml-3 flex items-center gap-1">
+          <Link to="/khata" aria-label="Back to Khata" className={iconButton}><Icon name="back" /></Link>
+          <h2 className="min-w-0 flex-1 truncate text-xl font-bold">{customer.name}</h2>
+          <button onClick={() => (mode === "edit" ? close() : setMode("edit"))} className="min-h-11 rounded-xl px-3 text-[15px] font-semibold text-indigo-600 hover:bg-slate-100 dark:text-indigo-300 dark:hover:bg-slate-800">
+            Edit
+          </button>
         </div>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          {[customer.phone || "No number", customer.address].filter(Boolean).join(", ")}
+        </p>
+        {customer.notes && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{customer.notes}</p>}
 
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-          <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800/60">
-            <p className="text-slate-500 dark:text-slate-400">Opening</p>
-            <p className="font-semibold tabular-nums">{balanceText(openingSigned(customer), formatMoney)}</p>
-          </div>
-          <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800/60">
-            <p className="text-slate-500 dark:text-slate-400">{words.gaveShort}</p>
-            <p className="font-semibold tabular-nums">{formatMoney(customer.gave)}</p>
-          </div>
-          <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800/60">
-            <p className="text-slate-500 dark:text-slate-400">{words.gotShort}</p>
-            <p className="font-semibold tabular-nums">{formatMoney(customer.got)}</p>
-          </div>
-        </div>
+        <p className="mt-5 text-[15px] text-slate-500 dark:text-slate-400">
+          {bal > 0 ? "You will get" : bal < 0 ? "You will give" : "All settled"}
+        </p>
+        <p className={"text-5xl leading-tight font-extrabold tracking-tighter tabular-nums " + (bal > 0 ? "text-emerald-600 dark:text-emerald-400" : bal < 0 ? "text-rose-600 dark:text-rose-400" : "")}>
+          {formatMoney(Math.abs(bal))}
+        </p>
+        {due && (
+          <p className={"mt-1 text-sm font-semibold " + (due < today() ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400")}>
+            {due < today() ? `Overdue since ${formatDate(due)}` : due === today() ? "Due today" : `Due ${formatDate(due)}`}
+          </p>
+        )}
 
         {/* Actions */}
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button onClick={() => openForm("gave")} className="rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700">
-            ⬆️ {words.gave}
-          </button>
-          <button onClick={() => openForm("got")} className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
-            ⬇️ {words.got}
-          </button>
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
+          <button onClick={() => openForm("gave")} className={gaveButton}><EntryLabel icon="up" text={words.gave} /></button>
+          <button onClick={() => openForm("got")} className={gotButton}><EntryLabel icon="down" text={words.got} /></button>
         </div>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-2.5 flex flex-wrap gap-2.5">
           {kindOf(customer) === "customer" && (
-            <button onClick={() => setMode(mode === "remind" ? null : "remind")} className={secondaryButton + " text-xs"}>🔔 Reminder</button>
+            <button onClick={() => (mode === "remind" ? close() : setMode("remind"))} className={secondaryButton + " flex-1"}>
+              <Icon name="send" /> Reminder
+            </button>
           )}
-          <button onClick={handlePdf} disabled={exporting} className={secondaryButton + " text-xs disabled:opacity-50"}>
-            {exporting ? "Preparing..." : "⬇️ Ledger PDF"}
+          <button onClick={handlePdf} disabled={exporting} className={secondaryButton + " flex-1 disabled:opacity-50"}>
+            {exporting ? "Preparing..." : <><Icon name="download" /> Ledger PDF</>}
           </button>
-          <button onClick={() => setMode(mode === "edit" ? null : "edit")} className={secondaryButton + " text-xs"}>✏️ Edit</button>
           {customer.count === 0 && ledger.length === 0 && (
-            <button onClick={handleDelete} className="rounded-lg px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">
-              🗑️ Delete
+            <button onClick={handleDelete} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">
+              <Icon name="trash" /> Delete
             </button>
           )}
         </div>
+
+        <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+          {[
+            ["Opening" + (opening > 0 ? " (to get)" : opening < 0 ? " (to give)" : ""), formatMoney(Math.abs(opening))],
+            [words.gaveShort, formatMoney(customer.gave)],
+            [words.gotShort, formatMoney(customer.got)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-[13px] text-slate-500 dark:text-slate-400">{label}</dt>
+              <dd className="font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       {mode === "remind" && (
-        <ReminderPanel uid={uid} customer={customer} balance={bal} settings={settings} history={history} onClose={() => setMode(null)} />
+        <ReminderPanel uid={uid} customer={customer} balance={bal} settings={settings} history={history} onClose={close} />
       )}
 
       {/* ✏️ Edit customer */}
@@ -186,10 +192,10 @@ function CustomerPage() {
           <CustomerForm
             initial={customer}
             submitLabel="Save changes"
-            onCancel={() => setMode(null)}
+            onCancel={close}
             onSubmit={(data) => {
               updateCustomer(uid, customer.docId, data);
-              setMode(null);
+              close();
             }}
           />
         </section>
@@ -198,8 +204,8 @@ function CustomerPage() {
       {/* ➕ New entry */}
       {(mode === "gave" || mode === "got") && (
         <section className={cardClass}>
-          <h3 className={"mb-3 font-semibold " + (mode === "gave" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")}>
-            {(mode === "gave" ? words.gave : words.got) + " · " + customer.name}
+          <h3 className={"mb-3 text-lg font-bold"}>
+            {(mode === "gave" ? words.gave : words.got) + ", " + customer.name}
           </h3>
           <form onSubmit={handleSave} className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
@@ -227,19 +233,19 @@ function CustomerPage() {
             <AttachmentPicker value={form.receipt} onChange={(receipt) => setForm({ ...form, receipt })} />
             {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
             <div className="flex gap-2">
-              <button type="submit" className={"flex-1 rounded-lg px-4 py-2 text-sm font-semibold text-white " + (mode === "gave" ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700")}>
+              <button type="submit" className={"flex-1 " + (mode === "gave" ? gaveButton : gotButton)}>
                 Save
               </button>
-              <button type="button" onClick={() => setMode(null)} className={secondaryButton}>Cancel</button>
+              <button type="button" onClick={close} className={secondaryButton}>Cancel</button>
             </div>
           </form>
         </section>
       )}
 
       {/* 📜 Ledger */}
-      <section className={cardClass}>
-        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          📜 History ({ledger.length})
+      <section>
+        <h3 className={headingClass}>
+          History ({ledger.length})
         </h3>
         {ledger.length === 0 ? (
           <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">No entries yet.</p>
@@ -248,7 +254,7 @@ function CustomerPage() {
             {[...ledger].reverse().map((e) => (
               <li key={e.docId} className={"flex items-center justify-between gap-3 py-3 " + (e.reversed ? "opacity-50" : "")}>
                 <div className="min-w-0">
-                  <p className={"text-sm font-medium " + (e.reversed ? "line-through" : "")}>
+                  <p className={"font-semibold " + (e.reversed ? "line-through" : "")}>
                     {e.note || (e.type === "gave" ? words.gaveNote : words.gotNote)}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -262,8 +268,8 @@ function CustomerPage() {
                   </span>
                   {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} />}
                   {!e.reversed && (
-                    <button onClick={() => handleReverse(e)} title="Reverse (undo) this entry" className="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800">
-                      ↩️
+                    <button onClick={() => handleReverse(e)} title="Reverse (undo) this entry" className="rounded p-2.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800">
+                      <Icon name="undo" className="text-base" />
                     </button>
                   )}
                 </div>
@@ -273,6 +279,17 @@ function CustomerPage() {
         )}
       </section>
     </div>
+  );
+}
+
+// "You Gave (Udhaar)" → big "You Gave" with a small "Udhaar" under it
+function EntryLabel({ icon, text }) {
+  const [main, extra = ""] = text.split(" (");
+  return (
+    <>
+      <span className="block text-[17px] leading-tight"><Icon name={icon} /> {main}</span>
+      <span className="block text-[13px] font-medium first-letter:uppercase">{extra.replace(")", "")}</span>
+    </>
   );
 }
 

@@ -24,7 +24,7 @@ function EditExpenseModal({ expense, entries, onSave, onClose }) {
         role="dialog"
         aria-modal="true"
       >
-        <h2 className="mb-4 text-lg font-bold">✏️ Edit Entry</h2>
+        <h2 className="mb-4 text-lg font-bold">Edit entry</h2>
         <ExpenseForm
           initial={{
             type: expense.type,

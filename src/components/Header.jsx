@@ -1,99 +1,114 @@
+import { Link, NavLink } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
-import { NavLink } from "react-router-dom";
+import { useSettings } from "../data/settings";
+import { iconButton } from "../constants/styles";
 import InstallButton from "./InstallButton";
+import Icon from "./Icon";
+import Logo from "./Logo";
+
+const TABS = [
+  { to: "/", label: "Personal", icon: "user", end: true },
+  { to: "/khata", label: "Khata", icon: "book", end: false },
+  { to: "/cashbook", label: "Cashbook", icon: "cash", end: true },
+  { to: "/business-expenses", label: "Expenses", icon: "receipt", end: true },
+  { to: "/reports", label: "Reports", icon: "chart", end: true },
+];
 
 function Header() {
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
-
-  // No display name (email-only user)? Use the part before @
-  // user?. = optional chaining: returns undefined if user is null
-  const name = user?.displayName || user?.email?.split("@")[0];
+  const ready = Boolean(user?.emailVerified); // logged in and allowed to see the pages
 
   return (
     <>
-    <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 text-xl text-white shadow">
-          💸
-        </span>
-        <div>
-          <h1 className="text-xl font-bold leading-tight">Budget Tracker + Khata</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {user ? `Hi, ${name} 👋` : "Track your money in and out"}
-          </p>
-        </div>
-      </div>
+      <header className="mb-5 flex items-center gap-3">
+        <Logo />
+        <h1 className="min-w-0 flex-1 truncate text-lg font-bold">
+          {ready ? <BusinessName user={user} /> : "Budget Khata"}
+        </h1>
 
-      <nav className="flex items-center gap-2">
-        <InstallButton />
-        {user?.emailVerified && (
-          <NavLink
-            to="/settings"
-            aria-label="Settings"
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-200 dark:border-slate-700 dark:hover:bg-slate-800"
+        <nav aria-label="Account" className="flex items-center">
+          <InstallButton />
+          {ready && (
+            <Link to="/khata?filter=due" aria-label="Payment reminders" title="Payment reminders" className={iconButton}>
+              <Icon name="bell" />
+            </Link>
+          )}
+          {/* 📱 On phones, dark mode and logout live in Settings */}
+          <button
+            onClick={toggleTheme}
+            className={iconButton + (ready ? " max-sm:hidden" : "")}
+            aria-label={theme === "light" ? "Dark mode" : "Light mode"}
+            title={theme === "light" ? "Dark mode" : "Light mode"}
           >
-            ⚙️
-          </NavLink>
-        )}
-        <button
-          onClick={toggleTheme}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-200 dark:border-slate-700 dark:hover:bg-slate-800"
-          aria-label="Toggle theme"
-        >
-          {theme === "light" ? "🌙" : "☀️"}
-        </button>
-
-        {user && (
-          <div className="ml-2 flex items-center gap-2 border-l border-slate-300 pl-3 dark:border-slate-700">
-            {user.photoURL ? (
-              <img src={user.photoURL} alt="" referrerPolicy="no-referrer"
-                className="h-8 w-8 rounded-full" />
-            ) : (
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-indigo-100 text-sm font-bold uppercase text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
-                {name?.[0]}
-              </span>
-            )}
-            <button
-              onClick={logout}
-              className="rounded-lg px-3 py-1.5 text-sm font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
-            >
-              Logout
+            <Icon name={theme === "light" ? "moon" : "sun"} />
+          </button>
+          {ready && (
+            <NavLink to="/settings" aria-label="Settings" title="Settings" className={iconButton}>
+              <Icon name="gear" />
+            </NavLink>
+          )}
+          {user && (
+            <button onClick={logout} aria-label="Log out" title="Log out" className={iconButton + (ready ? " max-sm:hidden" : "")}>
+              <Icon name="logout" />
             </button>
-          </div>
-        )}
-      </nav>
-    </header>
+          )}
+        </nav>
+      </header>
 
-    {/* 🧭 Personal Finance ↔ Digital Khata */}
-    {user?.emailVerified && (
-      <div className="mb-6 flex gap-1 overflow-x-auto rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800">
-        {[
-          { to: "/", label: "💸 Personal", end: true },
-          { to: "/khata", label: "📒 Khata", end: false },
-          { to: "/cashbook", label: "💵 Cashbook", end: true },
-          { to: "/business-expenses", label: "🧾 Expenses", end: true },
-          { to: "/reports", label: "📊 Reports", end: true },
-        ].map((tab) => (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            end={tab.end}
-            className={({ isActive }) =>
-              "flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-2 text-center text-xs font-semibold transition sm:px-3 sm:text-sm " +
-              (isActive
-                ? "bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100")
-            }
+      {ready && (
+        <>
+          {/* 💻 Bigger screens: tabs under the header */}
+          <nav aria-label="Main" className="mb-6 hidden gap-1 border-b border-slate-200 sm:flex dark:border-slate-800">
+            {TABS.map((tab) => (
+              <NavLink
+                key={tab.to}
+                to={tab.to}
+                end={tab.end}
+                className={({ isActive }) =>
+                  "-mb-px flex items-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold transition " +
+                  (isActive
+                    ? "border-indigo-600 text-indigo-600 dark:border-indigo-300 dark:text-indigo-300"
+                    : "border-transparent text-slate-500 hover:text-indigo-900 dark:text-slate-400 dark:hover:text-slate-100")
+                }
+              >
+                <Icon name={tab.icon} className="text-lg" />
+                {tab.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* 📱 Phones: menu fixed at the bottom */}
+          <nav
+            aria-label="Main"
+            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white px-1 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] sm:hidden dark:border-slate-800 dark:bg-slate-950"
           >
-            {tab.label}
-          </NavLink>
-        ))}
-      </div>
-    )}
+            {TABS.map((tab) => (
+              <NavLink
+                key={tab.to}
+                to={tab.to}
+                end={tab.end}
+                className={({ isActive }) =>
+                  "flex min-h-12 flex-col items-center justify-center gap-1 text-xs font-semibold " +
+                  (isActive ? "text-indigo-600 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400")
+                }
+              >
+                <Icon name={tab.icon} className="text-lg" />
+                {tab.label}
+              </NavLink>
+            ))}
+          </nav>
+        </>
+      )}
     </>
   );
+}
+
+// Business name from Settings (or the user's own name)
+function BusinessName({ user }) {
+  const { businessName } = useSettings(user);
+  return businessName || "Budget Khata";
 }
 
 export default Header;

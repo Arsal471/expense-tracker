@@ -4,6 +4,7 @@ import { fillTemplate } from "../data/settings";
 import { toWhatsAppNumber } from "../utils/khata";
 import { formatDate, today } from "../utils/helpers";
 import { cardClass, inputClass, labelClass, secondaryButton } from "../constants/styles";
+import Icon from "./Icon";
 
 // 🔔 Due date + editable reminder message (WhatsApp / SMS) + history.
 // Nothing is ever sent automatically: the user taps Send and their own app opens.
@@ -33,8 +34,8 @@ function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
   return (
     <section className={cardClass}>
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-semibold">🔔 Payment reminder</h3>
-        <button onClick={onClose} className="text-sm text-slate-400 hover:text-slate-600">✕</button>
+        <h3 className="font-semibold">Payment reminder</h3>
+        <button onClick={onClose} aria-label="Close" className="grid h-11 w-11 place-items-center text-lg text-slate-500 dark:text-slate-400"><Icon name="close" /></button>
       </div>
 
       <div className="mb-3 flex items-end gap-2">
@@ -46,7 +47,7 @@ function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
           <button onClick={() => saveDue("")} className={secondaryButton + " text-xs"}>Clear</button>
         )}
       </div>
-      {saved && <p className="-mt-2 mb-2 text-xs text-emerald-600">✅ Due date saved</p>}
+      {saved && <p className="-mt-2 mb-2 text-xs text-emerald-600 dark:text-emerald-400">Due date saved</p>}
 
       {balance > 0 ? (
         <>
@@ -58,22 +59,22 @@ function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
               onClick={() => number && sent("whatsapp")}
               target="_blank"
               rel="noreferrer"
-              className={"rounded-lg px-3 py-2 text-center text-sm font-semibold text-white " + (number ? "bg-emerald-600 hover:bg-emerald-700" : "pointer-events-none bg-slate-300")}
+              className={"rounded-xl px-3 py-2 text-center text-sm font-semibold text-white " + (number ? "bg-emerald-600 hover:bg-emerald-700" : "pointer-events-none bg-slate-300")}
             >
-              💬 WhatsApp
+              <Icon name="chat" /> WhatsApp
             </a>
             <a
               href={customer.phone ? smsLink : undefined}
               onClick={() => customer.phone && sent("sms")}
-              className={"rounded-lg px-3 py-2 text-center text-sm font-semibold text-white " + (customer.phone ? "bg-sky-600 hover:bg-sky-700" : "pointer-events-none bg-slate-300")}
+              className={"rounded-xl px-3 py-2 text-center text-sm font-semibold text-white " + (customer.phone ? "bg-slate-600 hover:bg-slate-700" : "pointer-events-none bg-slate-300")}
             >
-              ✉️ SMS
+              <Icon name="mail" /> SMS
             </a>
           </div>
-          {!customer.phone && <p className="mt-1 text-xs text-rose-600">Add a mobile number (Edit) to send reminders.</p>}
+          {!customer.phone && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">Add a mobile number (Edit) to send reminders.</p>}
         </>
       ) : (
-        <p className="text-sm text-slate-500">Nothing is pending, so there is nothing to remind.</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Nothing is pending, so there is nothing to remind.</p>
       )}
 
       {history.length > 0 && (
@@ -82,7 +83,7 @@ function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
           <ul className="space-y-1 text-xs text-slate-500 dark:text-slate-400">
             {history.slice(0, 5).map((r) => (
               <li key={r.docId}>
-                {r.channel === "sms" ? "✉️ SMS" : "💬 WhatsApp"} · {formatDate(new Date(r.createdAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10))} · Rs {Number(r.amount).toLocaleString("en-PK")}
+                {r.channel === "sms" ? "SMS" : "WhatsApp"} · {formatDate(new Date(r.createdAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10))} · Rs {Number(r.amount).toLocaleString("en-PK")}
               </li>
             ))}
           </ul>

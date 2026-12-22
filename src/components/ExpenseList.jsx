@@ -2,6 +2,7 @@ import { memo, useState, useCallback, useRef, useLayoutEffect } from "react";
 import EditExpenseModal from "./EditExpenseModal";
 import { getCategory, TYPE_STYLES } from "../constants/categories";
 import { formatDate, formatMoney } from "../utils/helpers";
+import Icon from "./Icon";
 
 // allEntries = every entry (not just the filtered ones) — the edit form needs it for balance checks
 function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) {
@@ -35,8 +36,8 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
     return (
       <div className="rounded-xl border-2 border-dashed border-slate-200 py-12 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
         {hasAnyExpense
-          ? "🔍 No entries match these filters"
-          : "📝 Nothing here yet — add your first entry!"}
+          ? "No entries match these filters"
+          : "Nothing here yet — add your first entry!"}
       </div>
     );
   }
@@ -54,15 +55,15 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
           return (
             <li
               key={expense.id}
-              className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-indigo-200 hover:bg-white dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-indigo-500/40  dark:hover:bg-slate-800"
+              className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-indigo-200 hover:bg-white dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-indigo-500/40  dark:hover:bg-slate-800"
             >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white text-xl shadow-sm dark:bg-slate-800">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-xl shadow-sm dark:bg-slate-800">
                 {cat.emoji}
               </span>
 
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{expense.title}</p>
-                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                   <span className={"rounded-full px-2 py-0.5 font-medium " + cat.color}>
                     {cat.name}
                   </span>
@@ -71,29 +72,31 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
                 </div>
               </div>
 
-              {/* income = green "+", expense = red "−", savings = blue */}
-              <p className={"shrink-0 font-semibold tabular-nums " + style.text}>
-                {style.sign}
-                {formatMoney(expense.amount)}
-              </p>
+              <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+                {/* income = green "+", expense = red "−", savings = blue. Phone: buttons sit under the amount so the title has room */}
+                <p className={"font-semibold tabular-nums " + style.text}>
+                  {style.sign}
+                  {formatMoney(expense.amount)}
+                </p>
 
-              <div className="flex shrink-0 gap-1 sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:focus-within:opacity-100">
-                <button
-                  onClick={() => setEditing(expense)}
-                  className="rounded-lg p-1.5 hover:bg-indigo-100 dark:hover:bg-indigo-500/20"
-                  aria-label="Edit"
-                  title="Edit"
-                >
-                  ✏️
-                </button>
-                <button
-                  onClick={() => onDelete(expense.id)}
-                  className="rounded-lg p-1.5 hover:bg-rose-100 dark:hover:bg-rose-500/20"
-                  aria-label="Delete"
-                  title="Delete"
-                >
-                  🗑️
-                </button>
+                <div className="flex gap-1 sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+                  <button
+                    onClick={() => setEditing(expense)}
+                    className="rounded-xl p-1.5 hover:bg-indigo-100 dark:hover:bg-indigo-500/20"
+                    aria-label="Edit"
+                    title="Edit"
+                  >
+                    <Icon name="edit" />
+                  </button>
+                  <button
+                    onClick={() => onDelete(expense.id)}
+                    className="rounded-xl p-1.5 hover:bg-rose-100 dark:hover:bg-rose-500/20"
+                    aria-label="Delete"
+                    title="Delete"
+                  >
+                    <Icon name="trash" />
+                  </button>
+                </div>
               </div>
             </li>
           );

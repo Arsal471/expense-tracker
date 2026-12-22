@@ -56,12 +56,12 @@ export function categoriesFor(type) {
 export const TYPE_STYLES = {
   expense: { sign: "−", text: "text-rose-600 dark:text-rose-400" },
   income: { sign: "+", text: "text-emerald-600 dark:text-emerald-400" },
-  saving: { sign: "", text: "text-sky-600 dark:text-sky-400", tag: "🏦 To savings" },
-  withdrawal: { sign: "", text: "text-sky-600 dark:text-sky-400", tag: "↩️ From savings" },
-  borrow: { sign: "+", text: "text-amber-600 dark:text-amber-400", tag: "📥 Borrowed" },
-  lend: { sign: "−", text: "text-amber-600 dark:text-amber-400", tag: "📤 Lent" },
-  repay: { sign: "−", text: "text-amber-600 dark:text-amber-400", tag: "✅ You repaid" },
-  collect: { sign: "+", text: "text-amber-600 dark:text-amber-400", tag: "✅ Repaid you" },
+  saving: { sign: "", text: "text-sky-600 dark:text-sky-400", tag: "To savings" },
+  withdrawal: { sign: "", text: "text-sky-600 dark:text-sky-400", tag: "From savings" },
+  borrow: { sign: "+", text: "text-amber-600 dark:text-amber-400", tag: "Borrowed" },
+  lend: { sign: "−", text: "text-amber-600 dark:text-amber-400", tag: "Lent" },
+  repay: { sign: "−", text: "text-amber-600 dark:text-amber-400", tag: "You repaid" },
+  collect: { sign: "+", text: "text-amber-600 dark:text-amber-400", tag: "Repaid you" },
 };
 
 const LOAN_LOOK = { emoji: "🤝", color: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" };

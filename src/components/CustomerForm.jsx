@@ -56,21 +56,21 @@ function CustomerForm({ initial, onSubmit, onCancel, submitLabel, defaultKind = 
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         {["customer", "supplier"].map((k) => (
           <button
             key={k}
             type="button"
             onClick={() => setForm({ ...form, kind: k, openingType: k === "supplier" ? "payable" : "receivable" })}
-            className={"rounded-md py-1.5 text-xs font-semibold capitalize " + (form.kind === k ? "bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300" : "text-slate-500")}
+            className={"rounded-lg py-1.5 text-xs font-semibold capitalize " + (form.kind === k ? "bg-white text-indigo-700  dark:bg-slate-900 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400")}
           >
-            {k === "customer" ? "👤 Customer" : "🚚 Supplier"}
+            {k === "customer" ? "Customer" : "Supplier"}
           </button>
         ))}
       </div>
       {canPickContact && (
         <button type="button" onClick={pickContact} className={secondaryButton + " w-full text-xs"}>
-          📇 Choose from contacts
+          Choose from contacts
         </button>
       )}
       <div>

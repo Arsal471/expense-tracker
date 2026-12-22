@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { getAuthError } from "../utils/authErrors";
 import { primaryButton, secondaryButton, cardClass } from "../constants/styles";
+import Icon from "../components/Icon";
 
 const COOLDOWN = 60; // seconds before "Resend" can be clicked again
 
@@ -49,7 +50,7 @@ function VerifyEmailPage() {
     setMessage("");
     try {
       await resendVerification();
-      setMessage("📧 New verification email sent. Check your inbox (and spam folder).");
+      setMessage("New verification email sent. Check your inbox (and spam folder).");
       setCooldown(COOLDOWN);
     } catch (err) {
       setError(getAuthError(err));
@@ -59,8 +60,8 @@ function VerifyEmailPage() {
   return (
     <div className="mx-auto mt-6 max-w-md">
       <div className={cardClass + " text-center"}>
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-indigo-100 text-3xl dark:bg-indigo-500/20">
-          📬
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-indigo-100 text-2xl text-indigo-600 dark:bg-slate-800 dark:text-indigo-300">
+          <Icon name="mail" />
         </span>
         <h1 className="mt-4 text-xl font-bold">Verify your email</h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
@@ -73,13 +74,13 @@ function VerifyEmailPage() {
         </p>
 
         {message && (
-          <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+          <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
             {message}
           </p>
         )}
         {error && (
-          <p className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
-            ⚠️ {error}
+          <p className="mt-4 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+            {error}
           </p>
         )}
 

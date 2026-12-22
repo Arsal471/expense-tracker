@@ -21,7 +21,7 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <div className="mx-auto max-w-5xl px-4 py-8">
+        <div className="mx-auto max-w-5xl px-5 pt-[max(1.1rem,env(safe-area-inset-top))] pb-28 sm:pb-12">
           <Header />
           <BackgroundJobs />
 
@@ -68,7 +68,7 @@ function SetupNotice() {
   return (
     <div className="mx-auto max-w-lg px-4 py-16">
       <div className={cardClass}>
-        <h1 className="text-lg font-bold">🔧 Firebase setup required</h1>
+        <h1 className="text-lg font-bold">Firebase setup required</h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           Create a <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">.env</code>{" "}
           file in the project root (see <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">.env.example</code>), add your Firebase keys, then restart <code>npm run dev</code>.

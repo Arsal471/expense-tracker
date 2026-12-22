@@ -9,6 +9,7 @@ import {
   isTouchDevice,
 } from "../utils/helpers";
 import { inputClass, labelClass, secondaryButton } from "../constants/styles";
+import Icon from "./Icon";
 
 // ♻️ One reusable form used in two places: AddExpense and EditExpenseModal
 // initial          = starting values of the form (type, title, amount, category, customCategory, date)
@@ -132,7 +133,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
     const name = form.category.trim();
     if (person && person.net > 0) return `${person.name} owes you ${formatMoney(person.net)}`;
     if (person && person.net < 0) return `You owe ${person.name} ${formatMoney(-person.net)}`;
-    if (person) return `All settled with ${person.name} ✓`;
+    if (person) return `All settled with ${person.name}`;
     return {
       borrow: "Adds to your current balance — you'll owe them",
       lend: "Takes from your current balance — they'll owe you",
@@ -142,10 +143,10 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
   }
 
   const tabs = [
-    { type: "expense", emoji: "➖", label: "Expense", active: "text-rose-600 dark:text-rose-400", on: form.type === "expense" },
-    { type: "income", emoji: "➕", label: "Income", active: "text-emerald-600 dark:text-emerald-400", on: isIncome },
-    { type: "saving", emoji: "🏦", label: "Savings", active: "text-sky-600 dark:text-sky-400", on: isSavings },
-    { type: "borrow", emoji: "🤝", label: "Loan", active: "text-amber-600 dark:text-amber-400", on: isLoanType },
+    { type: "expense", icon: "minus", label: "Expense", active: "text-rose-600 dark:text-rose-400", on: form.type === "expense" },
+    { type: "income", icon: "plus", label: "Income", active: "text-emerald-600 dark:text-emerald-400", on: isIncome },
+    { type: "saving", icon: "bank", label: "Savings", active: "text-sky-600 dark:text-sky-400", on: isSavings },
+    { type: "borrow", icon: "swap", label: "Loan", active: "text-amber-600 dark:text-amber-400", on: isLoanType },
   ];
 
   const color = isLoanType ? "amber" : isSavings ? "sky" : isIncome ? "emerald" : "indigo";
@@ -172,7 +173,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
   return (
     <form onSubmit={handleSubmit} className="space-y-3" noValidate>
       {/* 🔀 Expense / Income / Savings / Loan tabs */}
-      <div className="grid grid-cols-4 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         {tabs.map((t) => (
           <button
             key={t.type}
@@ -181,13 +182,13 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
             onClick={() => (t.on ? null : changeType(t.type))}
             aria-pressed={t.on}
             className={
-              "flex flex-col items-center rounded-md py-1.5 text-xs font-semibold transition sm:text-sm " +
+              "flex flex-col items-center rounded-lg py-1.5 text-xs font-semibold transition sm:text-sm " +
               (t.on
-                ? "bg-white shadow-sm dark:bg-slate-900 " + t.active
+                ? "bg-white  dark:bg-slate-900 " + t.active
                 : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200")
             }
           >
-            <span aria-hidden="true">{t.emoji}</span>
+            <Icon name={t.icon} className="text-base" />
             {t.label}
           </button>
         ))}
@@ -226,15 +227,15 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
         <>
           <div className="grid grid-cols-2 gap-2 text-sm">
             {[
-              { type: "borrow", label: "📥 I borrowed" },
-              { type: "lend", label: "📤 I lent" },
-              { type: "repay", label: "✅ I repaid" },
-              { type: "collect", label: "✅ They repaid me" },
+              { type: "borrow", label: "I borrowed" },
+              { type: "lend", label: "I lent" },
+              { type: "repay", label: "I repaid" },
+              { type: "collect", label: "They repaid me" },
             ].map((o) => (
               <label
                 key={o.type}
                 className={
-                  "flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1.5 transition " +
+                  "flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1.5 transition " +
                   (form.type === o.type
                     ? "border-amber-400 bg-amber-50 dark:border-amber-500/50 dark:bg-amber-500/10"
                     : "border-slate-200 dark:border-slate-700")
@@ -372,8 +373,8 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
       )}
 
       {error && (
-        <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
-          ⚠️ {error}
+        <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+          {error}
         </p>
       )}
 
@@ -386,7 +387,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
         <button
           type="submit"
           className={
-            "flex-1 rounded-lg px-4 py-2 text-sm font-semibold text-white transition active:scale-[0.98] " +
+            "flex-1 rounded-xl px-4 py-2 text-sm font-semibold text-white transition active:scale-[0.98] " +
             buttonColor
           }
         >

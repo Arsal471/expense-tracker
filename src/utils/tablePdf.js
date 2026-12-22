@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import { formatDate, today } from "./helpers";
 
-const INDIGO = [79, 70, 229];
+const BRAND = [10, 104, 112];
 const MARGIN = 14;
 
 // 📄 Generic report PDF: header band, summary lines, one table
@@ -11,7 +11,7 @@ export function downloadTablePdf(report, { businessName, email }) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const w = doc.internal.pageSize.getWidth();
 
-  doc.setFillColor(...INDIGO);
+  doc.setFillColor(...BRAND);
   doc.rect(0, 0, w, 34, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
@@ -42,7 +42,7 @@ export function downloadTablePdf(report, { businessName, email }) {
     startY: y + 2,
     head: [report.head],
     body: report.body.length ? report.body : [[{ content: "No entries", colSpan: report.head.length }]],
-    headStyles: { fillColor: INDIGO },
+    headStyles: { fillColor: BRAND },
     styles: { fontSize: 9 },
     margin: { left: MARGIN, right: MARGIN },
   });

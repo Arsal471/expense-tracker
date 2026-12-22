@@ -1,7 +1,7 @@
 // 🛠️ Service worker — makes the app installable and lets it open without internet.
 // Change the version when you want every phone to drop its old cache.
-const CACHE = "budget-tracker-v3";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "budget-khata-v4";
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 // 1. Install: save the basic files
 self.addEventListener("install", (event) => {

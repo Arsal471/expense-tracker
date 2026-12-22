@@ -1,11 +1,86 @@
 @import "tailwindcss";
+@import "@fontsource-variable/albert-sans/wght.css";
 
 /* 🌙 dark: variants apply when <body class="dark"> (set by ThemeContext) */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* 🎨 Brand palette. Tailwind's own names are kept, only the colours behind them change:
+   indigo + emerald = firozi (brand / money to get), rose = money to give,
+   amber = mango accent, slate = greys with a hint of firozi */
+@theme {
+  --font-sans: "Albert Sans Variable", system-ui, sans-serif;
+
+  --color-indigo-50: #edf7f8;
+  --color-indigo-100: #ddf0f1;
+  --color-indigo-200: #b9dfe2;
+  --color-indigo-300: #8fd0d5;
+  --color-indigo-400: #5cbcc3;
+  --color-indigo-500: #1f8a93;
+  --color-indigo-600: #0a6870;
+  --color-indigo-700: #08555c;
+  --color-indigo-800: #074349;
+  --color-indigo-900: #062e33;
+
+  --color-emerald-50: #edf7f8;
+  --color-emerald-100: #ddf0f1;
+  --color-emerald-300: #8fd0d5;
+  --color-emerald-400: #6fc9cf;
+  --color-emerald-500: #1f8a93;
+  --color-emerald-600: #0a6870;
+  --color-emerald-700: #08555c;
+
+  --color-rose-50: #fdf0ed;
+  --color-rose-100: #fadcd5;
+  --color-rose-300: #ffbba8;
+  --color-rose-400: #ff9b82;
+  --color-rose-500: #d9553c;
+  --color-rose-600: #c2371f;
+  --color-rose-700: #a32c17;
+
+  --color-amber-50: #fff6e3;
+  --color-amber-100: #ffe9bf;
+  --color-amber-300: #ffce75;
+  --color-amber-400: #ffb52e;
+  --color-amber-500: #f5a30f;
+  --color-amber-600: #a06000;
+  --color-amber-700: #855000;
+  --color-amber-800: #6b4000;
+
+  /* savings */
+  --color-sky-50: #eff7fa;
+  --color-sky-100: #deedf4;
+  --color-sky-300: #a5d3e6;
+  --color-sky-400: #7fbcd6;
+  --color-sky-500: #4a90b0;
+  --color-sky-600: #2c6f8e;
+  --color-sky-700: #235a73;
+
+  --color-slate-50: #f4f9f9;
+  --color-slate-100: #eaf3f4;
+  --color-slate-200: #d5e5e7;
+  --color-slate-300: #b5cdd0;
+  --color-slate-400: #8fabae;
+  --color-slate-500: #4c666a;
+  --color-slate-600: #38555a;
+  --color-slate-700: #274a4f;
+  --color-slate-800: #14383d;
+  --color-slate-900: #0b2629;
+  --color-slate-950: #071b1e;
+}
+
 body {
-  @apply bg-slate-100 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100;
-  font-family: "Inter", system-ui, sans-serif;
+  @apply bg-white text-indigo-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+}
+body.dark {
+  color-scheme: dark; /* date pickers, selects and scrollbars */
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--color-indigo-500);
+  outline-offset: 2px;
 }
 
 /* 🔔 Toast: slides down from the top, then fades out */
