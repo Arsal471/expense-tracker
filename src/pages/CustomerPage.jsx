@@ -8,13 +8,15 @@ import { useSettings } from "../data/settings";
 import { removeLinks, useLinkReplies, useLinks } from "../data/links";
 import TogetherPanel from "../components/TogetherPanel";
 import { EntryApproval } from "../components/EntryApproval";
+import { SelectBar, SelectBox } from "../components/SelectBar";
+import { useSelection } from "../hooks/useSelection";
 import { useShowItem } from "../hooks/useShowItem";
 import { useSharedKhata } from "../hooks/useSharedKhata";
 import { logNotification, messageActions } from "../data/notify";
 import { useAuth } from "../context/AuthContext";
 import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
-import { addKhataEntry, asOwnEntry, updateKhataEntry, deleteKhataEntry, restoreKhataEntry, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
+import { addKhataEntry, asOwnEntry, updateKhataEntry, deleteKhataEntry, deleteKhataEntries, restoreKhataEntry, restoreKhataEntries, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
 import { counts, formatPhone, getCustomerBalances, getLedger, payRecord, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText, receiptMessage, whatsAppLink } from "../utils/khata";
 import { formatMoney, formatDate, today } from "../utils/helpers";
 import { linkUrl } from "../utils/links";
@@ -22,8 +24,11 @@ import { showNotice } from "../utils/notice";
 import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, pillClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 import { currencyMark } from "../utils/currency";
-import { ask } from "../utils/ask";
+import { ask, listed } from "../utils/ask";
 import { t, ltr } from "../i18n";
+
+// Which entries can be chosen to delete together: not the other person's new ones, nor those already asked for
+const canDelete = (e) => !e.shareId || (e.counted ? !(e.removing && e.approval === "pending") : e.mine);
 
 // 📖 One customer's ledger: give udhaar, receive payment, reminders, PDF
 function CustomerPage() {
@@ -56,6 +61,7 @@ function CustomerPage() {
   }, [customers.items, entries.items, id]);
 
   const ledger = useMemo(() => (customer ? getLedger(customer, entries.items) : []), [customer, entries.items]);
+  const selection = useSelection(ledger.filter(canDelete).map((e) => e.docId));
   const history = useMemo(
     () => reminders.items.filter((r) => r.customerId === id).sort((a, b) => b.createdAt - a.createdAt),
     [reminders.items, id],
@@ -179,6 +185,37 @@ function CustomerPage() {
       text: t("Entry deleted"),
       action: { label: t("Undo"), onClick: () => restoreKhataEntry(uid, saved) },
       onExpire: () => entry.attachmentId && deleteAttachment(uid, entry.attachmentId),
+    });
+  }
+
+  // Own entries go at once (with Undo). In a khata kept together the other person is asked, like for a single entry
+  async function handleDeleteMany() {
+    const chosen = ledger.filter((e) => selection.picked.includes(e.docId));
+    const toAsk = chosen.filter((e) => e.shareId && e.counted);
+    const unsent = chosen.filter((e) => e.shareId && !e.counted);
+    const ids = chosen.filter((e) => !e.shareId).map((e) => e.docId);
+    const own = entries.items.filter((e) => ids.includes(e.docId)); // without the running balance
+    const question = {
+      text: t("Delete the selected entries ({0})?", chosen.length),
+      detail: toAsk.length > 0
+        ? t("{0} of them stay until {1} accepts.", toAsk.length, customer.name)
+        : listed(chosen.map((e) => [e.note, formatMoney(e.amount)].filter(Boolean).join(" "))),
+    };
+    if (!(await ask(question))) return;
+    if (editing && selection.picked.includes(editing.docId)) close();
+    selection.stop();
+    toAsk.forEach((e) => together.remove(e));
+    unsent.forEach((e) => together.withdraw(e));
+    if (own.length === 0) {
+      return showNotice({ text: toAsk.length > 0 ? t("Asked {0} to delete {1} entries", customer.name, toAsk.length) : t("Entries deleted ({0})", unsent.length) });
+    }
+    deleteKhataEntries(uid, own);
+    const dueDate = own.map((e) => e.dueDate || "").sort().at(-1);
+    if (dueDate && !customer.dueDate) updateCustomer(uid, customer.docId, { dueDate }); // due again
+    showNotice({
+      text: t("Entries deleted ({0})", own.length + unsent.length),
+      action: { label: t("Undo"), onClick: () => restoreKhataEntries(uid, own) },
+      onExpire: () => own.forEach((e) => e.attachmentId && deleteAttachment(uid, e.attachmentId)),
     });
   }
 
@@ -381,11 +418,14 @@ function CustomerPage() {
         {ledger.length === 0 ? (
           <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">{t("No entries yet.")}</p>
         ) : (
+          <>
+          <SelectBar selection={selection} onDelete={handleDeleteMany} />
           <ul className="divide-y divide-slate-200 dark:divide-slate-800">
             {[...ledger].reverse().map((e) => (
-              <li key={e.docId} id={"item-" + e.docId} className="py-3">
+              <li key={e.docId} id={"item-" + e.docId} className="relative py-3">
                <div className={"flex items-center justify-between gap-3 " + (e.reversed ? "opacity-50" : "")}>
-                <div className="min-w-0">
+                <SelectBox selection={selection} id={e.docId} label={[e.note, formatMoney(e.amount)].filter(Boolean).join(" ")} />
+                <div className="min-w-0 flex-1">
                   <p className={"font-semibold " + (e.reversed ? "line-through" : "")}>
                     {e.note || t(e.type === "gave" ? words.gaveNote : words.gotNote)}
                   </p>
@@ -397,7 +437,7 @@ function CustomerPage() {
                   <span dir="ltr" className={"whitespace-nowrap font-semibold tabular-nums " + (e.type === "gave" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")}>
                     {e.type === "gave" ? "−" : "+"}{formatMoney(e.amount)}
                   </span>
-                  <div className="-me-2.5 flex items-center">
+                  {!selection.on && <div className="-me-2.5 flex items-center">
                     {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} shareId={e.shareId} />}
                     {counts(e) && customer.phone && (
                       <a href={whatsAppLink(customer.phone, receiptText(e, bal))} onClick={() => logNotification(uid, { name: customer.name, customerId: customer.docId, entryId: e.docId, event: "receipt", amount: e.amount, channel: "whatsapp" })} target="_blank" rel="noreferrer" aria-label={t("Send receipt on WhatsApp")} title={t("Send receipt on WhatsApp")} className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
@@ -412,13 +452,14 @@ function CustomerPage() {
                     {(!e.shareId || e.counted || e.mine) && <button onClick={() => handleDeleteEntry(e)} aria-label={t("Delete entry")} title={t("Delete entry")} className="rounded-xl p-2.5 text-slate-500 hover:bg-rose-100 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-500/20">
                       <Icon name="trash" />
                     </button>}
-                  </div>
+                  </div>}
                 </div>
                </div>
-               {e.shareId && <EntryApproval entry={e} name={customer.name} words={words} />}
+               {e.shareId && !selection.on && <EntryApproval entry={e} name={customer.name} words={words} />}
               </li>
             ))}
           </ul>
+          </>
         )}
         {removed.length > 0 && (
           <details className="mt-2">

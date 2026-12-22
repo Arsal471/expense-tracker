@@ -1,9 +1,15 @@
+import { t } from "../i18n";
+
 // ❓ The app's own "are you sure?" pop-up.
 //   if (!(await ask({ text: t("Delete this entry?"), yes: t("Delete") }))) return;
 //   text     the question
 //   detail   a second, smaller line, e.g. which entry it is
 //   yes      what the red button says
 // <ConfirmDialog /> in App.jsx shows it. Resolves to true only when the red button was tapped.
+
+// The detail line for several items: the first three, then how many more
+export const listed = (names) => names.slice(0, 3).join(t(", ")) + (names.length > 3 ? " " + t("and {0} more", names.length - 3) : "");
+
 let current = null;
 const listeners = new Set();
 

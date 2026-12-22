@@ -1,7 +1,8 @@
 // ☁️ Personal entries (income, expenses, savings, loans) in Firestore:
 //    users/<uid>/expenses/<id>
-import { collection, doc, setDoc, updateDoc, deleteDoc, writeBatch } from "firebase/firestore";
+import { collection, doc, setDoc, updateDoc, deleteDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { inChunks } from "./batch";
 
 const col = (uid) => collection(db, "users", uid, "expenses");
 const ref = (uid, id) => doc(col(uid), String(id));
@@ -19,15 +20,6 @@ export function updateEntry(uid, id, data) {
 
 export function deleteEntry(uid, id) {
   deleteDoc(ref(uid, id)).catch(report);
-}
-
-// A batch can hold at most 500 writes, so big lists are split into chunks
-async function inChunks(list, fn) {
-  for (let i = 0; i < list.length; i += 400) {
-    const batch = writeBatch(db);
-    list.slice(i, i + 400).forEach((item) => fn(batch, item));
-    await batch.commit();
-  }
 }
 
 // Same id → same document, so importing twice never makes duplicates

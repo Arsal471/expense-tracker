@@ -16,7 +16,7 @@ import { today, startOfWeek, formatDate, formatMoney, formatMonth, sumBy, getBal
 import { cardClass } from "../constants/styles";
 import { isBuiltInCategory, isLoan } from "../constants/categories";
 import Icon from "../components/Icon";
-import { ask } from "../utils/ask";
+import { ask, listed } from "../utils/ask";
 import { t, tAuto } from "../i18n";
 
 // Entry shape: { id, type, title, amount, category, date }
@@ -124,6 +124,15 @@ function Tracker({ uid, userName, email }) {
     if (!(await ask({ text: t("Delete this entry of {0}?", formatMoney(entry.amount)), detail: [tAuto(entry.title), formatDate(entry.date)].join(" · ") }))) return;
     store.deleteEntry(uid, id);
     showNotice({ text: t("Entry deleted"), action: { label: t("Undo"), onClick: () => store.addEntry(uid, entry) } });
+  }, [uid, expenses]);
+
+  // Returns true when they were deleted
+  const deleteMany = useCallback(async (ids) => {
+    const list = expenses.filter((e) => ids.includes(e.id));
+    if (!(await ask({ text: t("Delete the selected entries ({0})?", list.length), detail: listed(list.map((e) => tAuto(e.title))) }))) return false;
+    store.clearEntries(uid, list);
+    showNotice({ text: t("Entries deleted ({0})", list.length), action: { label: t("Undo"), onClick: () => store.importEntries(uid, list) } });
+    return true;
   }, [uid, expenses]);
 
   const editExpense = useCallback((id, data) => {
@@ -289,6 +298,7 @@ function Tracker({ uid, userName, email }) {
             allEntries={expenses}
             hasAnyExpense={expenses.length > 0}
             onDelete={deleteExpense}
+            onDeleteMany={deleteMany}
             onEdit={editExpense}
           />
 

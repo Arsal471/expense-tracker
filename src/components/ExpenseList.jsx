@@ -3,12 +3,17 @@ import EditExpenseModal from "./EditExpenseModal";
 import { getCategory, isLoan, TYPE_STYLES } from "../constants/categories";
 import { formatDate, formatMoney } from "../utils/helpers";
 import Icon from "./Icon";
+import { SelectBar, SelectBox } from "./SelectBar";
+import { useSelection } from "../hooks/useSelection";
 import { t, tAuto } from "../i18n";
 
 // allEntries = every entry (not just the filtered ones) — the edit form needs it for balance checks
-function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) {
+function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onDeleteMany, onEdit }) {
   // Which expense is being edited? null = none (modal closed)
   const [editing, setEditing] = useState(null);
+
+  const selection = useSelection(expenses.map((e) => e.id));
+  const selecting = selection.on;
 
   const closeModal = useCallback(() => setEditing(null), []);
 
@@ -31,7 +36,7 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure); // 🧹 cleanup
-  }, [expenses]);
+  }, [expenses, selecting]);
 
   if (expenses.length === 0) {
     return (
@@ -45,6 +50,7 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
 
   return (
     <>
+      <SelectBar selection={selection} onDelete={async () => (await onDeleteMany(selection.picked)) && selection.stop()} />
       <ul
         ref={listRef}
         style={maxHeight ? { maxHeight } : undefined}
@@ -56,8 +62,9 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
           return (
             <li
               key={expense.id}
-              className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-indigo-200 hover:bg-white dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-indigo-500/40  dark:hover:bg-slate-800"
+              className="group relative flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-indigo-200 hover:bg-white dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-indigo-500/40  dark:hover:bg-slate-800"
             >
+              <SelectBox selection={selection} id={expense.id} label={tAuto(expense.title)} />
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-xl shadow-sm dark:bg-slate-800">
                 {cat.emoji}
               </span>
@@ -80,7 +87,7 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
                   {formatMoney(expense.amount)}
                 </p>
 
-                <div className="flex gap-1 sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+                {!selecting && <div className="flex gap-1 sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:focus-within:opacity-100">
                   <button
                     onClick={() => setEditing(expense)}
                     className="rounded-xl p-1.5 hover:bg-indigo-100 dark:hover:bg-indigo-500/20"
@@ -97,7 +104,7 @@ function ExpenseList({ expenses, allEntries, hasAnyExpense, onDelete, onEdit }) 
                   >
                     <Icon name="trash" />
                   </button>
-                </div>
+                </div>}
               </div>
             </li>
           );

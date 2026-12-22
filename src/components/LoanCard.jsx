@@ -3,17 +3,18 @@ import Icon from "./Icon";
 import LoanForm from "./LoanForm";
 import Meter from "./Meter";
 import { formatDate, formatDayMonth, formatMoney, today } from "../utils/helpers";
+import { SelectBox } from "./SelectBar";
 import { cardClass, iconButton, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 import { currencyMark } from "../utils/currency";
 import { t } from "../i18n";
 
 // 🤝 One loan: what is left, its payments, and the buttons to pay back / edit / delete
-function LoanCard({ side, loan, people, onPay, onEdit, onDelete, onDeletePayment }) {
+function LoanCard({ side, loan, people, selection, onPay, onEdit, onDelete, onDeletePayment }) {
   const [mode, setMode] = useState(null); // null | "pay" | "edit"
   const late = !loan.settled && loan.dueDate && loan.dueDate < today();
   const close = () => setMode(null);
 
-  if (mode === "edit") {
+  if (mode === "edit" && !selection.on) {
     return (
       <li className={cardClass}>
         <LoanForm side={side} loan={loan} people={people} onCancel={close} onSubmit={(data) => { onEdit(loan, data); close(); }} />
@@ -22,8 +23,9 @@ function LoanCard({ side, loan, people, onPay, onEdit, onDelete, onDeletePayment
   }
 
   return (
-    <li id={"item-" + loan.id} className={cardClass}>
+    <li id={"item-" + loan.id} className={cardClass + " relative"}>
       <div className="flex items-start gap-3">
+        <SelectBox selection={selection} id={loan.id} label={loan.person + " " + formatMoney(loan.amount)} />
         <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-600 uppercase dark:bg-slate-800 dark:text-indigo-300">
           {loan.person[0]}
         </span>
@@ -67,7 +69,7 @@ function LoanCard({ side, loan, people, onPay, onEdit, onDelete, onDeletePayment
         </details>
       )}
 
-      {mode === "pay" ? (
+      {selection.on ? null : mode === "pay" ? (
         <PayForm loan={loan} onCancel={close} onSubmit={(data) => { onPay(loan, data); close(); }} />
       ) : (
         <div className="mt-3 flex items-center gap-1">
