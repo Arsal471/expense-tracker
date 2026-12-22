@@ -69,6 +69,28 @@
   --color-slate-950: #071b1e;
 }
 
+/* 📊 Pie chart colours, chosen to stay apart for colour-blind eyes too (0 = "Other") */
+:root {
+  --chart-0: #8fabae;
+  --chart-1: #0091a0;
+  --chart-2: #f2a31a;
+  --chart-3: #8a4fbf;
+  --chart-4: #d9553c;
+  --chart-5: #3f7fd0;
+  --chart-6: #e07aa8;
+  --chart-7: #5f9e2f;
+}
+body.dark {
+  --chart-0: #4c666a;
+  --chart-1: #1fa3ad;
+  --chart-2: #d28e05;
+  --chart-3: #a57be0;
+  --chart-4: #e0654c;
+  --chart-5: #4a8fe0;
+  --chart-6: #dd5f95;
+  --chart-7: #6a9e2f;
+}
+
 body {
   @apply bg-white text-indigo-900 antialiased dark:bg-slate-950 dark:text-slate-100;
 }

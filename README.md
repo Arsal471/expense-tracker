@@ -9,6 +9,8 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 📧 **Email verification** — new email accounts must verify before using the app
 - ➕➖ Track **income**, **expenses** and **savings** (add, edit in a modal, delete) with validation
 - 🏦 **Savings** — move money into savings pots (General, Emergency Fund, Goal or your own) and withdraw it back
+- 🏠 **Home dashboard** — money spent, in, out and net for this week, this month or your own dates; tabs for Expenses (pie chart and spending over time), Khata (who owes whom) and Loans
+- 📋 **Loans list** — everyone you lent to (or borrowed from) with amount, date, due date and note; part payments lower what is left, and paid loans move to the history
 - 🤝 **Loans** — record money you borrowed or lent and every repayment; see who owes whom per person and filter the list by person
 - 🏷️ Categories for expenses (Food, Travel, Bills…) and income sources (Salary, Freelance, Business…), plus **custom categories** under "Other"
 - 📊 Summary cards: **total balance** (current + savings), **current balance**, **savings**, this month's income & expenses, and spending this week
