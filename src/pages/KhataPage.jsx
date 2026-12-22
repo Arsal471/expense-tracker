@@ -158,7 +158,7 @@ function KhataPage() {
         {adding && (
           <div className={cardClass + " mt-5"}>
             <h2 className="mb-4 text-lg font-bold">Add customer or supplier</h2>
-            <CustomerForm defaultKind={kind === "supplier" ? "supplier" : "customer"} onSubmit={handleAdd} onCancel={() => setAdding(false)} />
+            <CustomerForm parties={customers.items} defaultKind={kind === "supplier" ? "supplier" : "customer"} onSubmit={handleAdd} onCancel={() => setAdding(false)} />
           </div>
         )}
       </section>

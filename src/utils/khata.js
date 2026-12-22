@@ -1,3 +1,5 @@
+import { formatDate, formatMoney } from "./helpers.js";
+
 // 🧮 Khata calculations. Balance sign: > 0 → customer owes you (Lena), < 0 → you owe them (Dena)
 
 export const PAYMENT_METHODS = ["Cash", "Bank Transfer", "Easypaisa", "JazzCash", "Raast", "Other"];
@@ -57,6 +59,36 @@ export function toWhatsAppNumber(phone = "") {
   if (digits.startsWith("0")) digits = "92" + digits.slice(1);
   if (digits.length === 10 && digits.startsWith("3")) digits = "92" + digits;
   return digits;
+}
+
+// 🧾 WhatsApp receipt for one entry. balance = the customer's balance after it
+export function receiptMessage({ party, entry, balance, businessName, paymentDetails }) {
+  const what = {
+    customer: { gave: "Credit (udhaar) given to you", got: "Payment received from you" },
+    supplier: { gave: "Payment made to you", got: "Goods taken from you on credit" },
+  }[kindOf(party)][entry.type];
+  const lines = [`Assalam-o-Alaikum ${party.name},`, "", `${what}: ${formatMoney(entry.amount)}`, `Date: ${formatDate(entry.date)}`];
+  if (entry.note) lines.push(`Details: ${entry.note}`);
+  if (entry.method) lines.push(`Method: ${entry.method}`);
+  lines.push(
+    "",
+    balance > 0 ? `You now have to pay: ${formatMoney(balance)}` : balance < 0 ? `We now have to pay you: ${formatMoney(-balance)}` : "Your account is now clear.",
+  );
+  if (balance > 0 && paymentDetails) lines.push(`Pay here: ${paymentDetails}`);
+  if (businessName) lines.push("", businessName);
+  return lines.join("\n");
+}
+
+export const whatsAppLink = (phone, text) => `https://wa.me/${toWhatsAppNumber(phone)}?text=${encodeURIComponent(text)}`;
+
+// 👥 A saved party of the same kind with the same number or the same name (ignoring exceptId), or undefined
+export function findDuplicate(parties, { name, phone, kind }, exceptId) {
+  const number = toWhatsAppNumber(phone);
+  const same = parties.filter((p) => p.docId !== exceptId && kindOf(p) === kind);
+  return (
+    same.find((p) => number && toWhatsAppNumber(p.phone) === number) ||
+    same.find((p) => p.name.toLowerCase() === name.toLowerCase())
+  );
 }
 
 export function reminderMessage(name, amount, businessName) {

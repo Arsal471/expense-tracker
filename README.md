@@ -32,6 +32,8 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 🔔 **Daily notification** for due / overdue payments when the app is opened (opt-in in Settings)
 - 💾 **Khata backup & restore** — JSON copy of customers, suppliers, khata, cashbook, expenses and settings
 - ☁️ **Cloud sync with Firestore** — data syncs across all your devices and works offline; old localStorage data is moved to the cloud automatically
+- 🧾 **WhatsApp receipt** for any khata entry, with your Easypaisa / JazzCash details in receipts and reminders
+- 🔒 **PIN lock** per device, **Undo** after deleting an entry, and a warning before adding the same person twice
 - 📲 **Installable PWA** — add it to your phone's home screen; opens full-screen and works offline
 
 ## 🛠️ Tech Stack

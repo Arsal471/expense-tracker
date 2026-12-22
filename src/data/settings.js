@@ -12,7 +12,7 @@ export function saveSettings(uid, data) {
   return setDoc(doc(db, "users", uid, "settings", "profile"), data, { merge: true });
 }
 
-// { businessName, businessPhone, reminderTemplate } with sensible defaults
+// { businessName, businessPhone, paymentDetails, reminderTemplate } with sensible defaults
 export function useSettings(user) {
   const { items, loading } = useUserCollection(user.uid, "settings");
   const saved = items.find((d) => d.docId === "profile") || {};
@@ -20,13 +20,18 @@ export function useSettings(user) {
     loading,
     businessName: saved.businessName || user.displayName || "",
     businessPhone: saved.businessPhone || "",
+    paymentDetails: saved.paymentDetails || "", // e.g. "Easypaisa 0300-1234567 (Arsal)"
     reminderTemplate: saved.reminderTemplate || DEFAULT_TEMPLATE,
     saved,
   };
 }
 
-export function fillTemplate(template, { name, amount, businessName }) {
-  return template
+// Payment details go where the message has {payment_details}, otherwise at the end
+export function fillTemplate(template, { name, amount, businessName, paymentDetails }) {
+  const pay = paymentDetails ? "Pay here: " + paymentDetails : "";
+  const full = template.includes("{payment_details}") || !pay ? template : template + "\n\n{payment_details}";
+  return full
+    .replaceAll("{payment_details}", pay)
     .replaceAll("{customer_name}", name)
     .replaceAll("{amount}", Number(amount).toLocaleString("en-PK"))
     .replaceAll("{business_name}", businessName || "")

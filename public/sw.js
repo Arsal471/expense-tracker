@@ -1,6 +1,6 @@
 // 🛠️ Service worker — makes the app installable and lets it open without internet.
 // Change the version when you want every phone to drop its old cache.
-const CACHE = "budget-khata-v4";
+const CACHE = "budget-khata-v5";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 // 1. Install: save the basic files
@@ -43,11 +43,13 @@ self.addEventListener("fetch", (event) => {
 
   // JS / CSS / images: use the saved copy if we have it, otherwise download and save it
   event.respondWith(
-    caches.match(request).then(
+    caches.match(request, { ignoreVary: true }).then( // same file, however it was asked for
       (cached) =>
         cached ||
         fetch(request).then((response) => {
-          if (response.ok) {
+          // a missing file comes back as index.html: never save that as a script
+          const isPage = (response.headers.get("content-type") || "").includes("text/html");
+          if (response.ok && !isPage) {
             const copy = response.clone();
             caches.open(CACHE).then((cache) => cache.put(request, copy));
           }

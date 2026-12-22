@@ -3,6 +3,8 @@ import { useAuth } from "../context/AuthContext";
 import { useSettings, saveSettings, DEFAULT_TEMPLATE, fillTemplate } from "../data/settings";
 import { useTheme } from "../context/ThemeContext";
 import { cardClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
+import { hasPin, setPin, checkPin, removePin } from "../utils/pin";
+import PinInput from "../components/PinInput";
 import Icon from "../components/Icon";
 
 // ⚙️ Business name, phone and the reminder message
@@ -15,6 +17,7 @@ function SettingsPage() {
     <div className="mx-auto max-w-xl space-y-6">
       <SettingsForm key={JSON.stringify(settings.saved)} uid={user.uid} settings={settings} />
       <NotificationSettings uid={user.uid} enabled={Boolean(settings.saved.notifications)} />
+      <PinSettings uid={user.uid} />
       <KhataBackup uid={user.uid} />
       <AccountSettings />
     </div>
@@ -72,6 +75,63 @@ function NotificationSettings({ uid, enabled }) {
         </button>
       )}
       {enabled && status === "granted" && <p className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">On</p>}
+    </section>
+  );
+}
+
+// 🔒 PIN lock for this device
+function PinSettings({ uid }) {
+  const [on, setOn] = useState(() => hasPin(uid));
+  const [open, setOpen] = useState(false);
+  const [pin, setPinText] = useState("");
+  const [again, setAgain] = useState("");
+  const [message, setMessage] = useState(null); // { text, ok }
+
+  function toggleForm() {
+    setOpen(!open);
+    setPinText("");
+    setAgain("");
+    setMessage(null);
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (pin.length < 4) return setMessage({ text: "Enter 4 digits", ok: false });
+    if (on) {
+      const result = await checkPin(uid, pin);
+      if (!result.ok) {
+        setPinText("");
+        return setMessage({ text: result.wait ? `Try again in ${result.wait} seconds` : "Wrong PIN", ok: false });
+      }
+      removePin(uid);
+    } else {
+      if (pin !== again) return setMessage({ text: "The two PINs don't match", ok: false });
+      await setPin(uid, pin);
+    }
+    toggleForm();
+    setOn(!on);
+    setMessage({ text: on ? "PIN removed" : "PIN is on", ok: true });
+  }
+
+  return (
+    <section className={cardClass}>
+      <h2 className="mb-2 text-lg font-bold tracking-tight">PIN lock</h2>
+      <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
+        Ask for a 4-digit PIN when the app opens on this device, or after a minute away. Forgot it? Log in again to remove it.
+      </p>
+      {open ? (
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <PinInput id="pin" label={on ? "Current PIN" : "New PIN"} value={pin} onChange={setPinText} autoFocus />
+          {!on && <PinInput id="pin-again" label="New PIN again" value={again} onChange={setAgain} />}
+          <div className="flex gap-2">
+            <button type="submit" className={primaryButton}>{on ? "Remove PIN" : "Save PIN"}</button>
+            <button type="button" onClick={toggleForm} className={secondaryButton}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+        <button onClick={toggleForm} className={on ? secondaryButton : primaryButton}>{on ? "Turn off PIN" : "Set a PIN"}</button>
+      )}
+      {message && <p role="status" className={"mt-2 text-sm " + (message.ok ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>{message.text}</p>}
     </section>
   );
 }
@@ -149,6 +209,7 @@ function SettingsForm({ uid, settings }) {
   const [form, setForm] = useState({
     businessName: settings.businessName,
     businessPhone: settings.businessPhone,
+    paymentDetails: settings.paymentDetails,
     reminderTemplate: settings.reminderTemplate,
   });
   const [message, setMessage] = useState("");
@@ -162,6 +223,7 @@ function SettingsForm({ uid, settings }) {
     saveSettings(uid, {
       businessName: form.businessName.trim(),
       businessPhone: form.businessPhone.trim(),
+      paymentDetails: form.paymentDetails.trim(),
       reminderTemplate: form.reminderTemplate.trim() || DEFAULT_TEMPLATE,
     }).catch((err) => console.error(err));
     setMessage("Saved");
@@ -182,6 +244,11 @@ function SettingsForm({ uid, settings }) {
           <input name="businessPhone" type="tel" value={form.businessPhone} onChange={handleChange} className={inputClass} />
         </div>
         <div>
+          <label className={labelClass} htmlFor="paymentDetails">Where customers can pay you (optional)</label>
+          <input id="paymentDetails" name="paymentDetails" value={form.paymentDetails} onChange={handleChange} className={inputClass} placeholder="e.g. Easypaisa 0300-1234567 (Arsal)" />
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Added to reminders and WhatsApp receipts.</p>
+        </div>
+        <div>
           <label className={labelClass}>Reminder message</label>
           <textarea name="reminderTemplate" rows={7} value={form.reminderTemplate} onChange={handleChange} className={inputClass} />
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -190,7 +257,7 @@ function SettingsForm({ uid, settings }) {
         </div>
         <div className="rounded-xl bg-slate-50 p-3 text-xs whitespace-pre-line text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
           <p className="mb-1 font-semibold">Preview</p>
-          {fillTemplate(form.reminderTemplate || DEFAULT_TEMPLATE, { name: "Ahmed", amount: 5000, businessName: form.businessName })}
+          {fillTemplate(form.reminderTemplate || DEFAULT_TEMPLATE, { name: "Ahmed", amount: 5000, businessName: form.businessName, paymentDetails: form.paymentDetails.trim() })}
         </div>
         <div className="flex items-center gap-2">
           <button type="submit" className={primaryButton}>Save</button>

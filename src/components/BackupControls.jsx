@@ -113,11 +113,11 @@ function BackupControls({ uid, entries, onImport }) {
           {message.text}
         </p>
       ) : (
-        <p className={"text-xs " + (stale ? "text-amber-600 dark:text-amber-400" : "text-slate-500 dark:text-slate-400")}>
+        <p className={"text-xs " + (stale && lastBackup ? "text-amber-600 dark:text-amber-400" : "text-slate-500 dark:text-slate-400")}>
           {lastBackup
             ? `Last backup: ${formatDate(lastBackup)}${stale ? " — time for a new one!" : ""}`
             : entries.length > 0
-              ? "No backup yet — your data lives only on this device"
+              ? "Saved in the cloud. A backup file is an extra copy."
               : ""}
         </p>
       )}
