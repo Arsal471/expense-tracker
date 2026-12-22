@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { formatMoney, formatMonth } from "../utils/helpers";
 import { cardClass } from "../constants/styles";
 import { isLoan } from "../constants/categories";
+import { t } from "../i18n";
 
 // 📊 Income vs expenses (and savings) per month. Clicking a month filters the list to that month
 function MonthlySummary({ expenses, selectedMonth, onSelectMonth }) {
@@ -31,11 +32,11 @@ function MonthlySummary({ expenses, selectedMonth, onSelectMonth }) {
   return (
     <section className={cardClass}>
       <h2 className="mb-4 text-lg font-bold tracking-tight">
-        Monthly summary
+        {t("Monthly summary")}
       </h2>
 
       {months.length === 0 ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">No data yet</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t("No data yet")}</p>
       ) : (
         <ul className="space-y-1">
           {months.map((m) => {
@@ -45,7 +46,7 @@ function MonthlySummary({ expenses, selectedMonth, onSelectMonth }) {
                 <button
                   onClick={() => onSelectMonth(active ? "" : m.month)}
                   className={
-                    "w-full rounded-xl p-2 text-left transition " +
+                    "w-full rounded-xl p-2 text-start transition " +
                     (active
                       ? "bg-indigo-50 ring-1 ring-indigo-300 dark:bg-indigo-500/10 dark:ring-indigo-500/40"
                       : "hover:bg-slate-100 dark:hover:bg-slate-800")
@@ -54,22 +55,23 @@ function MonthlySummary({ expenses, selectedMonth, onSelectMonth }) {
                   <div className="flex items-baseline justify-between text-sm">
                     <span className="font-medium">{formatMonth(m.month)}</span>
                     <span
+                      dir="ltr"
                       className={
                         "font-semibold tabular-nums " +
                         (m.net >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")
                       }
-                      title="Income − expenses"
+                      title={t("Income − expenses")}
                     >
                       {m.net > 0 ? "+" : ""}
                       {formatMoney(m.net)}
                     </span>
                   </div>
 
-                  <Bar label="In" value={m.income} max={max} color="bg-emerald-500" />
-                  <Bar label="Out" value={m.expense} max={max} color="bg-rose-500" />
+                  <Bar label={t("In")} value={m.income} max={max} color="bg-emerald-500" />
+                  <Bar label={t("Out")} value={m.expense} max={max} color="bg-rose-500" />
                   {/* only show the savings bar for months that had savings activity */}
                   {(m.saving > 0 || m.withdrawal > 0) && (
-                    <Bar label="Saved" value={m.saved} max={max} color="bg-sky-500" />
+                    <Bar label={t("Saved")} value={m.saved} max={max} color="bg-sky-500" />
                   )}
                 </button>
               </li>
@@ -91,7 +93,7 @@ function Bar({ label, value, max, color }) {
           style={{ width: (Math.max(value, 0) / max) * 100 + "%" }}
         />
       </div>
-      <span className="w-20 text-right tabular-nums">{formatMoney(value)}</span>
+      <span className="w-20 text-end tabular-nums">{formatMoney(value)}</span>
     </div>
   );
 }

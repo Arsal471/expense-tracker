@@ -1,4 +1,5 @@
-import { formatDate, formatMoney } from "./helpers.js";
+import { t } from "../i18n";
+import { formatDate, formatMoney } from "./helpers";
 
 // 🧮 Khata calculations. Balance sign: > 0 → customer owes you (Lena), < 0 → you owe them (Dena)
 
@@ -67,14 +68,14 @@ export function receiptMessage({ party, entry, balance, businessName, paymentDet
     customer: { gave: "Credit (udhaar) given to you", got: "Payment received from you" },
     supplier: { gave: "Payment made to you", got: "Goods taken from you on credit" },
   }[kindOf(party)][entry.type];
-  const lines = [`Assalam-o-Alaikum ${party.name},`, "", `${what}: ${formatMoney(entry.amount)}`, `Date: ${formatDate(entry.date)}`];
-  if (entry.note) lines.push(`Details: ${entry.note}`);
-  if (entry.method) lines.push(`Method: ${entry.method}`);
+  const lines = [t("Assalam-o-Alaikum {0},", party.name), "", `${t(what)}: ${formatMoney(entry.amount)}`, t("Date: {0}", formatDate(entry.date))];
+  if (entry.note) lines.push(t("Details: {0}", entry.note));
+  if (entry.method) lines.push(t("Method: {0}", t(entry.method)));
   lines.push(
     "",
-    balance > 0 ? `You now have to pay: ${formatMoney(balance)}` : balance < 0 ? `We now have to pay you: ${formatMoney(-balance)}` : "Your account is now clear.",
+    balance > 0 ? t("You now have to pay: {0}", formatMoney(balance)) : balance < 0 ? t("We now have to pay you: {0}", formatMoney(-balance)) : t("Your account is now clear."),
   );
-  if (balance > 0 && paymentDetails) lines.push(`Pay here: ${paymentDetails}`);
+  if (balance > 0 && paymentDetails) lines.push(t("Pay here: {0}", paymentDetails));
   if (businessName) lines.push("", businessName);
   return lines.join("\n");
 }
@@ -91,16 +92,7 @@ export function findDuplicate(parties, { name, phone, kind }, exceptId) {
   );
 }
 
-export function reminderMessage(name, amount, businessName) {
-  return (
-    `Assalam-o-Alaikum ${name},\n\n` +
-    `This is a friendly reminder regarding your outstanding balance of PKR ${amount.toLocaleString("en-PK")}.\n\n` +
-    `Please clear your pending payment at your convenience.\n\nThank you!` +
-    (businessName ? `\n${businessName}` : "")
-  );
-}
-
-// 🏷️ Words per party type. Math is the same for both:
+// 🏷️ Words per party type, in English (PDFs use them as they are, screens put them through t()). Math is the same for both:
 //    "gave" → balance goes up (they owe you more / you owe them less)
 //    "got"  → balance goes down
 export const PARTY = {
@@ -130,7 +122,7 @@ export const kindOf = (party) => (party?.kind === "supplier" ? "supplier" : "cus
 
 // 4500 → "Rs 4,500 to get", -700 → "Rs 700 to give", 0 → "Rs 0"
 export function balanceText(n, formatMoney) {
-  if (n > 0) return `${formatMoney(n)} to get`;
-  if (n < 0) return `${formatMoney(-n)} to give`;
+  if (n > 0) return t("{0} to get", formatMoney(n));
+  if (n < 0) return t("{0} to give", formatMoney(-n));
   return formatMoney(0);
 }

@@ -7,6 +7,7 @@ import { dueRecurring } from "../utils/recurring";
 import { getCustomerBalances, kindOf } from "../utils/khata";
 import { saveFilesForOffline } from "../utils/offlineFiles";
 import { today, formatMoney } from "../utils/helpers";
+import { t } from "../i18n";
 
 // ⚙️ Runs quietly while the app is open (renders nothing):
 //   1. creates this month's recurring business expenses
@@ -51,7 +52,7 @@ function Jobs({ user }) {
 
     const total = due.reduce((s, c) => s + c.balance, 0);
     const names = due.slice(0, 3).map((c) => c.name).join(", ") + (due.length > 3 ? "…" : "");
-    const title = `🔔 ${due.length} payment${due.length > 1 ? "s" : ""} due · ${formatMoney(total)}`;
+    const title = "🔔 " + (due.length === 1 ? t("1 payment due") : t("{0} payments due", due.length)) + " · " + formatMoney(total);
     const options = { body: names, icon: "/icons/icon-192.png", tag: "khata-due", data: { url: "/khata" } };
     // phones need the service worker to show notifications
     navigator.serviceWorker?.getRegistration().then((reg) => {

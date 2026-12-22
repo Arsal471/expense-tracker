@@ -34,6 +34,7 @@ Track money coming in and going out — each user logs in and sees only their ow
 - ☁️ **Cloud sync with Firestore** — data syncs across all your devices and works offline; old localStorage data is moved to the cloud automatically
 - 🧾 **WhatsApp receipt** for any khata entry, with your Easypaisa / JazzCash details in receipts and reminders
 - 🔒 **PIN lock** per device, **Undo** after deleting an entry, and a warning before adding the same person twice
+- 🌐 **English and Urdu** — pick the language on the login screen or in Settings; Urdu runs right to left, and WhatsApp messages are in Urdu too (PDF and CSV files stay in English)
 - 📲 **Installable PWA** — add it to your phone's home screen; opens full-screen and works offline
 
 ## 🛠️ Tech Stack

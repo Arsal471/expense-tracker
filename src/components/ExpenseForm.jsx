@@ -10,6 +10,7 @@ import {
 } from "../utils/helpers";
 import { inputClass, labelClass, secondaryButton } from "../constants/styles";
 import Icon from "./Icon";
+import { t } from "../i18n";
 
 // ♻️ One reusable form used in two places: AddExpense and EditExpenseModal
 // initial          = starting values of the form (type, title, amount, category, customCategory, date)
@@ -78,7 +79,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
 
     // 🏦 can't take out more than what's in savings
     if (isWithdrawal && amount > maxWithdraw) {
-      setError(`You only have ${formatMoney(maxWithdraw)} in savings`);
+      setError(t("You only have {0} in savings", formatMoney(maxWithdraw)));
       return;
     }
 
@@ -86,13 +87,13 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
     const name = form.category.trim();
     if (form.type === "repay") {
       const owe = person ? person.youOwe : 0;
-      if (owe <= 0) return setError(`You don't owe ${name} anything`);
-      if (amount > owe) return setError(`You only owe ${name} ${formatMoney(owe)}`);
+      if (owe <= 0) return setError(t("You don't owe {0} anything", name));
+      if (amount > owe) return setError(t("You only owe {0} {1}", name, formatMoney(owe)));
     }
     if (form.type === "collect") {
       const owed = person ? person.owedToYou : 0;
-      if (owed <= 0) return setError(`${name} doesn't owe you anything`);
-      if (amount > owed) return setError(`${name} only owes you ${formatMoney(owed)}`);
+      if (owed <= 0) return setError(t("{0} doesn't owe you anything", name));
+      if (amount > owed) return setError(t("{0} only owes you {1}", name, formatMoney(owed)));
     }
 
     let category = form.category;
@@ -131,22 +132,22 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
   // Text under the loan options: what this entry will do / what's owed
   function loanHint() {
     const name = form.category.trim();
-    if (person && person.net > 0) return `${person.name} owes you ${formatMoney(person.net)}`;
-    if (person && person.net < 0) return `You owe ${person.name} ${formatMoney(-person.net)}`;
-    if (person) return `All settled with ${person.name}`;
+    if (person && person.net > 0) return t("{0} owes you {1}", person.name, formatMoney(person.net));
+    if (person && person.net < 0) return t("You owe {0} {1}", person.name, formatMoney(-person.net));
+    if (person) return t("All settled with {0}", person.name);
     return {
-      borrow: "Adds to your current balance — you'll owe them",
-      lend: "Takes from your current balance — they'll owe you",
-      repay: name ? `You don't owe ${name} anything yet` : "Pick who you're paying back",
-      collect: name ? `${name} doesn't owe you anything yet` : "Pick who paid you back",
+      borrow: t("Adds to your current balance — you'll owe them"),
+      lend: t("Takes from your current balance — they'll owe you"),
+      repay: name ? t("You don't owe {0} anything yet", name) : t("Pick who you're paying back"),
+      collect: name ? t("{0} doesn't owe you anything yet", name) : t("Pick who paid you back"),
     }[form.type];
   }
 
   const tabs = [
-    { type: "expense", icon: "minus", label: "Expense", active: "text-rose-600 dark:text-rose-400", on: form.type === "expense" },
-    { type: "income", icon: "plus", label: "Income", active: "text-emerald-600 dark:text-emerald-400", on: isIncome },
-    { type: "saving", icon: "bank", label: "Savings", active: "text-sky-600 dark:text-sky-400", on: isSavings },
-    { type: "borrow", icon: "swap", label: "Loan", active: "text-amber-600 dark:text-amber-400", on: isLoanType },
+    { type: "expense", icon: "minus", label: t("Expense"), active: "text-rose-600 dark:text-rose-400", on: form.type === "expense" },
+    { type: "income", icon: "plus", label: t("Income"), active: "text-emerald-600 dark:text-emerald-400", on: isIncome },
+    { type: "saving", icon: "bank", label: t("Savings"), active: "text-sky-600 dark:text-sky-400", on: isSavings },
+    { type: "borrow", icon: "swap", label: t("Loan"), active: "text-amber-600 dark:text-amber-400", on: isLoanType },
   ];
 
   const color = isLoanType ? "amber" : isSavings ? "sky" : isIncome ? "emerald" : "indigo";
@@ -160,36 +161,36 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
   const buttonText =
     submitLabel ||
     {
-      expense: "Add Expense",
-      income: "Add Income",
-      saving: "Add to Savings",
-      withdrawal: "Withdraw from Savings",
-      borrow: "Save Loan Taken",
-      lend: "Save Loan Given",
-      repay: "Save Repayment",
-      collect: "Save Money Received",
+      expense: t("Add Expense"),
+      income: t("Add Income"),
+      saving: t("Add to Savings"),
+      withdrawal: t("Withdraw from Savings"),
+      borrow: t("Save Loan Taken"),
+      lend: t("Save Loan Given"),
+      repay: t("Save Repayment"),
+      collect: t("Save Money Received"),
     }[form.type];
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3" noValidate>
       {/* 🔀 Expense / Income / Savings / Loan tabs */}
       <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-        {tabs.map((t) => (
+        {tabs.map((tab) => (
           <button
-            key={t.type}
+            key={tab.type}
             type="button"
             // clicking the tab you're already in does nothing (keeps e.g. "withdraw" selected)
-            onClick={() => (t.on ? null : changeType(t.type))}
-            aria-pressed={t.on}
+            onClick={() => (tab.on ? null : changeType(tab.type))}
+            aria-pressed={tab.on}
             className={
               "flex flex-col items-center rounded-lg py-1.5 text-xs font-semibold transition sm:text-sm " +
-              (t.on
-                ? "bg-white  dark:bg-slate-900 " + t.active
+              (tab.on
+                ? "bg-white  dark:bg-slate-900 " + tab.active
                 : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200")
             }
           >
-            <Icon name={t.icon} className="text-base" />
-            {t.label}
+            <Icon name={tab.icon} className="text-base" />
+            {tab.label}
           </button>
         ))}
       </div>
@@ -199,8 +200,8 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
         <div className="space-y-1">
           <div className="flex gap-4 text-sm">
             {[
-              { type: "saving", label: "Add to savings" },
-              { type: "withdrawal", label: "Withdraw" },
+              { type: "saving", label: t("Add to savings") },
+              { type: "withdrawal", label: t("Withdraw") },
             ].map((o) => (
               <label key={o.type} className="flex cursor-pointer items-center gap-1.5">
                 <input
@@ -216,8 +217,8 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {isWithdrawal
-              ? `Available in savings: ${formatMoney(maxWithdraw)}`
-              : "Moves money from your current balance into savings"}
+              ? t("Available in savings: {0}", formatMoney(maxWithdraw))
+              : t("Moves money from your current balance into savings")}
           </p>
         </div>
       )}
@@ -227,10 +228,10 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
         <>
           <div className="grid grid-cols-2 gap-2 text-sm">
             {[
-              { type: "borrow", label: "I borrowed" },
-              { type: "lend", label: "I lent" },
-              { type: "repay", label: "I repaid" },
-              { type: "collect", label: "They repaid me" },
+              { type: "borrow", label: t("I borrowed") },
+              { type: "lend", label: t("I lent") },
+              { type: "repay", label: t("I repaid") },
+              { type: "collect", label: t("They repaid me") },
             ].map((o) => (
               <label
                 key={o.type}
@@ -254,7 +255,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
           </div>
 
           <div>
-            <label className={labelClass} htmlFor="person">Person</label>
+            <label className={labelClass} htmlFor="person">{t("Person")}</label>
             <input
               id="person"
               name="category"
@@ -263,7 +264,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
               maxLength={30}
               list="loan-people"
               autoComplete="off"
-              placeholder="e.g. Ali, Uncle Rashid"
+              placeholder={t("e.g. Ali, Uncle Rashid")}
               className={inputClass}
             />
             {/* 💡 suggestions from people you already have loans with */}
@@ -279,8 +280,8 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
 
       <div>
         <label className={labelClass} htmlFor="title">
-          {isLoanType ? "Note" : "Title"}
-          {isLoanType && <span className="font-normal"> (optional)</span>}
+          {isLoanType ? t("Note") : t("Title")}
+          {isLoanType && <span className="font-normal"> {t("(optional)")}</span>}
         </label>
         <input
           id="title"
@@ -290,12 +291,12 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
           onChange={handleChange}
           placeholder={
             isLoanType
-              ? "e.g. For bike repair"
+              ? t("e.g. For bike repair")
               : isSavings
-                ? "e.g. Monthly saving, Laptop fund"
+                ? t("e.g. Monthly saving, Laptop fund")
                 : isIncome
-                  ? "e.g. October salary, Client payment"
-                  : "e.g. Groceries, Bus fare"
+                  ? t("e.g. October salary, Client payment")
+                  : t("e.g. Groceries, Bus fare")
           }
           className={inputClass}
         />
@@ -303,7 +304,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelClass} htmlFor="amount">Amount (Rs)</label>
+          <label className={labelClass} htmlFor="amount">{t("Amount (Rs)")}</label>
           <input
             id="amount"
             name="amount"
@@ -317,7 +318,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
           />
         </div>
         <div>
-          <label className={labelClass} htmlFor="date">Date</label>
+          <label className={labelClass} htmlFor="date">{t("Date")}</label>
           <input
             id="date"
             name="date"
@@ -332,7 +333,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
       {!isLoanType && (
         <div>
           <label className={labelClass} htmlFor="category">
-            {isSavings ? "Savings pot" : isIncome ? "Source" : "Category"}
+            {isSavings ? t("Savings pot") : isIncome ? t("Source") : t("Category")}
           </label>
           <select
             id="category"
@@ -343,7 +344,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
           >
             {categories.map((c) => (
               <option key={c.name} value={c.name}>
-                {c.emoji} {c.name}
+                {c.emoji} {t(c.name)}
               </option>
             ))}
           </select>
@@ -354,8 +355,8 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
       {!isLoanType && form.category === "Other" && (
         <div>
           <label className={labelClass} htmlFor="customCategory">
-            {isSavings ? "Pot name" : isIncome ? "Source name" : "Category name"}{" "}
-            <span className="font-normal">(optional)</span>
+            {isSavings ? t("Pot name") : isIncome ? t("Source name") : t("Category name")}{" "}
+            <span className="font-normal">{t("(optional)")}</span>
           </label>
           <input
             id="customCategory"
@@ -364,7 +365,7 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
             onChange={handleChange}
             maxLength={20}
             placeholder={
-              isSavings ? "e.g. Hajj, Wedding, Car" : isIncome ? "e.g. Rent received, Tuition" : "e.g. Gym, Gifts, Rent"
+              isSavings ? t("e.g. Hajj, Wedding, Car") : isIncome ? t("e.g. Rent received, Tuition") : t("e.g. Gym, Gifts, Rent")
             }
             autoFocus={!resetAfterSubmit && !isTouchDevice()}
             className={inputClass}
@@ -374,14 +375,14 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
 
       {error && (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
-          {error}
+          {t(error)}
         </p>
       )}
 
       <div className="flex gap-2 pt-1">
         {onCancel && (
           <button type="button" onClick={onCancel} className={secondaryButton + " flex-1"}>
-            Cancel
+            {t("Cancel")}
           </button>
         )}
         <button

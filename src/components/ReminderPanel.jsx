@@ -2,9 +2,10 @@ import { useState } from "react";
 import { updateCustomer, logReminder } from "../data/khata";
 import { fillTemplate } from "../data/settings";
 import { toWhatsAppNumber, whatsAppLink } from "../utils/khata";
-import { formatDate, today } from "../utils/helpers";
+import { formatDate, formatMoney, today } from "../utils/helpers";
 import { cardClass, inputClass, labelClass, secondaryButton } from "../constants/styles";
 import Icon from "./Icon";
+import { t } from "../i18n";
 
 // 🔔 Due date + editable reminder message (WhatsApp / SMS) + history.
 // Nothing is ever sent automatically: the user taps Send and their own app opens.
@@ -34,24 +35,24 @@ function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
   return (
     <section className={cardClass}>
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-semibold">Payment reminder</h3>
-        <button onClick={onClose} aria-label="Close" className="grid h-11 w-11 place-items-center text-lg text-slate-500 dark:text-slate-400"><Icon name="close" /></button>
+        <h3 className="font-semibold">{t("Payment reminder")}</h3>
+        <button onClick={onClose} aria-label={t("Close")} className="grid h-11 w-11 place-items-center text-lg text-slate-500 dark:text-slate-400"><Icon name="close" /></button>
       </div>
 
       <div className="mb-3 flex items-end gap-2">
         <div className="flex-1">
-          <label className={labelClass}>Payment due date</label>
+          <label className={labelClass}>{t("Payment due date")}</label>
           <input type="date" value={dueDate} min={today()} onChange={(e) => saveDue(e.target.value)} className={inputClass} />
         </div>
         {dueDate && (
-          <button onClick={() => saveDue("")} className={secondaryButton + " text-xs"}>Clear</button>
+          <button onClick={() => saveDue("")} className={secondaryButton + " text-xs"}>{t("Clear")}</button>
         )}
       </div>
-      {saved && <p className="-mt-2 mb-2 text-xs text-emerald-600 dark:text-emerald-400">Due date saved</p>}
+      {saved && <p className="-mt-2 mb-2 text-xs text-emerald-600 dark:text-emerald-400">{t("Due date saved")}</p>}
 
       {balance > 0 ? (
         <>
-          <label className={labelClass}>Message (edit before sending)</label>
+          <label className={labelClass}>{t("Message (edit before sending)")}</label>
           <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} className={inputClass} />
           <div className="mt-2 grid grid-cols-2 gap-2">
             <a
@@ -71,19 +72,19 @@ function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
               <Icon name="mail" /> SMS
             </a>
           </div>
-          {!customer.phone && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">Add a mobile number (Edit) to send reminders.</p>}
+          {!customer.phone && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{t("Add a mobile number (Edit) to send reminders.")}</p>}
         </>
       ) : (
-        <p className="text-sm text-slate-500 dark:text-slate-400">Nothing is pending, so there is nothing to remind.</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t("Nothing is pending, so there is nothing to remind.")}</p>
       )}
 
       {history.length > 0 && (
         <div className="mt-4">
-          <p className={labelClass}>Reminder history</p>
+          <p className={labelClass}>{t("Reminder history")}</p>
           <ul className="space-y-1 text-xs text-slate-500 dark:text-slate-400">
             {history.slice(0, 5).map((r) => (
               <li key={r.docId}>
-                {r.channel === "sms" ? "SMS" : "WhatsApp"} · {formatDate(new Date(r.createdAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10))} · Rs {Number(r.amount).toLocaleString("en-PK")}
+                {r.channel === "sms" ? "SMS" : "WhatsApp"} · {formatDate(new Date(r.createdAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10))} · {formatMoney(r.amount)}
               </li>
             ))}
           </ul>

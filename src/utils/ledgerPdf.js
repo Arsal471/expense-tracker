@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
-import { formatDate, formatMoney, today } from "./helpers";
+import { formatDateEn as formatDate, formatMoneyEn as formatMoney, today } from "./helpers";
 import { openingSigned } from "./khata";
 
 const BRAND = [10, 104, 112];

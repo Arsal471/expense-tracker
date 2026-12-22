@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
-import { formatDate, formatMoney, formatMonth, today, getBalances, getLoanPeople } from "./helpers";
+import { formatDateEn as formatDate, formatMoneyEn as formatMoney, formatMonthEn as formatMonth, today, getBalances, getLoanPeople } from "./helpers";
 
 // 🎨 Colours as [r, g, b] (jsPDF doesn't understand Tailwind classes)
 const BRAND = [10, 104, 112];

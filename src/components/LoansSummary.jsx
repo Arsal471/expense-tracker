@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { formatMoney } from "../utils/helpers";
 import { cardClass } from "../constants/styles";
+import { t } from "../i18n";
 
 // 🤝 Who owes whom. Clicking a person filters the list to their loan entries.
 // people = [{ name, net }] from getLoanPeople() — net > 0: they owe you, net < 0: you owe them
@@ -11,18 +12,18 @@ function LoansSummary({ people, youOwe, owedToYou, selectedPerson, onSelectPerso
   return (
     <section className={cardClass}>
       <h2 className="mb-4 text-lg font-bold tracking-tight">
-        Loans
+        {t("Loans")}
       </h2>
 
       <div className="mb-4 grid grid-cols-2 gap-2">
         <div className="rounded-xl bg-rose-50 p-3 dark:bg-rose-500/10">
-          <p className="text-xs font-medium text-rose-700 dark:text-rose-300">You owe</p>
+          <p className="text-xs font-medium text-rose-700 dark:text-rose-300">{t("You owe")}</p>
           <p className="text-lg font-bold tabular-nums text-rose-600 dark:text-rose-400">
             {formatMoney(youOwe)}
           </p>
         </div>
         <div className="rounded-xl bg-emerald-50 p-3 dark:bg-emerald-500/10">
-          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Owed to you</p>
+          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">{t("Owed to you")}</p>
           <p className="text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
             {formatMoney(owedToYou)}
           </p>
@@ -31,7 +32,7 @@ function LoansSummary({ people, youOwe, owedToYou, selectedPerson, onSelectPerso
 
       {people.length === 0 ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          No loans yet. Use the <span className="font-semibold">Loan</span> tab to add one.
+          {t("No loans yet. Use the Loan tab to add one.")}
         </p>
       ) : (
         <ul className="space-y-1">
@@ -42,7 +43,7 @@ function LoansSummary({ people, youOwe, owedToYou, selectedPerson, onSelectPerso
                 <button
                   onClick={() => onSelectPerson(active ? "" : p.name)}
                   className={
-                    "flex w-full items-center gap-3 rounded-xl p-2 text-left transition " +
+                    "flex w-full items-center gap-3 rounded-xl p-2 text-start transition " +
                     (active
                       ? "bg-amber-50 ring-1 ring-amber-300 dark:bg-amber-500/10 dark:ring-amber-500/40"
                       : "hover:bg-slate-100 dark:hover:bg-slate-800")
@@ -54,7 +55,7 @@ function LoansSummary({ people, youOwe, owedToYou, selectedPerson, onSelectPerso
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{p.name}</span>
                     <span className="block text-xs text-slate-500 dark:text-slate-400">
-                      {p.net > 0 ? "owes you" : p.net < 0 ? "you owe" : "settled"}
+                      {p.net > 0 ? t("owes you") : p.net < 0 ? t("you owe") : t("settled")}
                     </span>
                   </span>
                   {p.net !== 0 && (

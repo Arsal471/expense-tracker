@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { getAuthError } from "../utils/authErrors";
 import { primaryButton, secondaryButton, cardClass } from "../constants/styles";
 import Icon from "../components/Icon";
+import { t } from "../i18n";
 
 const COOLDOWN = 60; // seconds before "Resend" can be clicked again
 
@@ -37,7 +38,7 @@ function VerifyEmailPage() {
     try {
       const verified = await reloadUser();
       // If verified, ProtectedRoute re-renders and shows the tracker automatically
-      if (!verified) setError("Not verified yet — click the link in your email first.");
+      if (!verified) setError(t("Not verified yet — click the link in your email first."));
     } catch (err) {
       setError(getAuthError(err));
     } finally {
@@ -50,7 +51,7 @@ function VerifyEmailPage() {
     setMessage("");
     try {
       await resendVerification();
-      setMessage("New verification email sent. Check your inbox (and spam folder).");
+      setMessage(t("New verification email sent. Check your inbox (and spam folder)."));
       setCooldown(COOLDOWN);
     } catch (err) {
       setError(getAuthError(err));
@@ -63,37 +64,37 @@ function VerifyEmailPage() {
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-indigo-100 text-2xl text-indigo-600 dark:bg-slate-800 dark:text-indigo-300">
           <Icon name="mail" />
         </span>
-        <h1 className="mt-4 text-xl font-bold">Verify your email</h1>
+        <h1 className="mt-4 text-xl font-bold">{t("Verify your email")}</h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          We sent a verification link to
+          {t("We sent a verification link to")}
           <br />
           <span className="font-semibold text-slate-800 dark:text-slate-100">{user.email}</span>
         </p>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Click the link in that email, then come back here.
+          {t("Click the link in that email, then come back here.")}
         </p>
 
         {message && (
           <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
-            {message}
+            {t(message)}
           </p>
         )}
         {error && (
           <p className="mt-4 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
-            {error}
+            {t(error)}
           </p>
         )}
 
         <div className="mt-5 space-y-2">
           <button onClick={handleCheck} disabled={checking} className={primaryButton + " w-full disabled:opacity-60"}>
-            {checking ? "Checking..." : "I've verified my email"}
+            {checking ? t("Checking...") : t("I've verified my email")}
           </button>
           <button
             onClick={handleResend}
             disabled={cooldown > 0}
             className={secondaryButton + " w-full disabled:cursor-not-allowed disabled:opacity-60"}
           >
-            {cooldown > 0 ? `Resend email in ${cooldown}s` : "Resend verification email"}
+            {cooldown > 0 ? t("Resend email in {0}s", cooldown) : t("Resend verification email")}
           </button>
         </div>
 
@@ -101,7 +102,7 @@ function VerifyEmailPage() {
           onClick={logout}
           className="mt-4 text-sm text-slate-500 hover:underline dark:text-slate-400"
         >
-          Wrong email? Log out and sign up again
+          {t("Wrong email? Log out and sign up again")}
         </button>
       </div>
     </div>

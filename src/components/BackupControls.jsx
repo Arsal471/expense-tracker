@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { makeBackupFile, readBackupFile } from "../utils/backup";
 import { formatDate, today } from "../utils/helpers";
 import Icon from "./Icon";
+import { t } from "../i18n";
 
 // 💾 Download a backup of all entries, or restore one.
 // Restore MERGES: entries already in the app (same id) are skipped, so nothing is duplicated or lost.
@@ -35,7 +36,7 @@ function BackupControls({ uid, entries, onImport }) {
     try {
       // 📱 Try the phone's share sheet first (WhatsApp, Drive...)
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Budget Khata backup" });
+        await navigator.share({ files: [file], title: t("Budget Khata backup") });
         how = "shared";
       } else {
         download(file);
@@ -46,7 +47,7 @@ function BackupControls({ uid, entries, onImport }) {
       try {
         download(file);
       } catch {
-        show("Could not save the backup", false);
+        show(t("Could not save the backup"), false);
         return;
       }
     }
@@ -55,8 +56,8 @@ function BackupControls({ uid, entries, onImport }) {
     setLastBackup(today());
     show(
       how === "shared"
-        ? `Backup shared (${entries.length} entries)`
-        : `Backup downloaded (${entries.length} entries) — check your Downloads folder`,
+        ? t("Backup shared ({0} entries)", entries.length)
+        : t("Backup downloaded ({0} entries) — check your Downloads folder", entries.length),
     );
   }
 
@@ -71,11 +72,11 @@ function BackupControls({ uid, entries, onImport }) {
       const fresh = backup.filter((x) => !existing.has(x.id));
 
       if (fresh.length === 0) {
-        show(`Nothing new — all ${backup.length} entries are already here`);
+        show(t("Nothing new — all {0} entries are already here", backup.length));
         return;
       }
       onImport(fresh);
-      show(`Restored ${fresh.length} entries` + (backup.length > fresh.length ? ` (${backup.length - fresh.length} already here)` : ""));
+      show(t("Restored {0} entries", fresh.length));
     } catch (err) {
       show(err.message, false);
     }
@@ -94,10 +95,10 @@ function BackupControls({ uid, entries, onImport }) {
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={handleBackup} disabled={entries.length === 0} className={btn}>
-          <Icon name="download" /> Backup
+          <Icon name="download" /> {t("Backup")}
         </button>
         <button onClick={() => fileInput.current.click()} className={btn}>
-          <Icon name="upload" /> Restore
+          <Icon name="upload" /> {t("Restore")}
         </button>
         <input
           ref={fileInput}
@@ -110,14 +111,14 @@ function BackupControls({ uid, entries, onImport }) {
 
       {message ? (
         <p className={"text-xs " + (message.ok ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
-          {message.text}
+          {t(message.text)}
         </p>
       ) : (
         <p className={"text-xs " + (stale && lastBackup ? "text-amber-600 dark:text-amber-400" : "text-slate-500 dark:text-slate-400")}>
           {lastBackup
-            ? `Last backup: ${formatDate(lastBackup)}${stale ? " — time for a new one!" : ""}`
+            ? (stale ? t("Last backup: {0}. Time for a new one!", formatDate(lastBackup)) : t("Last backup: {0}", formatDate(lastBackup)))
             : entries.length > 0
-              ? "Saved in the cloud. A backup file is an extra copy."
+              ? t("Saved in the cloud. A backup file is an extra copy.")
               : ""}
         </p>
       )}

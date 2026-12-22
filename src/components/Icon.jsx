@@ -33,6 +33,9 @@ const PATHS = {
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-5 4-7 8-7s7 2 8 7" /></>,
 };
 
+// these point sideways, so they turn around in Urdu
+const MIRROR = ["back", "logout", "undo"];
+
 function Icon({ name, className = "" }) {
   return (
     <svg
@@ -43,7 +46,7 @@ function Icon({ name, className = "" }) {
       strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={"inline-block h-[1.2em] w-[1.2em] shrink-0 align-[-0.25em] " + className}
+      className={"inline-block h-[1.2em] w-[1.2em] shrink-0 align-[-0.25em] " + (MIRROR.includes(name) ? "rtl:-scale-x-100 " : "") + className}
     >
       {PATHS[name]}
     </svg>

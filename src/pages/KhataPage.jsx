@@ -7,9 +7,10 @@ import { addCustomer } from "../data/khata";
 import { getCustomerBalances, getKhataTotals, kindOf, PARTY } from "../utils/khata";
 import { getCashFlows, cashSummary, sumExpenses } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
-import { formatMoney, formatDate, today } from "../utils/helpers";
+import { formatMoney, formatDayMonth, today } from "../utils/helpers";
 import { cardClass, headingClass, iconButton, inputClass, pillClass } from "../constants/styles";
 import Icon from "../components/Icon";
+import { t, ltr } from "../i18n";
 
 // 📒 Digital Khata: all customers with their balances
 function KhataPage() {
@@ -88,7 +89,7 @@ function KhataPage() {
   }
 
   if (customers.loading || entries.loading || business.loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Loading khata...</p>;
+    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading khata...")}</p>;
   }
 
   const error = customers.error || entries.error || business.error;
@@ -122,42 +123,42 @@ function KhataPage() {
       <section>
         {error && (
           <p className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-            Could not reach the cloud database ({error.code}). Check that Firestore is enabled and its rules are published.
+            {t("Could not reach the cloud database ({0}). Check that Firestore is enabled and its rules are published.", error.code)}
           </p>
         )}
 
         <Link to="/cashbook" className="block">
-          <p className="text-[15px] text-slate-500 dark:text-slate-400">Cash in hand</p>
+          <p className="text-[15px] text-slate-500 dark:text-slate-400">{t("Cash in hand")}</p>
           <p className={"text-5xl leading-tight font-extrabold tracking-tighter tabular-nums " + (todayStats.closing < 0 ? "text-rose-600 dark:text-rose-400" : "")}>
             {formatMoney(todayStats.closing)}
           </p>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Today: {num(todayStats.cashIn)} in, {num(todayStats.cashOut)} out, {num(todayStats.expenses)} expenses
+            {t("Today: {0} in, {1} out, {2} expenses", num(todayStats.cashIn), num(todayStats.cashOut), num(todayStats.expenses))}
           </p>
         </Link>
 
         <div className="mt-5 grid gap-1" style={{ gridTemplateColumns: `${getShare}fr ${100 - getShare}fr` }}>
-          <button onClick={() => setFilter(filter === "lena" ? "all" : "lena")} aria-pressed={filter === "lena"} className="min-w-0 rounded-l-2xl rounded-r bg-indigo-600 px-4 py-3 text-left text-white transition hover:bg-indigo-700">
-            <span className="block text-sm">You will get</span>
+          <button onClick={() => setFilter(filter === "lena" ? "all" : "lena")} aria-pressed={filter === "lena"} className="min-w-0 rounded-s-2xl rounded-e bg-indigo-600 px-4 py-3 text-start text-white transition hover:bg-indigo-700">
+            <span className="block text-sm">{t("You will get")}</span>
             <span className="block text-xl leading-tight font-bold tracking-tight tabular-nums">{formatMoney(totals.receivable)}</span>
           </button>
-          <button onClick={() => setFilter(filter === "dena" ? "all" : "dena")} aria-pressed={filter === "dena"} className="min-w-0 rounded-l rounded-r-2xl bg-rose-600 px-4 py-3 text-left text-white transition hover:bg-rose-700">
-            <span className="block text-sm">You will give</span>
+          <button onClick={() => setFilter(filter === "dena" ? "all" : "dena")} aria-pressed={filter === "dena"} className="min-w-0 rounded-s rounded-e-2xl bg-rose-600 px-4 py-3 text-start text-white transition hover:bg-rose-700">
+            <span className="block text-sm">{t("You will give")}</span>
             <span className="block text-xl leading-tight font-bold tracking-tight tabular-nums">{formatMoney(totals.payable)}</span>
           </button>
         </div>
 
         <div className="mt-6 grid grid-cols-4 gap-2">
-          <Action icon="up" label="You gave" color="bg-indigo-600 text-white" on={picking === "gave"} onClick={() => startEntry("gave")} />
-          <Action icon="down" label="You got" color="bg-amber-400 text-indigo-900" on={picking === "got"} onClick={() => startEntry("got")} />
-          <Action icon="plus" label="Customer" on={adding} onClick={() => (adding ? setAdding(false) : openForm())} />
-          <Action icon="send" label="Remind" on={filter === "due"} onClick={showDue} />
+          <Action icon="up" label={t("You gave")} color="bg-indigo-600 text-white" on={picking === "gave"} onClick={() => startEntry("gave")} />
+          <Action icon="down" label={t("You got")} color="bg-amber-400 text-indigo-900" on={picking === "got"} onClick={() => startEntry("got")} />
+          <Action icon="plus" label={t("Customer")} on={adding} onClick={() => (adding ? setAdding(false) : openForm())} />
+          <Action icon="send" label={t("Remind")} on={filter === "due"} onClick={showDue} />
         </div>
 
         {/* ➕ Add customer / supplier */}
         {adding && (
           <div className={cardClass + " mt-5"}>
-            <h2 className="mb-4 text-lg font-bold">Add customer or supplier</h2>
+            <h2 className="mb-4 text-lg font-bold">{t("Add customer or supplier")}</h2>
             <CustomerForm parties={customers.items} defaultKind={kind === "supplier" ? "supplier" : "customer"} onSubmit={handleAdd} onCancel={() => setAdding(false)} />
           </div>
         )}
@@ -166,12 +167,12 @@ function KhataPage() {
       {/* 📋 Customers and suppliers */}
       <section ref={listRef} className="mt-6 scroll-mt-4 lg:mt-0">
         <div className="flex items-center justify-between">
-          <h2 className={headingClass}>Khata</h2>
-          <div className="-mr-2.5 flex">
-            <button onClick={exportCsv} disabled={list.length === 0} aria-label="Download CSV" title="Download CSV" className={iconButton + " disabled:opacity-40"}>
+          <h2 className={headingClass}>{t("Khata")}</h2>
+          <div className="-me-2.5 flex">
+            <button onClick={exportCsv} disabled={list.length === 0} aria-label={t("Download CSV")} title={t("Download CSV")} className={iconButton + " disabled:opacity-40"}>
               <Icon name="download" />
             </button>
-            <button onClick={toggleSearch} aria-expanded={searching} aria-label="Search and filter" title="Search and filter" className={iconButton}>
+            <button onClick={toggleSearch} aria-expanded={searching} aria-label={t("Search and filter")} title={t("Search and filter")} className={iconButton}>
               <Icon name={searching ? "close" : "search"} />
             </button>
           </div>
@@ -179,13 +180,13 @@ function KhataPage() {
 
         {searching && (
           <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_11rem]">
-            <input value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass} placeholder="Search name or number" aria-label="Search name or number" autoFocus />
-            <select value={filter} onChange={(e) => setFilter(e.target.value)} className={inputClass} aria-label="Show">
-              <option value="all">All balances</option>
-              <option value="lena">They owe me</option>
-              <option value="dena">I owe them</option>
-              <option value="settled">Settled</option>
-              <option value="due">Payment due</option>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass} placeholder={t("Search name or number")} aria-label={t("Search name or number")} autoFocus />
+            <select value={filter} onChange={(e) => setFilter(e.target.value)} className={inputClass} aria-label={t("Show")}>
+              <option value="all">{t("All balances")}</option>
+              <option value="lena">{t("They owe me")}</option>
+              <option value="dena">{t("I owe them")}</option>
+              <option value="settled">{t("Settled")}</option>
+              <option value="due">{t("Payment due")}</option>
             </select>
           </div>
         )}
@@ -193,17 +194,17 @@ function KhataPage() {
         <div className="mt-2 flex flex-wrap gap-2">
           {["all", "customer", "supplier"].map((k) => (
             <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={pillClass(kind === k)}>
-              {k === "all" ? "All" : PARTY[k].plural} ({k === "all" ? list.length : list.filter((c) => kindOf(c) === k).length})
+              {k === "all" ? t("All") : t(PARTY[k].plural)} ({k === "all" ? list.length : list.filter((c) => kindOf(c) === k).length})
             </button>
           ))}
         </div>
 
         {(picking || filter !== "all") && (
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-amber-100 py-1 pr-1 pl-4 text-sm font-medium text-indigo-900 dark:bg-amber-500/15 dark:text-amber-100">
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-amber-100 py-1 pe-1 ps-4 text-sm font-medium text-indigo-900 dark:bg-amber-500/15 dark:text-amber-100">
             <p>
-              {picking === "gave" ? "Who did you give to?" : picking === "got" ? "Who did you get it from?" : FILTER_TEXT[filter]}
+              {picking === "gave" ? t("Who did you give to?") : picking === "got" ? t("Who did you get it from?") : FILTER_TEXT[filter]}
             </p>
-            <button onClick={() => { setPicking(null); setFilter("all"); }} aria-label="Clear" className={iconButton + " text-lg hover:bg-amber-300/40"}>
+            <button onClick={() => { setPicking(null); setFilter("all"); }} aria-label={t("Clear")} className={iconButton + " text-lg hover:bg-amber-300/40"}>
               <Icon name="close" />
             </button>
           </div>
@@ -212,10 +213,10 @@ function KhataPage() {
         {shown.length === 0 ? (
           <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
             {list.length === 0
-              ? "Your khata is empty. Tap Customer to add the first one."
+              ? t("Your khata is empty. Tap Customer to add the first one.")
               : filter === "due"
-                ? "No payment dates set. Open a customer, tap Reminder and choose a due date."
-                : "Nothing matches."}
+                ? t("No payment dates set. Open a customer, tap Reminder and choose a due date.")
+                : t("Nothing matches.")}
           </p>
         ) : (
           <ul className="mt-2">
@@ -229,9 +230,9 @@ function KhataPage() {
                     <span className="block truncate font-semibold">{c.name}</span>
                     <RowNote party={c} />
                   </span>
-                  <span className={"text-right " + (c.balance > 0 ? "text-emerald-600 dark:text-emerald-400" : c.balance < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400")}>
+                  <span className={"text-end " + (c.balance > 0 ? "text-emerald-600 dark:text-emerald-400" : c.balance < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400")}>
                     <span className="block text-[17px] font-bold whitespace-nowrap tabular-nums">{num(Math.abs(c.balance))}</span>
-                    <span className="block text-[13px]">{c.balance > 0 ? "to get" : c.balance < 0 ? "to give" : "settled"}</span>
+                    <span className="block text-[13px]">{c.balance > 0 ? t("to get") : c.balance < 0 ? t("to give") : t("settled")}</span>
                   </span>
                 </Link>
               </li>
@@ -244,33 +245,31 @@ function KhataPage() {
 }
 
 const FILTER_TEXT = {
-  due: "Customers with a payment date. Tap one to send a reminder.",
-  lena: "Showing who owes you",
-  dena: "Showing who you owe",
-  settled: "Showing settled accounts",
+  due: t("Customers with a payment date. Tap one to send a reminder."),
+  lena: t("Showing who owes you"),
+  dena: t("Showing who you owe"),
+  settled: t("Showing settled accounts"),
 };
 
 // 4500 → "4,500" (the list has no room for "Rs" on every row)
-const num = (n) => formatMoney(n).replace("Rs ", "");
-// "2026-12-18" → "18 Dec"
-const shortDate = (d) => formatDate(d).split(" ").slice(0, 2).join(" ");
+const num = (n) => ltr(Number(n).toLocaleString("en-PK"));
 
 const hasDue = (c) => kindOf(c) === "customer" && c.balance > 0 && Boolean(c.dueDate);
 
 // Second line of a row: the payment date if there is one, otherwise phone / last entry
 function RowNote({ party: c }) {
   if (hasDue(c)) {
-    const t = today();
-    const late = c.dueDate < t;
+    const now = today();
+    const late = c.dueDate < now;
     return (
       <span className={"block truncate text-[13px] " + (late ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400")}>
-        {late ? `Overdue since ${shortDate(c.dueDate)}` : c.dueDate === t ? "Due today" : `Due ${shortDate(c.dueDate)}`}
+        {late ? t("Overdue since {0}", formatDayMonth(c.dueDate)) : c.dueDate === now ? t("Due today") : t("Due {0}", formatDayMonth(c.dueDate))}
       </span>
     );
   }
-  const parts = [kindOf(c) === "supplier" ? "Supplier" : c.phone || "No number"];
-  if (c.lastDate) parts.push("last " + shortDate(c.lastDate));
-  return <span className="block truncate text-[13px] text-slate-500 dark:text-slate-400">{parts.join(", ")}</span>;
+  const parts = [kindOf(c) === "supplier" ? t("Supplier") : ltr(c.phone) || t("No number")];
+  if (c.lastDate) parts.push(t("last {0}", formatDayMonth(c.lastDate)));
+  return <span className="block truncate text-[13px] text-slate-500 dark:text-slate-400">{parts.join(t(", "))}</span>;
 }
 
 function Action({ icon, label, color = "bg-indigo-100 text-indigo-600 dark:bg-slate-800 dark:text-indigo-200", on, onClick }) {

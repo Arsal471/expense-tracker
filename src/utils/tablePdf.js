@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
-import { formatDate, today } from "./helpers";
+import { formatDateEn as formatDate, today } from "./helpers";
 
 const BRAND = [10, 104, 112];
 const MARGIN = 14;

@@ -12,6 +12,7 @@ import { formatMoney, formatDate, today } from "../utils/helpers";
 import { showNotice } from "../utils/notice";
 import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, pillClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
+import { t, ltr } from "../i18n";
 
 // 📖 One customer's ledger: give udhaar, receive payment, reminders, PDF
 function CustomerPage() {
@@ -47,13 +48,13 @@ function CustomerPage() {
   );
 
   if (customers.loading || entries.loading || settings.loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Loading...</p>;
+    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
   }
   if (!customer) {
     return (
       <div className={cardClass + " text-center"}>
-        <p className="text-slate-500 dark:text-slate-400">Customer not found.</p>
-        <Link to="/khata" className="mt-3 inline-block text-indigo-600 hover:underline">Back to Khata</Link>
+        <p className="text-slate-500 dark:text-slate-400">{t("Customer not found.")}</p>
+        <Link to="/khata" className="mt-3 inline-block text-indigo-600 hover:underline">{t("Back to Khata")}</Link>
       </div>
     );
   }
@@ -98,8 +99,8 @@ function CustomerPage() {
   function handleSave(e) {
     e.preventDefault();
     const amount = Number(form.amount);
-    if (form.amount === "" || isNaN(amount) || amount <= 0) return setError("Enter an amount greater than 0");
-    if (!form.date) return setError("Please pick a date");
+    if (form.amount === "" || isNaN(amount) || amount <= 0) return setError(t("Enter an amount greater than 0"));
+    if (!form.date) return setError(t("Please pick a date"));
     const data = {
       type: mode,
       amount,
@@ -115,7 +116,7 @@ function CustomerPage() {
     } else {
       addKhataEntry(uid, { ...data, customerId: customer.docId });
       const href = receiptLink(data, bal + (mode === "gave" ? amount : -amount));
-      showNotice({ text: "Entry saved", seconds: 12, action: href ? { label: "Send receipt", href } : undefined });
+      showNotice({ text: t("Entry saved"), seconds: 12, action: href ? { label: t("Send receipt"), href } : undefined });
     }
     navigator.vibrate?.(30);
     close();
@@ -128,19 +129,19 @@ function CustomerPage() {
   }
 
   function handleDeleteEntry(entry) {
-    if (!confirm(`Delete this entry of ${formatMoney(entry.amount)}?`)) return;
+    if (!confirm(t("Delete this entry of {0}?", formatMoney(entry.amount)))) return;
     if (editing?.docId === entry.docId) close();
     deleteKhataEntry(uid, entry.docId);
     const saved = entries.items.find((e) => e.docId === entry.docId); // without the running balance
     showNotice({
-      text: "Entry deleted",
-      action: { label: "Undo", onClick: () => restoreKhataEntry(uid, saved) },
+      text: t("Entry deleted"),
+      action: { label: t("Undo"), onClick: () => restoreKhataEntry(uid, saved) },
       onExpire: () => entry.attachmentId && deleteAttachment(uid, entry.attachmentId),
     });
   }
 
   function handleDelete() {
-    if (confirm(`Delete ${customer.name}? This cannot be undone.`)) {
+    if (confirm(t("Delete {0}? This cannot be undone.", customer.name))) {
       deleteCustomer(uid, customer.docId);
       navigate("/khata");
     }
@@ -161,56 +162,56 @@ function CustomerPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       {/* 👤 Customer + balance */}
       <section>
-        <div className="-ml-3 flex items-center gap-1">
-          <Link to="/khata" aria-label="Back to Khata" className={iconButton}><Icon name="back" /></Link>
+        <div className="-ms-3 flex items-center gap-1">
+          <Link to="/khata" aria-label={t("Back to Khata")} className={iconButton}><Icon name="back" /></Link>
           <h2 className="min-w-0 flex-1 truncate text-xl font-bold">{customer.name}</h2>
           <button onClick={() => (mode === "edit" ? close() : setMode("edit"))} className="min-h-11 rounded-xl px-3 text-[15px] font-semibold text-indigo-600 hover:bg-slate-100 dark:text-indigo-300 dark:hover:bg-slate-800">
-            Edit
+            {t("Edit")}
           </button>
         </div>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          {[customer.phone || "No number", customer.address].filter(Boolean).join(", ")}
+          {[ltr(customer.phone) || t("No number"), customer.address].filter(Boolean).join(t(", "))}
         </p>
         {customer.notes && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{customer.notes}</p>}
 
         <p className="mt-5 text-[15px] text-slate-500 dark:text-slate-400">
-          {bal > 0 ? "You will get" : bal < 0 ? "You will give" : "All settled"}
+          {bal > 0 ? t("You will get") : bal < 0 ? t("You will give") : t("All settled")}
         </p>
         <p className={"text-5xl leading-tight font-extrabold tracking-tighter tabular-nums " + (bal > 0 ? "text-emerald-600 dark:text-emerald-400" : bal < 0 ? "text-rose-600 dark:text-rose-400" : "")}>
           {formatMoney(Math.abs(bal))}
         </p>
         {due && (
           <p className={"mt-1 text-sm font-semibold " + (due < today() ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400")}>
-            {due < today() ? `Overdue since ${formatDate(due)}` : due === today() ? "Due today" : `Due ${formatDate(due)}`}
+            {due < today() ? t("Overdue since {0}", formatDate(due)) : due === today() ? t("Due today") : t("Due {0}", formatDate(due))}
           </p>
         )}
 
         {/* Actions */}
         <div className="mt-5 grid grid-cols-2 gap-2.5">
-          <button onClick={() => openForm("gave")} className={gaveButton}><EntryLabel icon="up" text={words.gave} /></button>
-          <button onClick={() => openForm("got")} className={gotButton}><EntryLabel icon="down" text={words.got} /></button>
+          <button onClick={() => openForm("gave")} className={gaveButton}><EntryLabel icon="up" text={t(words.gave)} /></button>
+          <button onClick={() => openForm("got")} className={gotButton}><EntryLabel icon="down" text={t(words.got)} /></button>
         </div>
         <div className="mt-2.5 flex flex-wrap gap-2.5">
           {kindOf(customer) === "customer" && (
             <button onClick={() => (mode === "remind" ? close() : setMode("remind"))} className={secondaryButton + " flex-1"}>
-              <Icon name="send" /> Reminder
+              <Icon name="send" /> {t("Reminder")}
             </button>
           )}
           <button onClick={handlePdf} disabled={exporting} className={secondaryButton + " flex-1 disabled:opacity-50"}>
-            {exporting ? "Preparing..." : <><Icon name="download" /> Ledger PDF</>}
+            {exporting ? t("Preparing...") : <><Icon name="download" /> {t("Ledger PDF")}</>}
           </button>
           {customer.count === 0 && ledger.length === 0 && (
             <button onClick={handleDelete} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">
-              <Icon name="trash" /> Delete
+              <Icon name="trash" /> {t("Delete")}
             </button>
           )}
         </div>
 
         <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
           {[
-            ["Opening" + (opening > 0 ? " (to get)" : opening < 0 ? " (to give)" : ""), formatMoney(Math.abs(opening))],
-            [words.gaveShort, formatMoney(customer.gave)],
-            [words.gotShort, formatMoney(customer.got)],
+            [opening > 0 ? t("Opening (to get)") : opening < 0 ? t("Opening (to give)") : t("Opening"), formatMoney(Math.abs(opening))],
+            [t(words.gaveShort), formatMoney(customer.gave)],
+            [t(words.gotShort), formatMoney(customer.got)],
           ].map(([label, value]) => (
             <div key={label}>
               <dt className="text-[13px] text-slate-500 dark:text-slate-400">{label}</dt>
@@ -230,7 +231,7 @@ function CustomerPage() {
           <CustomerForm
             initial={customer}
             parties={customers.items}
-            submitLabel="Save changes"
+            submitLabel={t("Save changes")}
             onCancel={close}
             onSubmit={(data) => {
               updateCustomer(uid, customer.docId, data);
@@ -244,13 +245,13 @@ function CustomerPage() {
       {(mode === "gave" || mode === "got") && (
         <section key={editing?.docId || "new"} className={cardClass}>
           <h3 className="mb-3 text-lg font-bold">
-            {editing ? "Edit entry" : (mode === "gave" ? words.gave : words.got) + ", " + customer.name}
+            {editing ? t("Edit entry") : t(mode === "gave" ? words.gave : words.got) + t(", ") + customer.name}
           </h3>
           {editing && (
             <div className="mb-3 flex flex-wrap gap-2">
               {["gave", "got"].map((type) => (
                 <button key={type} type="button" aria-pressed={mode === type} onClick={() => setMode(type)} className={pillClass(mode === type)}>
-                  {words[type]}
+                  {t(words[type])}
                 </button>
               ))}
             </div>
@@ -258,45 +259,45 @@ function CustomerPage() {
           <form onSubmit={handleSave} className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className={labelClass}>Amount (Rs)</label>
+                <label className={labelClass}>{t("Amount (Rs)")}</label>
                 <input name="amount" inputMode="decimal" value={form.amount} onChange={handleChange} className={inputClass} autoFocus />
               </div>
               <div>
-                <label className={labelClass}>Date</label>
+                <label className={labelClass}>{t("Date")}</label>
                 <input name="date" type="date" value={form.date} max={today()} onChange={handleChange} className={inputClass} />
               </div>
             </div>
             {mode === words.methodOn && (
               <div>
-                <label className={labelClass}>Payment method</label>
+                <label className={labelClass}>{t("Payment method")}</label>
                 <select name="method" value={form.method} onChange={handleChange} className={inputClass}>
-                  {PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}
+                  {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{t(m)}</option>)}
                 </select>
               </div>
             )}
             <div>
-              <label className={labelClass}>Description (optional)</label>
-              <input name="note" value={form.note} onChange={handleChange} className={inputClass} placeholder={mode === words.methodOn ? "e.g. partial payment" : "e.g. 2 bags of rice"} />
+              <label className={labelClass}>{t("Description (optional)")}</label>
+              <input name="note" value={form.note} onChange={handleChange} className={inputClass} placeholder={mode === words.methodOn ? t("e.g. partial payment") : t("e.g. 2 bags of rice")} />
             </div>
             {form.attachmentId ? (
               <div>
-                <p className={labelClass}>Receipt photo</p>
+                <p className={labelClass}>{t("Receipt photo")}</p>
                 <div className="flex items-center gap-2">
                   <AttachmentButton uid={uid} id={form.attachmentId} />
                   <button type="button" onClick={() => setForm({ ...form, attachmentId: "" })} className="py-2 text-sm font-medium text-rose-600 hover:underline dark:text-rose-400">
-                    Remove photo
+                    {t("Remove photo")}
                   </button>
                 </div>
               </div>
             ) : (
               <AttachmentPicker value={form.receipt} onChange={(receipt) => setForm({ ...form, receipt })} />
             )}
-            {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+            {error && <p className="text-sm text-rose-600 dark:text-rose-400">{t(error)}</p>}
             <div className="flex gap-2">
               <button type="submit" className={"flex-1 " + (mode === "gave" ? gaveButton : gotButton)}>
-                {editing ? "Save changes" : "Save"}
+                {editing ? t("Save changes") : t("Save")}
               </button>
-              <button type="button" onClick={close} className={secondaryButton}>Cancel</button>
+              <button type="button" onClick={close} className={secondaryButton}>{t("Cancel")}</button>
             </div>
           </form>
         </section>
@@ -305,40 +306,39 @@ function CustomerPage() {
       {/* 📜 Ledger */}
       <section>
         <h3 className={headingClass}>
-          History ({ledger.length})
+          {t("History ({0})", ledger.length)}
         </h3>
         {ledger.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">No entries yet.</p>
+          <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">{t("No entries yet.")}</p>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-800">
             {[...ledger].reverse().map((e) => (
               <li key={e.docId} className={"flex items-center justify-between gap-3 py-3 " + (e.reversed ? "opacity-50" : "")}>
                 <div className="min-w-0">
                   <p className={"font-semibold " + (e.reversed ? "line-through" : "")}>
-                    {e.note || (e.type === "gave" ? words.gaveNote : words.gotNote)}
+                    {e.note || t(e.type === "gave" ? words.gaveNote : words.gotNote)}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatDate(e.date)}{e.method ? ` · ${e.method}` : ""} · bal {balanceText(e.running, formatMoney)}
-                    {e.reversed && " · reversed"}
+                    {[formatDate(e.date), e.method && t(e.method), t("bal {0}", balanceText(e.running, formatMoney)), e.reversed && t("reversed")].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-2">
-                  <span className={"whitespace-nowrap font-semibold tabular-nums " + (e.type === "gave" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")}>
+                  <span dir="ltr" className={"whitespace-nowrap font-semibold tabular-nums " + (e.type === "gave" ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")}>
                     {e.type === "gave" ? "−" : "+"}{formatMoney(e.amount)}
                   </span>
-                  <div className="-mr-2.5 flex items-center">
+                  <div className="-me-2.5 flex items-center">
                     {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} />}
                     {!e.reversed && customer.phone && (
-                      <a href={receiptLink(e, bal)} target="_blank" rel="noreferrer" aria-label="Send receipt on WhatsApp" title="Send receipt on WhatsApp" className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
+                      <a href={receiptLink(e, bal)} target="_blank" rel="noreferrer" aria-label={t("Send receipt on WhatsApp")} title={t("Send receipt on WhatsApp")} className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
                         <Icon name="chat" />
                       </a>
                     )}
                     {!e.reversed && (
-                      <button onClick={() => openEdit(e)} aria-label="Edit entry" title="Edit entry" className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
+                      <button onClick={() => openEdit(e)} aria-label={t("Edit entry")} title={t("Edit entry")} className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
                         <Icon name="edit" />
                       </button>
                     )}
-                    <button onClick={() => handleDeleteEntry(e)} aria-label="Delete entry" title="Delete entry" className="rounded-xl p-2.5 text-slate-500 hover:bg-rose-100 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-500/20">
+                    <button onClick={() => handleDeleteEntry(e)} aria-label={t("Delete entry")} title={t("Delete entry")} className="rounded-xl p-2.5 text-slate-500 hover:bg-rose-100 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-500/20">
                       <Icon name="trash" />
                     </button>
                   </div>
@@ -358,7 +358,7 @@ function EntryLabel({ icon, text }) {
   return (
     <>
       <span className="block text-[17px] leading-tight"><Icon name={icon} /> {main}</span>
-      <span className="block text-[13px] font-medium first-letter:uppercase">{extra.replace(")", "")}</span>
+      <span className="block text-[13px] font-medium ltr:first-letter:uppercase">{extra.replace(")", "")}</span>
     </>
   );
 }

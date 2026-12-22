@@ -7,8 +7,9 @@ import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today, startOfWeek } from "../utils/helpers";
 import { cardClass, gaveButton, inputClass, labelClass, outButton, pillClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
+import { t, tAuto } from "../i18n";
 
-const SOURCE_TAG = { cashbook: "", expense: "Expense", khata: "Khata" };
+const SOURCE_TAG = { cashbook: "", expense: t("Expense"), khata: t("Khata") };
 
 // 💵 Cashbook: Closing = Opening + Cash In − Cash Out
 function CashbookPage() {
@@ -34,7 +35,7 @@ function CashbookPage() {
     period === "day"
       ? [day, day, formatDate(day)]
       : period === "week"
-        ? [startOfWeek(), today(), "This week"]
+        ? [startOfWeek(), today(), t("This week")]
         : [...monthRange(month), formatMonth(month)];
 
   const summary = cashSummary(flows, from, to);
@@ -53,15 +54,15 @@ function CashbookPage() {
   function handleSave(e) {
     e.preventDefault();
     const amount = Number(form.amount);
-    if (form.amount === "" || isNaN(amount) || amount <= 0) return setError("Enter an amount greater than 0");
-    if (!form.date) return setError("Please pick a date");
+    if (form.amount === "" || isNaN(amount) || amount <= 0) return setError(t("Enter an amount greater than 0"));
+    if (!form.date) return setError(t("Please pick a date"));
     addBusinessEntry(uid, { kind: mode, amount, category: form.category, date: form.date, method: "Cash", note: form.note.trim() });
     navigator.vibrate?.(30);
     setMode(null);
   }
 
   function handleReverse(f) {
-    if (confirm(`Reverse this ${formatMoney(f.amount)} entry? It stays in history but no longer counts.`)) {
+    if (confirm(t("Reverse this {0} entry? It stays in history but no longer counts.", formatMoney(f.amount)))) {
       reverseBusinessEntry(uid, f.docId);
     }
   }
@@ -83,7 +84,7 @@ function CashbookPage() {
   }
 
   if (business.loading || khata.loading || parties.loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">Loading...</p>;
+    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
   }
 
   return (
@@ -94,7 +95,7 @@ function CashbookPage() {
           {["day", "week", "month"].map((p) => (
             <button key={p} onClick={() => setPeriod(p)}
               className={pillClass(period === p)}>
-              {p === "day" ? "Daily" : p === "week" ? "Weekly" : "Monthly"}
+              {p === "day" ? t("Daily") : p === "week" ? t("Weekly") : t("Monthly")}
             </button>
           ))}
         </div>
@@ -104,57 +105,57 @@ function CashbookPage() {
         {period === "month" && (
           <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inputClass + " max-w-44"} />
         )}
-        <button onClick={exportCsv} className={secondaryButton + " ml-auto px-3 py-1.5 text-xs"}><Icon name="download" /> CSV</button>
+        <button onClick={exportCsv} className={secondaryButton + " ms-auto px-3 py-1.5 text-xs"}><Icon name="download" /> CSV</button>
       </div>
 
       {/* Summary */}
       <div>
-        <p className="text-[15px] text-slate-500 dark:text-slate-400">Closing cash</p>
+        <p className="text-[15px] text-slate-500 dark:text-slate-400">{t("Closing cash")}</p>
         <p className={"text-5xl leading-tight font-extrabold tracking-tighter tabular-nums " + (summary.closing < 0 ? "text-rose-600 dark:text-rose-400" : "")}>
           {formatMoney(summary.closing)}
         </p>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Opening cash {formatMoney(summary.opening)}</p>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("Opening cash {0}", formatMoney(summary.opening))}</p>
         <div className="mt-4 grid grid-cols-2 gap-1">
-          <Box label="Cash in" value={summary.cashIn} cls="rounded-l-2xl rounded-r bg-indigo-600" />
-          <Box label="Cash out" value={summary.cashOut} cls="rounded-l rounded-r-2xl bg-rose-600" />
+          <Box label={t("Cash in")} value={summary.cashIn} cls="rounded-s-2xl rounded-e bg-indigo-600" />
+          <Box label={t("Cash out")} value={summary.cashOut} cls="rounded-s rounded-e-2xl bg-rose-600" />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <button onClick={() => openForm("in")} className={gaveButton}><Icon name="down" /> Cash In</button>
-        <button onClick={() => openForm("out")} className={outButton}><Icon name="up" /> Cash Out</button>
+        <button onClick={() => openForm("in")} className={gaveButton}><Icon name="down" /> {t("Cash In")}</button>
+        <button onClick={() => openForm("out")} className={outButton}><Icon name="up" /> {t("Cash Out")}</button>
       </div>
 
       {mode && (
         <section className={cardClass}>
           <h3 className={"mb-3 text-lg font-bold"}>
-            {mode === "in" ? "Cash In" : "Cash Out"}
+            {mode === "in" ? t("Cash In") : t("Cash Out")}
           </h3>
           <form onSubmit={handleSave} className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className={labelClass}>Amount (Rs)</label>
+                <label className={labelClass}>{t("Amount (Rs)")}</label>
                 <input name="amount" inputMode="decimal" value={form.amount} onChange={handleChange} className={inputClass} autoFocus />
               </div>
               <div>
-                <label className={labelClass}>Date</label>
+                <label className={labelClass}>{t("Date")}</label>
                 <input name="date" type="date" value={form.date} max={today()} onChange={handleChange} className={inputClass} />
               </div>
             </div>
             <div>
-              <label className={labelClass}>Category</label>
+              <label className={labelClass}>{t("Category")}</label>
               <select name="category" value={form.category} onChange={handleChange} className={inputClass}>
-                {(mode === "in" ? CASH_IN_CATEGORIES : CASH_OUT_CATEGORIES).map((c) => <option key={c}>{c}</option>)}
+                {(mode === "in" ? CASH_IN_CATEGORIES : CASH_OUT_CATEGORIES).map((c) => <option key={c} value={c}>{t(c)}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelClass}>Description (optional)</label>
+              <label className={labelClass}>{t("Description (optional)")}</label>
               <input name="note" value={form.note} onChange={handleChange} className={inputClass} />
             </div>
-            {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+            {error && <p className="text-sm text-rose-600 dark:text-rose-400">{t(error)}</p>}
             <div className="flex gap-2">
-              <button type="submit" className={"flex-1 " + (mode === "in" ? gaveButton : outButton)}>Save</button>
-              <button type="button" onClick={() => setMode(null)} className={secondaryButton}>Cancel</button>
+              <button type="submit" className={"flex-1 " + (mode === "in" ? gaveButton : outButton)}>{t("Save")}</button>
+              <button type="button" onClick={() => setMode(null)} className={secondaryButton}>{t("Cancel")}</button>
             </div>
           </form>
         </section>
@@ -163,31 +164,31 @@ function CashbookPage() {
       <section className={cardClass}>
         <h3 className="mb-1 text-lg font-bold tracking-tight">{title}</h3>
         <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-          Includes cash expenses and cash payments from the khata automatically.
+          {t("Includes cash expenses and cash payments from the khata automatically.")}
         </p>
         {shown.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">No cash entries in this period.</p>
+          <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">{t("No cash entries in this period.")}</p>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-800">
             {shown.map((f) => (
               <li key={f.key} className={"flex items-center justify-between gap-3 py-3 " + (f.reversed ? "opacity-50" : "")}>
                 <div className="min-w-0">
                   <p className={"text-sm font-medium " + (f.reversed ? "line-through" : "")}>
-                    {f.label}
+                    {f.note || tAuto(t(f.label))}
                     {SOURCE_TAG[f.source] && (
-                      <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 dark:bg-slate-800">{SOURCE_TAG[f.source]}</span>
+                      <span className="ms-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 dark:bg-slate-800">{SOURCE_TAG[f.source]}</span>
                     )}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatDate(f.date)} · {f.category}{f.reversed && " · reversed"}
+                    {[formatDate(f.date), t(f.category), f.reversed && t("reversed")].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={"whitespace-nowrap font-semibold tabular-nums " + (f.dir === "in" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
+                  <span dir="ltr" className={"whitespace-nowrap font-semibold tabular-nums " + (f.dir === "in" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
                     {f.dir === "in" ? "+" : "−"}{formatMoney(f.amount)}
                   </span>
                   {f.source === "cashbook" && !f.reversed ? (
-                    <button onClick={() => handleReverse(f)} title="Reverse (undo) this entry" className="rounded p-2.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><Icon name="undo" /></button>
+                    <button onClick={() => handleReverse(f)} title={t("Reverse (undo) this entry")} className="rounded p-2.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><Icon name="undo" /></button>
                   ) : (
                     <span className="w-9" />
                   )}
