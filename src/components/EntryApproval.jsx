@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Badge from "./Badge";
 import { useSharedKhata } from "../hooks/useSharedKhata";
 import { formatDate, formatMoney, formatTime } from "../utils/helpers";
 import { PARTY } from "../utils/khata";
@@ -19,9 +20,10 @@ export function EntryApproval({ entry, name, words = PARTY.customer }) {
   return (
     <div className="mt-1 text-sm">
       {(waiting || rejected) && (
-        <div className={"rounded-xl px-3 py-2 " + (waiting ? "bg-amber-100 text-indigo-900 dark:bg-amber-500/15 dark:text-amber-100" : "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300")}>
-          <p className="font-semibold">
-            {waiting ? (mine ? t("Pending: waiting for {0}", name) : t("Pending: waiting for you")) : t("Rejected")}
+        <div className={"rounded-xl px-3 py-2 " + (waiting ? "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-100" : "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300")}>
+          <p className="mb-1 flex flex-wrap items-center gap-2 font-semibold">
+            <Badge status={approval} />
+            {waiting && (mine ? t("Waiting for {0}", name) : t("Waiting for you"))}
           </p>
           {removing && <p>{mine ? t("You want to delete this entry.") : t("{0} wants to delete this entry.", name)}</p>}
           {change && <Change from={entry} to={change} words={words} />}
@@ -33,6 +35,7 @@ export function EntryApproval({ entry, name, words = PARTY.customer }) {
           {mine && (waiting || rejected) && <TakeBack entry={entry} />}
         </div>
       )}
+      {approval === "accepted" && <Badge status="accepted" />}
       {entry.history.length > 1 && <History entry={entry} name={name} words={words} />}
     </div>
   );

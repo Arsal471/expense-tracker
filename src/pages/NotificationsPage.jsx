@@ -10,6 +10,7 @@ import { formatMoney, formatTime } from "../utils/helpers";
 import { headingClass, pillClass } from "../constants/styles";
 import Icon from "../components/Icon";
 import { t } from "../i18n";
+import Loading from "../components/Loading";
 
 const ICON = { invite: "user", khata: "book", payment: "down", loan: "swap", expense: "receipt" };
 const CHANNEL = { whatsapp_auto: "WhatsApp (sent)", push: "Push notification", app: "Inside the app", whatsapp: "WhatsApp (opened)", sms: "SMS (opened)" };
@@ -24,7 +25,7 @@ function NotificationsPage() {
   const [tab, setTab] = useState("received"); // received | sent
   const { list, loading, unread, markRead, markAllRead } = useNotifications(user.uid);
 
-  if (loading) return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
+  if (loading) return <Loading />;
 
   return (
     <div className="mx-auto max-w-2xl">

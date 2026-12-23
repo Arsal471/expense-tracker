@@ -7,15 +7,17 @@ import { hasPin, setPin, checkPin, removePin } from "../utils/pin";
 import { formatPhone } from "../utils/khata";
 import LanguageSwitch from "../components/LanguageSwitch";
 import PinInput from "../components/PinInput";
+import { showDone } from "../utils/notice";
 import Icon from "../components/Icon";
 import { ask } from "../utils/ask";
 import { t } from "../i18n";
+import Loading from "../components/Loading";
 
 // ⚙️ Business name, phone and the reminder message
 function SettingsPage() {
   const { user } = useAuth();
   const settings = useSettings(user);
-  if (settings.loading) return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
+  if (settings.loading) return <Loading />;
   // key: start the form again once saved values arrive from the cloud
   return (
     <div className="mx-auto max-w-xl space-y-6">
@@ -170,7 +172,6 @@ function SettingsForm({ uid, settings }) {
     paymentDetails: settings.paymentDetails,
     reminderTemplate: settings.reminderTemplate,
   });
-  const [message, setMessage] = useState("");
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -183,9 +184,8 @@ function SettingsForm({ uid, settings }) {
       businessPhone: formatPhone(form.businessPhone),
       paymentDetails: form.paymentDetails.trim(),
       reminderTemplate: isDefaultTemplate(form.reminderTemplate.trim()) ? "" : form.reminderTemplate.trim(),
-    }).catch((err) => console.error(err));
-    setMessage(t("Saved"));
-    setTimeout(() => setMessage(""), 3000);
+    });
+    showDone(t("Saved"));
   }
 
   return (
@@ -220,7 +220,6 @@ function SettingsForm({ uid, settings }) {
         <div className="flex items-center gap-2">
           <button type="submit" className={primaryButton}>{t("Save")}</button>
           <button type="button" onClick={() => setForm({ ...form, reminderTemplate: DEFAULT_TEMPLATE })} className={secondaryButton}>{t("Reset message")}</button>
-          {message && <span className="text-sm text-emerald-600 dark:text-emerald-400">{t(message)}</span>}
         </div>
       </form>
     </section>

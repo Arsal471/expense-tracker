@@ -22,12 +22,13 @@ import { counts, formatPhone, getCustomerBalances, getLedger, payRecord, opening
 import { formatMoney, formatDate, today } from "../utils/helpers";
 import { SORTS, viewLedger } from "../utils/ledgerView";
 import { linkUrl } from "../utils/links";
-import { showNotice } from "../utils/notice";
-import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, pillClass, secondaryButton } from "../constants/styles";
+import { showDone, showNotice } from "../utils/notice";
+import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, pillClass, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 import { currencyMark } from "../utils/currency";
 import { ask, listed } from "../utils/ask";
 import { t, ltr } from "../i18n";
+import Loading from "../components/Loading";
 
 // Which entries can be chosen to delete together: not the other person's new ones, nor those already asked for
 const canDelete = (e) => !e.shareId || (e.counted ? !(e.removing && e.approval === "pending") : e.mine);
@@ -87,7 +88,7 @@ function CustomerPage() {
   }, [mode, loading]);
 
   if (loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
+    return <Loading />;
   }
   if (!customer) {
     return (
@@ -152,7 +153,7 @@ function CustomerPage() {
       const entry = { type: mode, amount, date: form.date, note: form.note.trim(), method: mode === words.methodOn ? form.method : "", attachmentId: form.attachmentId || "" };
       if (editing) together.edit(editing, { ...entry, dueDate: editing.dueDate }, form.receipt);
       else together.add(live, { ...entry, dueDate: mode === "got" && isCustomer && bal > 0 ? customer.dueDate || "" : "" }, form.receipt);
-      showNotice({ text: t("Sent to {0}. It counts after they accept it.", customer.name) });
+      showDone(t("Sent to {0}. It counts after they accept it.", customer.name));
       navigator.vibrate?.(30);
       return close();
     }
@@ -174,9 +175,10 @@ function CustomerPage() {
       addKhataEntry(uid, { ...data, customerId: customer.docId, dueDate });
       if (dueDate && amount >= bal) updateCustomer(uid, customer.docId, { dueDate: "" }); // all paid, so nothing is due
       const actions = messageActions(uid, { phone: customer.phone, text: receiptText(data, bal + (mode === "gave" ? amount : -amount)), name: customer.name, customerId: customer.docId, event: "add", amount });
-      showNotice({ text: actions.length ? t("Entry saved. Send receipt:") : t("Entry saved"), seconds: 12, actions });
+      showNotice({ tone: "success", text: actions.length ? t("Entry saved. Send receipt:") : t("Entry saved"), seconds: 12, actions });
     }
     navigator.vibrate?.(30);
+    if (editing) showDone(t("Changes saved"));
     close();
   }
 
@@ -188,10 +190,15 @@ function CustomerPage() {
   async function handleDeleteEntry(entry) {
     const question = { text: t("Delete this entry of {0}?", formatMoney(entry.amount)), detail: [customer.name, entry.note, formatDate(entry.date)].filter(Boolean).join(" · ") };
     if (entry.shareId) {
-      if (!entry.counted) return (await ask(question)) && together.withdraw(entry);
+      if (!entry.counted) {
+        if (!(await ask(question))) return;
+        together.withdraw(entry);
+        return showDone(t("Entry deleted"));
+      }
       if (!(await ask({ ...question, text: t("Ask {0} to delete this entry of {1}? It stays until they accept.", customer.name, formatMoney(entry.amount)) }))) return;
       if (editing?.docId === entry.docId) close();
-      return together.remove(entry);
+      together.remove(entry);
+      return showDone(t("Asked {0} to delete the entry", customer.name));
     }
     if (!(await ask(question))) return;
     if (editing?.docId === entry.docId) close();
@@ -240,6 +247,7 @@ function CustomerPage() {
     if (await ask({ text: t("Delete {0}? This cannot be undone.", customer.name) })) {
       deleteCustomer(uid, customer.docId);
       if (tokens.length) removeLinks(tokens).catch((err) => console.error("Link:", err));
+      showDone(t("{0} deleted", customer.name));
       navigate("/khata");
     }
   }
@@ -385,6 +393,7 @@ function CustomerPage() {
             onSubmit={(data) => {
               updateCustomer(uid, customer.docId, data);
               close();
+              showDone(t("Changes saved"));
             }}
           />
         </section>
@@ -443,7 +452,7 @@ function CustomerPage() {
             )}
             {error && <p className="text-sm text-rose-600 dark:text-rose-400">{t(error)}</p>}
             <div className="flex gap-2">
-              <button type="submit" className={"flex-1 " + (mode === "gave" ? gaveButton : gotButton)}>
+              <button type="submit" className={primaryButton + " flex-1"}>
                 {editing ? t("Save changes") : t("Save")}
               </button>
               <button type="button" onClick={close} className={secondaryButton}>{t("Cancel")}</button>

@@ -10,10 +10,13 @@ import { formatPhone, getCustomerBalances, getKhataTotals, kindOf, PARTY, phoneM
 import { getCashFlows, cashSummary, sumExpenses } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDayMonth, today } from "../utils/helpers";
-import { cardClass, headingClass, iconButton, inputClass, pillClass } from "../constants/styles";
+import { cardClass, gaveTint, getTint, gotTint, headingClass, iconButton, inputClass, oweTint, pillClass } from "../constants/styles";
 import Icon from "../components/Icon";
 import { LiveBadge } from "../components/KhataActions";
 import { t, ltr } from "../i18n";
+import Loading from "../components/Loading";
+import CloudError from "../components/CloudError";
+import { showDone } from "../utils/notice";
 
 // 📒 Digital Khata: all customers with their balances
 function KhataPage() {
@@ -115,11 +118,12 @@ function KhataPage() {
   function handleAdd(data) {
     const id = addCustomer(uid, data);
     setAdding(false);
+    showDone(t("{0} added", data.name));
     navigate("/khata/" + id);
   }
 
   if (customers.loading || entries.loading || business.loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading khata...")}</p>;
+    return <Loading text={t("Loading khata...")} />;
   }
 
   const error = customers.error || entries.error || business.error;
@@ -151,11 +155,7 @@ function KhataPage() {
     <div className="lg:grid lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start lg:gap-12">
       {/* 💰 Business dashboard */}
       <section>
-        {error && (
-          <p className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-            {t("Could not reach the cloud database ({0}). Check that Firestore is enabled and its rules are published.", error.code)}
-          </p>
-        )}
+        <CloudError error={error} />
 
         <Link to="/cashbook" className="block">
           <p className="text-[15px] text-slate-500 dark:text-slate-400">{t("Cash in hand")}</p>
@@ -168,19 +168,19 @@ function KhataPage() {
         </Link>
 
         <div className="mt-5 grid gap-1" style={{ gridTemplateColumns: `${getShare}fr ${100 - getShare}fr` }}>
-          <button onClick={() => setFilter(filter === "lena" ? "all" : "lena")} aria-pressed={filter === "lena"} className="min-w-0 rounded-s-2xl rounded-e bg-indigo-600 px-4 py-3 text-start text-white transition hover:bg-indigo-700">
+          <button onClick={() => setFilter(filter === "lena" ? "all" : "lena")} aria-pressed={filter === "lena"} className={"min-w-0 rounded-s-2xl rounded-e px-4 py-3 text-start transition hover:brightness-95 " + getTint}>
             <span className="block text-sm">{t("You will get")}</span>
             <span className="block text-xl leading-tight font-bold tracking-tight tabular-nums">{formatMoney(totals.receivable)}</span>
           </button>
-          <button onClick={() => setFilter(filter === "dena" ? "all" : "dena")} aria-pressed={filter === "dena"} className="min-w-0 rounded-s rounded-e-2xl bg-rose-600 px-4 py-3 text-start text-white transition hover:bg-rose-700">
+          <button onClick={() => setFilter(filter === "dena" ? "all" : "dena")} aria-pressed={filter === "dena"} className={"min-w-0 rounded-s rounded-e-2xl px-4 py-3 text-start transition hover:brightness-95 " + oweTint}>
             <span className="block text-sm">{t("You will give")}</span>
             <span className="block text-xl leading-tight font-bold tracking-tight tabular-nums">{formatMoney(totals.payable)}</span>
           </button>
         </div>
 
         <div className="mt-6 grid grid-cols-4 gap-2">
-          <Action icon="up" label={t("You gave")} color="bg-indigo-600 text-white" on={picking === "gave"} onClick={() => startEntry("gave")} />
-          <Action icon="down" label={t("You got")} color="bg-amber-400 text-indigo-900" on={picking === "got"} onClick={() => startEntry("got")} />
+          <Action icon="up" label={t("You gave")} color={gaveTint} on={picking === "gave"} onClick={() => startEntry("gave")} />
+          <Action icon="down" label={t("You got")} color={gotTint} on={picking === "got"} onClick={() => startEntry("got")} />
           <Action icon="plus" label={t("Customer")} on={adding} onClick={() => (adding ? setAdding(false) : openForm())} />
           <Action icon="send" label={t("Remind")} on={filter === "due"} onClick={showDue} />
         </div>
@@ -275,7 +275,7 @@ function KhataPage() {
           <ul className="mt-2">
             {shown.map((c) => (
               <li key={c.docId}>
-                <Link to={"/khata/" + c.docId + rowQuery} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-3.5 transition hover:bg-slate-50 dark:hover:bg-slate-900">
+                <Link to={"/khata/" + c.docId + rowQuery} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-3.5 transition hover:bg-slate-100 dark:hover:bg-slate-900">
                   <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-600 uppercase dark:bg-slate-800 dark:text-indigo-300">
                     {c.name[0]}
                   </span>

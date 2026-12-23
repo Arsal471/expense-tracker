@@ -10,16 +10,18 @@ import { NOTIFY_TYPES, notifyPrefs } from "../utils/notifications";
 import { getAuthError } from "../utils/authErrors";
 import { stopPush } from "../utils/push";
 import LanguageSwitch from "../components/LanguageSwitch";
+import { showDone } from "../utils/notice";
 import Icon from "../components/Icon";
 import { cardClass, inputClass, labelClass, pillClass, primaryButton, secondaryButton } from "../constants/styles";
 import { ask } from "../utils/ask";
 import { t, ltr } from "../i18n";
+import Loading from "../components/Loading";
 
 // 👤 The user: photo, name, phone, password, preferences, log out
 function ProfilePage() {
   const { user } = useAuth();
   const settings = useSettings(user);
-  if (settings.loading) return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
+  if (settings.loading) return <Loading />;
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <Photo user={user} />
@@ -93,8 +95,9 @@ function PersonalInfo({ user, phone: savedPhone }) {
     setBusy(true);
     try {
       if (name.trim() !== user.displayName) await updateName(name.trim());
-      if (formatPhone(phone) !== savedPhone) saveSettings(user.uid, { phone: formatPhone(phone) }).catch(console.error);
-      setMessage({ text: t("Saved"), ok: true });
+      if (formatPhone(phone) !== savedPhone) saveSettings(user.uid, { phone: formatPhone(phone) });
+      setMessage(null);
+      showDone(t("Saved"));
     } catch (err) {
       setMessage({ text: t(getAuthError(err)) });
     } finally {
@@ -186,7 +189,7 @@ function Notifications({ uid, saved }) {
   const [permission, setPermission] = useState(() => ("Notification" in window ? Notification.permission : "unsupported"));
   const prefs = notifyPrefs(saved);
   const onPhone = Boolean(saved.notifications) && permission === "granted";
-  const save = (data) => saveSettings(uid, data).catch(console.error);
+  const save = (data) => saveSettings(uid, data);
 
   async function togglePhone(on) {
     if (!on) {
@@ -237,7 +240,7 @@ function Preferences({ uid, currency }) {
         <div>
           <label className={labelClass} htmlFor="currency">{t("Default currency")}</label>
           {/* BackgroundJobs sees the new value and reloads the app with it */}
-          <select id="currency" value={currency} onChange={(e) => saveSettings(uid, { currency: e.target.value }).catch(console.error)} className={inputClass}>
+          <select id="currency" value={currency} onChange={(e) => saveSettings(uid, { currency: e.target.value })} className={inputClass}>
             {Object.entries(CURRENCIES).map(([code, { name }]) => <option key={code} value={code}>{code} · {t(name)}</option>)}
           </select>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t("Only the sign changes. Amounts are not converted.")}</p>

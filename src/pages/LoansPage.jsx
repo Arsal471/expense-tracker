@@ -15,10 +15,11 @@ import { useUserCollection } from "../hooks/useUserCollection";
 import { cleanEntry } from "../utils/backup";
 import { formatDate, formatMoney, getLoanPeople } from "../utils/helpers";
 import { autoTitle, getLoans, loanMessage, loanTotals, SIDES, sortActive } from "../utils/loans";
-import { showNotice } from "../utils/notice";
+import { showDone, showNotice } from "../utils/notice";
 import { cardClass, headingClass, pillClass, primaryButton } from "../constants/styles";
 import { ask, listed } from "../utils/ask";
 import { t } from "../i18n";
+import Loading from "../components/Loading";
 
 // 🤝 Loans: who has your money (Lent) and whose money you have (Borrowed).
 // Uses the same entries as the Personal page (see utils/loans.js).
@@ -58,7 +59,8 @@ function LoansPage() {
     setAdding(false);
     navigator.vibrate?.(30);
     const actions = tell("loan", data.category, data.amount, data.date, data.amount);
-    if (actions.length) showNotice({ text: t("Saved. Tell {0}:", data.category), seconds: 12, actions });
+    if (actions.length) showNotice({ tone: "success", text: t("Saved. Tell {0}:", data.category), seconds: 12, actions });
+    else showDone(t("Loan added"));
   }
 
   function handlePay(loan, { amount, date }) {
@@ -67,6 +69,7 @@ function LoansPage() {
     navigator.vibrate?.(30);
     const left = loan.left - amount;
     showNotice({
+      tone: "success",
       text: left > 0 ? t("Saved. {0} is left with {1}.", formatMoney(left), loan.person) : t("Loan with {0} is settled. It is in the history now.", loan.person),
       actions: tell("loanPayment", loan.person, amount, date, left),
       seconds: 12,
@@ -102,7 +105,7 @@ function LoansPage() {
   }
 
   if (loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading your data...")}</p>;
+    return <Loading text={t("Loading your data...")} />;
   }
 
   const cards = (list) => (
@@ -115,7 +118,10 @@ function LoansPage() {
           people={people}
           selection={selection}
           onPay={handlePay}
-          onEdit={(l, data) => store.updateEntry(uid, l.id, data)}
+          onEdit={(l, data) => {
+            store.updateEntry(uid, l.id, data);
+            showDone(t("Changes saved"));
+          }}
           onDelete={handleDelete}
           onDeletePayment={async (entry) => {
             if (await ask({ text: t("Delete this payment of {0}?", formatMoney(entry.amount)), detail: entry.category })) remove([entry], t("Payment deleted"));

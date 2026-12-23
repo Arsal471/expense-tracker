@@ -50,8 +50,6 @@ export default {
   "{0} entries": "{0} اندراجات",
   "No internet. Entries are saved on this device and sync when you are back online.":
     "انٹرنیٹ نہیں ہے۔ اندراجات اسی فون میں محفوظ ہیں، انٹرنیٹ آتے ہی کلاؤڈ میں چلے جائیں گے۔",
-  "Could not reach the cloud database ({0}). Check that Firestore is enabled and its rules are published.":
-    "کلاؤڈ سے رابطہ نہیں ہو سکا ({0})۔ دیکھ لیں کہ Firestore چالو ہے اور اس کے rules شائع ہیں۔",
 
   // Menu
   "Personal": "ذاتی",
@@ -574,7 +572,6 @@ export default {
   "Lent list": "دیے ہوئے قرض",
   "Borrowed list": "لیے ہوئے قرض",
   "Settled loans ({0})": "ختم شدہ قرض ({0})",
-  "Settled on {0}": "{0} کو حساب برابر",
   "Who did you lend to?": "کس کو قرض دیا؟",
   "Who did you borrow from?": "کس سے قرض لیا؟",
   "Due date (optional)": "واپسی کی تاریخ (اختیاری)",
@@ -605,7 +602,6 @@ export default {
   "Could not copy. Press and hold the link to copy it.": "کاپی نہیں ہو سکا۔ لنک کو دبا کر رکھیں اور کاپی کریں۔",
   "Turn off link": "لنک بند کریں",
   "Turn off this link? {0} will not be able to open it any more.": "یہ لنک بند کر دیں؟ {0} اسے پھر نہیں کھول سکیں گے۔",
-  "The database does not allow links yet. Publish the new Firestore rules first.": "ڈیٹا بیس میں ابھی لنک کی اجازت نہیں۔ پہلے Firestore کے نئے rules شائع کریں۔",
   "This needs internet. Check your connection and try again.": "اس کے لیے انٹرنیٹ چاہیے۔ کنکشن دیکھ کر دوبارہ کوشش کریں۔",
   "You can see your khata here:": "اپنا کھاتہ یہاں دیکھیں:",
   "Please check it and tap whether it is right or wrong.": "مہربانی کر کے دیکھیں اور بتائیں کہ حساب ٹھیک ہے یا غلط۔",
@@ -641,8 +637,6 @@ export default {
 
   // Shared khata and notifications
   "{0} stopped keeping the khata together. You have your own copy.": "{0} نے مشترکہ کھاتہ بند کر دیا۔ آپ کے پاس اپنی کاپی موجود ہے۔",
-  "Pending: waiting for {0}": "زیرِ انتظار: {0} کے جواب کا انتظار ہے",
-  "Pending: waiting for you": "زیرِ انتظار: آپ کے جواب کا انتظار ہے",
   "Rejected": "مسترد",
   "You want to delete this entry.": "آپ یہ اندراج مٹانا چاہتے ہیں۔",
   "{0} wants to delete this entry.": "{0} یہ اندراج مٹانا چاہتے ہیں۔",
@@ -665,7 +659,6 @@ export default {
   "accepted": "نے منظور کیا",
   "rejected": "نے مسترد کیا",
   "took it back": "نے واپس لے لیا",
-  "The database does not allow shared khata yet. Publish the new Firestore rules first.": "ڈیٹابیس ابھی مشترکہ کھاتے کی اجازت نہیں دیتا۔ پہلے نئے Firestore rules شائع کریں۔",
   "Stop keeping this khata together with {0}? You both keep a copy. Entries that are not accepted yet will not count.": "{0} کے ساتھ مشترکہ کھاتہ بند کریں؟ دونوں کے پاس کاپی رہے گی۔ جو اندراج ابھی منظور نہیں ہوئے وہ شامل نہیں ہوں گے۔",
   "Let's keep our khata together. Open this link, log in and join:": "آئیں اپنا کھاتہ مل کر رکھیں۔ یہ لنک کھولیں، لاگ اِن کریں اور شامل ہو جائیں:",
   "Keep khata together": "مل کر کھاتہ رکھیں",
@@ -818,7 +811,6 @@ export default {
   "Enter a valid email": "درست ای میل لکھیں",
   "This is your own email. Enter the email of {0}.": "یہ آپ کا اپنا ای میل ہے۔ {0} کا ای میل لکھیں۔",
   "Invitation sent to {0}": "{0} کو دعوت بھیج دی گئی",
-  "The database does not allow this yet. Publish the new Firestore rules first.": "ڈیٹابیس ابھی اس کی اجازت نہیں دیتا۔ پہلے نئے Firestore rules شائع کریں۔",
   "Email {0} uses in this app": "{0} کا ای میل جو اس ایپ میں ہے",
   "{0} said no to the invitation. You can send it again.": "{0} نے دعوت سے انکار کر دیا۔ آپ دوبارہ بھیج سکتے ہیں۔",
   "Sent to {0}. It is in their app under Alerts, also if they make their account later.": "{0} کو بھیج دی گئی۔ یہ ان کی ایپ کے الرٹس میں ہے، چاہے وہ اکاؤنٹ بعد میں بنائیں۔",
@@ -849,4 +841,26 @@ export default {
   "Someone": "کسی",
   "No live khata yet. Open a customer, tap Live Khata and invite them. Then you both see the same khata.":
     "ابھی کوئی لائیو کھاتہ نہیں۔ گاہک کھولیں، ”لائیو کھاتہ“ دبائیں اور دعوت بھیجیں۔ پھر دونوں کو ایک ہی کھاتہ نظر آئے گا۔",
+
+  // Messages after saving, loading and errors, status badges
+  "Not saved. Check your internet and try again.": "محفوظ نہیں ہوا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",
+  "Try again": "دوبارہ کوشش کریں",
+  "Saved on this phone, it goes online by itself later.": "ابھی اس فون میں محفوظ ہے، انٹرنیٹ آنے پر خود آن لائن ہو جائے گا۔",
+  "Your data could not be loaded.": "آپ کا ڈیٹا نہیں کھل سکا۔",
+  "Check your internet, then try again. Nothing is deleted.": "انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔ کچھ مٹا نہیں ہے۔",
+  "This did not work. Please try again in a little while.": "یہ نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+  "Entry added": "اندراج شامل ہو گیا",
+  "Entry reversed": "اندراج واپس ہو گیا",
+  "Expense added": "خرچ شامل ہو گیا",
+  "Monthly expense added": "ماہانہ خرچ شامل ہو گیا",
+  "Monthly expense stopped": "ماہانہ خرچ بند ہو گیا",
+  "Loan added": "قرض شامل ہو گیا",
+  "Changes saved": "تبدیلی محفوظ ہو گئی",
+  "{0} added": "{0} کا کھاتہ بن گیا",
+  "{0} deleted": "{0} کا کھاتہ مٹا دیا گیا",
+  "Asked {0} to delete the entry": "{0} سے اندراج مٹانے کی اجازت مانگی ہے",
+  "Pending": "زیرِ انتظار",
+  "Accepted": "منظور",
+  "Waiting for {0}": "{0} کے جواب کا انتظار ہے",
+  "Waiting for you": "آپ کے جواب کا انتظار ہے",
 };

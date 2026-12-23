@@ -18,6 +18,8 @@ import { isBuiltInCategory, isLoan } from "../constants/categories";
 import Icon from "../components/Icon";
 import { ask, listed } from "../utils/ask";
 import { t, tAuto } from "../i18n";
+import Loading from "../components/Loading";
+import CloudError from "../components/CloudError";
 
 // Entry shape: { id, type, title, amount, category, date }
 // type: "expense" | "income" | "saving" | "withdrawal" | "borrow" | "lend" | "repay" | "collect"
@@ -194,17 +196,13 @@ function Tracker({ uid, userName, email }) {
   }, []);
 
   if (loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading your data...")}</p>;
+    return <Loading text={t("Loading your data...")} />;
   }
 
   return (
     <>
       <Toast toast={toast} onDone={hideToast} />
-      {error && (
-        <p className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          {t("Could not reach the cloud database ({0}). Check that Firestore is enabled and its rules are published.", error.code)}
-        </p>
-      )}
+      <CloudError error={error} />
       {migrated > 0 && (
         <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
           {t("{0} old entries from this device were moved to the cloud. They now sync on all your devices.", migrated)}

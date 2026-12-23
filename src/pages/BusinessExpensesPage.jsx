@@ -14,6 +14,8 @@ import Icon from "../components/Icon";
 import { currencyMark } from "../utils/currency";
 import { ask } from "../utils/ask";
 import { t } from "../i18n";
+import Loading from "../components/Loading";
+import { showDone } from "../utils/notice";
 
 // 🧾 Business expenses (kept separate from personal expenses)
 function BusinessExpensesPage() {
@@ -73,6 +75,7 @@ function BusinessExpensesPage() {
         startMonth: form.date.slice(0, 7),
       });
       setForm({ ...blank, method: form.method });
+      showDone(t("Monthly expense added"));
       return;
     }
     addBusinessEntry(uid, {
@@ -81,11 +84,20 @@ function BusinessExpensesPage() {
     });
     navigator.vibrate?.(30);
     setForm({ ...blank, category: form.category === "__new" ? category : form.category, method: form.method });
+    showDone(t("Expense added"));
   }
 
   async function handleReverse(e) {
     if (await ask({ text: t("Reverse this {0} expense? It stays in history but no longer counts.", formatMoney(e.amount)), detail: e.note || t(e.category), yes: t("Reverse") })) {
       reverseBusinessEntry(uid, e.docId);
+      showDone(t("Entry reversed"));
+    }
+  }
+
+  async function handleStop(r) {
+    if (await ask({ text: t('Stop the monthly "{0}" expense? Past entries stay.', r.note || t(r.category)), yes: t("Stop") })) {
+      stopRecurring(uid, r.docId);
+      showDone(t("Monthly expense stopped"));
     }
   }
 
@@ -96,7 +108,7 @@ function BusinessExpensesPage() {
     ]);
   }
 
-  if (business.loading) return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
+  if (business.loading) return <Loading />;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -158,7 +170,7 @@ function BusinessExpensesPage() {
                     {r.note || t(r.category)} <span className="text-xs text-slate-500 dark:text-slate-400">· {t("day {0}", r.day)} · {formatMoney(r.amount)}</span>
                   </span>
                   <button
-                    onClick={async () => (await ask({ text: t('Stop the monthly "{0}" expense? Past entries stay.', r.note || t(r.category)), yes: t("Stop") })) && stopRecurring(uid, r.docId)}
+                    onClick={() => handleStop(r)}
                     className="shrink-0 text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline"
                   >
                     {t("Stop")}
@@ -216,7 +228,7 @@ function BusinessExpensesPage() {
                   <span dir="ltr" className="whitespace-nowrap font-semibold tabular-nums text-rose-600 dark:text-rose-400">−{formatMoney(e.amount)}</span>
                   {e.attachmentId && <AttachmentButton uid={uid} id={e.attachmentId} />}
                   {!e.reversed && (
-                    <button onClick={() => handleReverse(e)} title={t("Reverse (undo) this entry")} className="rounded p-2.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><Icon name="undo" /></button>
+                    <button onClick={() => handleReverse(e)} title={t("Reverse (undo) this entry")} className="grid h-11 w-11 place-items-center rounded-full text-base text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><Icon name="undo" /></button>
                   )}
                 </div>
               </li>

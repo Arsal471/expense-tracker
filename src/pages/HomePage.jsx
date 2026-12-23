@@ -14,8 +14,9 @@ import { categorySlices, getMoves, inRange, periodRange, spendingBars, sumMoves 
 import { formatDate, formatDayMonth, formatMoney, today } from "../utils/helpers";
 import { getCustomerBalances, getKhataTotals } from "../utils/khata";
 import { getLoans, loanTotals, sortActive } from "../utils/loans";
-import { cardClass, inputClass, labelClass, pillClass } from "../constants/styles";
+import { cardClass, getTint, gotTint, inputClass, labelClass, oweTint, pillClass } from "../constants/styles";
 import { t } from "../i18n";
+import Loading from "../components/Loading";
 
 const PERIODS = { week: t("This week"), month: t("This month"), custom: t("Custom dates") };
 const TABS = { expenses: t("Expenses"), khata: t("Khata"), loans: t("Loans") };
@@ -54,7 +55,7 @@ function HomePage() {
   const sums = useMemo(() => sumMoves(moves), [moves]);
 
   if (sources.some((s) => s.loading)) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading your data...")}</p>;
+    return <Loading text={t("Loading your data...")} />;
   }
 
   return (
@@ -87,10 +88,10 @@ function HomePage() {
 
       {/* 💰 Summary cards */}
       <dl className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <SumCard label={t("Total spent")} value={sums.spent} cls="bg-rose-600 text-white" />
-        <SumCard label={t("Money in")} value={sums.in} cls="bg-indigo-600 text-white" />
-        <SumCard label={t("Money out")} value={sums.out} cls="bg-indigo-100 text-indigo-900 dark:bg-slate-800 dark:text-slate-100" />
-        <SumCard label={t("Net balance")} value={sums.net} cls="bg-amber-400 text-indigo-900" />
+        <SumCard label={t("Total spent")} value={sums.spent} cls={oweTint} />
+        <SumCard label={t("Money in")} value={sums.in} cls={getTint} />
+        <SumCard label={t("Money out")} value={sums.out} cls="bg-white shadow-card dark:bg-slate-900" />
+        <SumCard label={t("Net balance")} value={sums.net} cls={gotTint} />
       </dl>
       <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
         {t("Personal and business together. Money in and out also has loans and khata payments; net is in − out.")}
@@ -219,7 +220,7 @@ function KhataTab({ parties, entries, from, to }) {
                     </span>
                   </span>
                   <span className="mt-1.5 block h-2">
-                    <span className={"block h-full rounded-e " + (get ? "bg-indigo-600 dark:bg-indigo-400" : "bg-rose-600 dark:bg-rose-400")} style={{ width: Math.max(1, (Math.abs(c.balance) / max) * 100) + "%" }} />
+                    <span className={"block h-full rounded-e " + (get ? "bg-emerald-500 dark:bg-emerald-400" : "bg-rose-500 dark:bg-rose-400")} style={{ width: Math.max(1, (Math.abs(c.balance) / max) * 100) + "%" }} />
                   </span>
                 </Link>
               </li>

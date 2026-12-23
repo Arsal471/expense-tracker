@@ -3,7 +3,7 @@ import { clearReply, createLink, removeLinks } from "../data/links";
 import { linkContent, linkMessage, linkUrl } from "../utils/links";
 import { whatsAppLink } from "../utils/khata";
 import { formatMoney } from "../utils/helpers";
-import { showNotice } from "../utils/notice";
+import { showDone } from "../utils/notice";
 import { cardClass, iconButton, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "./Icon";
 import { WhatsAppNow } from "./SendInApp";
@@ -27,7 +27,7 @@ function SharePanel({ uid, customer, entries, settings, tokens, onClose }) {
       console.error("Link:", err);
       setError(
         err.code === "permission-denied"
-          ? t("The database does not allow links yet. Publish the new Firestore rules first.")
+          ? t("This did not work. Please try again in a little while.")
           : t("This needs internet. Check your connection and try again."),
       );
     } finally {
@@ -43,7 +43,7 @@ function SharePanel({ uid, customer, entries, settings, tokens, onClose }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      showNotice({ text: t("Link copied"), seconds: 3 });
+      showDone(t("Link copied"));
     } catch {
       setError(t("Could not copy. Press and hold the link to copy it."));
     }

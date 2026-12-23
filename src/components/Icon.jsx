@@ -10,6 +10,7 @@ const PATHS = {
   cash: <><path d="M3 6h18v12H3z" /><circle cx="12" cy="12" r="2.6" /></>,
   chart: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
   chat: <path d="M4 5h16v11H10l-5 4v-4H4z" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   chevron: <path d="M6 9l6 6 6-6" />,
   clip: <path d="M8 12.5l6-6a3 3 0 0 1 4.3 4.3l-8 8a5 5 0 0 1-7.1-7.1l7.5-7.5" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,

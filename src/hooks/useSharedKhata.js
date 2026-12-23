@@ -3,6 +3,8 @@ import { useKhata } from "../context/KhataContext";
 import { newEntryId, saveSharedPhoto, saveStep } from "../data/shares";
 import { notifyMember } from "../data/notify";
 import { acceptStep, editStep, newItem, otherMember, rejectStep, removeStep, toValues, withdrawStep } from "../utils/shares";
+import { showDone } from "../utils/notice";
+import { t } from "../i18n";
 
 // ✍️ Everything a user can do with entries of a shared khata. entry = an entry from useKhata()
 export function useSharedKhata() {
@@ -39,10 +41,12 @@ export function useSharedKhata() {
     accept(entry) {
       const { share, item } = find(entry);
       save(share, item.docId, acceptStep(item, uid), "accept", (entry.change || entry).amount);
+      showDone(t("Accepted"));
     },
     reject(entry, reason) {
       const { share, item } = find(entry);
       save(share, item.docId, rejectStep(item, uid, reason), "reject", (entry.change || entry).amount);
+      showDone(t("Rejected"));
     },
     withdraw(entry) {
       const { share, item } = find(entry);

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Badge from "./Badge";
 import Icon from "./Icon";
 import LoanForm from "./LoanForm";
 import Meter from "./Meter";
@@ -37,7 +38,7 @@ function LoanCard({ side, loan, people, selection, onPay, onEdit, onDelete, onDe
               {late ? t("Overdue since {0}", formatDayMonth(loan.dueDate)) : loan.dueDate === today() ? t("Due today") : t("Due {0}", formatDate(loan.dueDate))}
             </p>
           )}
-          {loan.settled && <p className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400">{t("Settled on {0}", formatDate(loan.settledOn))}</p>}
+          {loan.settled && <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-slate-500 dark:text-slate-400"><Badge status="settled" /> {formatDate(loan.settledOn)}</p>}
         </div>
         <div className="text-end">
           <p className="text-lg leading-tight font-bold whitespace-nowrap">{formatMoney(loan.settled ? loan.amount : loan.left)}</p>

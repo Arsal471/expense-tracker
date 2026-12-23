@@ -6,11 +6,13 @@ import { addBusinessEntry, reverseBusinessEntry } from "../data/khata";
 import { getCashFlows, cashSummary, monthRange, CASH_IN_CATEGORIES, CASH_OUT_CATEGORIES } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today, startOfWeek } from "../utils/helpers";
-import { cardClass, gaveButton, inputClass, labelClass, outButton, pillClass, secondaryButton } from "../constants/styles";
+import { cardClass, getTint, inButton, inputClass, labelClass, outButton, oweTint, pillClass, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 import { currencyMark } from "../utils/currency";
 import { ask } from "../utils/ask";
 import { t, tAuto } from "../i18n";
+import Loading from "../components/Loading";
+import { showDone } from "../utils/notice";
 
 const SOURCE_TAG = { cashbook: "", expense: t("Expense"), khata: t("Khata") };
 
@@ -62,11 +64,13 @@ function CashbookPage() {
     addBusinessEntry(uid, { kind: mode, amount, category: form.category, date: form.date, method: "Cash", note: form.note.trim() });
     navigator.vibrate?.(30);
     setMode(null);
+    showDone(t("Entry added"));
   }
 
   async function handleReverse(f) {
     if (await ask({ text: t("Reverse this {0} entry? It stays in history but no longer counts.", formatMoney(f.amount)), detail: f.note || t(f.category), yes: t("Reverse") })) {
       reverseBusinessEntry(uid, f.docId);
+      showDone(t("Entry reversed"));
     }
   }
 
@@ -87,7 +91,7 @@ function CashbookPage() {
   }
 
   if (business.loading || khata.loading || parties.loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
+    return <Loading />;
   }
 
   return (
@@ -119,13 +123,13 @@ function CashbookPage() {
         </p>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("Opening cash {0}", formatMoney(summary.opening))}</p>
         <div className="mt-4 grid grid-cols-2 gap-1">
-          <Box label={t("Cash in")} value={summary.cashIn} cls="rounded-s-2xl rounded-e bg-indigo-600" />
-          <Box label={t("Cash out")} value={summary.cashOut} cls="rounded-s rounded-e-2xl bg-rose-600" />
+          <Box label={t("Cash in")} value={summary.cashIn} cls={"rounded-s-2xl rounded-e " + getTint} />
+          <Box label={t("Cash out")} value={summary.cashOut} cls={"rounded-s rounded-e-2xl " + oweTint} />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <button onClick={() => openForm("in")} className={gaveButton}><Icon name="down" /> {t("Cash In")}</button>
+        <button onClick={() => openForm("in")} className={inButton}><Icon name="down" /> {t("Cash In")}</button>
         <button onClick={() => openForm("out")} className={outButton}><Icon name="up" /> {t("Cash Out")}</button>
       </div>
 
@@ -157,7 +161,7 @@ function CashbookPage() {
             </div>
             {error && <p className="text-sm text-rose-600 dark:text-rose-400">{t(error)}</p>}
             <div className="flex gap-2">
-              <button type="submit" className={"flex-1 " + (mode === "in" ? gaveButton : outButton)}>{t("Save")}</button>
+              <button type="submit" className={primaryButton + " flex-1"}>{t("Save")}</button>
               <button type="button" onClick={() => setMode(null)} className={secondaryButton}>{t("Cancel")}</button>
             </div>
           </form>
@@ -191,9 +195,9 @@ function CashbookPage() {
                     {f.dir === "in" ? "+" : "−"}{formatMoney(f.amount)}
                   </span>
                   {f.source === "cashbook" && !f.reversed ? (
-                    <button onClick={() => handleReverse(f)} title={t("Reverse (undo) this entry")} className="rounded p-2.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><Icon name="undo" /></button>
+                    <button onClick={() => handleReverse(f)} title={t("Reverse (undo) this entry")} className="grid h-11 w-11 place-items-center rounded-full text-base text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><Icon name="undo" /></button>
                   ) : (
-                    <span className="w-9" />
+                    <span className="w-11" />
                   )}
                 </div>
               </li>
@@ -207,7 +211,7 @@ function CashbookPage() {
 
 function Box({ label, value, cls }) {
   return (
-    <div className={"px-4 py-3 text-white " + cls}>
+    <div className={"px-4 py-3 " + cls}>
       <p className="text-sm">{label}</p>
       <p className="text-xl leading-tight font-bold tracking-tight tabular-nums">{formatMoney(value)}</p>
     </div>

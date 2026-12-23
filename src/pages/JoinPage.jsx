@@ -11,6 +11,7 @@ import { forgetInvite } from "../utils/invite";
 import { formatDate, formatMoney } from "../utils/helpers";
 import { cardClass, headingClass, primaryButton, secondaryButton } from "../constants/styles";
 import { t } from "../i18n";
+import Loading from "../components/Loading";
 
 // 🤝 /join/<sid>: someone invited me to keep a khata together. See it first, then join
 function JoinPage() {
@@ -35,7 +36,7 @@ function JoinPage() {
     return () => { on = false; };
   }, [sid]);
 
-  if (state.status === "loading" || settings.loading) return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
+  if (state.status === "loading" || settings.loading) return <Loading />;
 
   const { share, items } = state;
   const mine = share?.parties[user.uid];

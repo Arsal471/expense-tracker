@@ -4,7 +4,7 @@ import { inviteByEmail } from "../data/shares";
 import { logNotification } from "../data/notify";
 import { sendWhatsApp, useAutoWhatsApp } from "../data/whatsapp";
 import { isPhone } from "../utils/phone";
-import { showNotice } from "../utils/notice";
+import { showDone } from "../utils/notice";
 import { inputClass, labelClass, primaryButton } from "../constants/styles";
 import Icon from "./Icon";
 import { t } from "../i18n";
@@ -20,7 +20,7 @@ export function WhatsAppNow({ kind, id, customer }) {
     setState("busy");
     const sent = await sendWhatsApp(user, { kind, id, customer });
     setState(sent ? "sent" : "failed");
-    if (sent) showNotice({ text: t("Sent to {0} on WhatsApp", customer.name) });
+    if (sent) showDone(t("Sent to {0} on WhatsApp", customer.name));
   }
 
   return (
@@ -50,12 +50,12 @@ export function InviteByEmail({ share, customer }) {
     try {
       await inviteByEmail(share.docId, address);
       logNotification(user.uid, { name: customer.name, customerId: customer.docId, event: "invite", amount: 0, channel: "app" });
-      showNotice({ text: t("Invitation sent to {0}", address) });
+      showDone(t("Invitation sent to {0}", address));
     } catch (err) {
       console.error("Invite:", err);
       setError(
         err.code === "permission-denied"
-          ? t("The database does not allow this yet. Publish the new Firestore rules first.")
+          ? t("This did not work. Please try again in a little while.")
           : t("This needs internet. Check your connection and try again."),
       );
     } finally {

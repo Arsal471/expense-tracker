@@ -10,6 +10,7 @@ import { formatMoneyEn as formatMoney, formatDateEn as formatDate, formatMonthEn
 import { cardClass, inputClass, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 import { t, ltr, isUrdu } from "../i18n";
+import Loading from "../components/Loading";
 
 // 📊 Business reports: each one can be downloaded as PDF or CSV
 function ReportsPage() {
@@ -116,7 +117,7 @@ function ReportsPage() {
   }
 
   if (parties.loading || khata.loading || business.loading || settings.loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
+    return <Loading />;
   }
 
   return (

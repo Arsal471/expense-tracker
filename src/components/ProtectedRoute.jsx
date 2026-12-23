@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import VerifyEmailPage from "../pages/VerifyEmailPage";
 import { rememberInvite } from "../utils/invite";
 import { t } from "../i18n";
+import Loading from "./Loading";
 
 // 🚪 Guard route:
 //   not logged in      → redirect to /login
@@ -20,7 +21,7 @@ function ProtectedRoute({ children }) {
   }, [blocked, pathname]);
 
   if (loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Checking...")}</p>;
+    return <Loading text={t("Checking...")} />;
   }
 
   if (!user) return <Navigate to="/login" replace />;
