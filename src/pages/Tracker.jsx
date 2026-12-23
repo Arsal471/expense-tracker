@@ -20,12 +20,14 @@ import { cleanEntry } from "../utils/backup";
 import { today, startOfWeek, formatDate, formatMoney, sumBy, getBalances, getLoanPeople } from "../utils/helpers";
 import { getLoans } from "../utils/loans";
 import { showDone, showNotice } from "../utils/notice";
-import { amountClass, cardClass, gotButton, iconButton, inButton, outButton, pillClass } from "../constants/styles";
+import { amountClass, cardClass, gotButton, iconButton, inButton, outButton, tabClass } from "../constants/styles";
 import { isBuiltInCategory, isLoan } from "../constants/categories";
 import { ask, listed } from "../utils/ask";
 import { t, tAuto } from "../i18n";
 
-const PAGE = 30; // rows shown at first, and added by "Show more"
+const FIRST = 4; // entries in the box. The others open under it as a grid
+const PAGE = 30; // entries added by "See all" and "Show more"
+const moreClass = "min-h-11 w-full text-sm font-semibold text-indigo-600 dark:text-indigo-300";
 const VIEWS = { entries: t("Entries"), months: t("By month") };
 const ADDED = { expense: t("Expense saved"), income: t("Income saved"), saving: t("Put in savings"), withdrawal: t("Taken out of savings") };
 
@@ -103,7 +105,7 @@ function Tracker({ uid, userName, email }) {
 
   const [view, setView] = useState("entries"); // "entries" | "months"
   const [openId, setOpenId] = useState(null); // the row that is open
-  const [limit, setLimit] = useState(PAGE);
+  const [limit, setLimit] = useState(0); // how many of the others are open
 
   // Home opens /personal?new=1 to write an expense: the form is open at once
   const [params, setParams] = useSearchParams();
@@ -205,7 +207,11 @@ function Tracker({ uid, userName, email }) {
 
   const editing = sheet?.edit;
   const loanSide = editing?.type === "lend" ? "lent" : editing?.type === "borrow" ? "borrowed" : null;
-  const rows = selection.on ? filteredExpenses : filteredExpenses.slice(0, limit);
+  const others = filteredExpenses.slice(FIRST);
+  const grid = selection.on ? others : others.slice(0, limit);
+  const row = (e, tile) => (
+    <MoneyRow key={e.id} tile={tile} entry={e} open={openId === e.id} onToggle={() => setOpenId(openId === e.id ? null : e.id)} selection={selection} onEdit={() => setSheet({ edit: e })} onDelete={() => handleDelete(e)} />
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -261,9 +267,9 @@ function Tracker({ uid, userName, email }) {
         </div>
       ) : (
         <>
-          <div className="flex min-h-11 items-center gap-2">
+          <div className="flex items-center gap-5 border-b border-slate-200 dark:border-slate-800">
             {Object.entries(VIEWS).map(([key, label]) => (
-              <button key={key} aria-pressed={view === key} onClick={() => { setView(key); selection.stop(); }} className={pillClass(view === key)}>{label}</button>
+              <button key={key} aria-pressed={view === key} onClick={() => { setView(key); selection.stop(); }} className={tabClass(view === key)}>{label}</button>
             ))}
             {view === "entries" && !selection.on && <span className="ms-auto"><SelectBar selection={selection} /></span>}
           </div>
@@ -293,13 +299,17 @@ function Tracker({ uid, userName, email }) {
               ) : (
                 <>
                   <Shown list={filteredExpenses} type={typeFilter} />
-                  <ul className={cardClass + " divide-y divide-slate-200 px-1.5 py-1 dark:divide-slate-800"}>
-                    {rows.map((e) => (
-                      <MoneyRow key={e.id} entry={e} open={openId === e.id} onToggle={() => setOpenId(openId === e.id ? null : e.id)} selection={selection} onEdit={() => setSheet({ edit: e })} onDelete={() => handleDelete(e)} />
-                    ))}
-                  </ul>
-                  {rows.length < filteredExpenses.length && (
-                    <button onClick={() => setLimit(limit + PAGE)} className="min-h-11 w-full text-sm font-semibold text-indigo-600 dark:text-indigo-300">{t("Show more ({0})", filteredExpenses.length - rows.length)}</button>
+                  <div className={cardClass + " px-1.5 py-1"}>
+                    <ul className="divide-y divide-slate-200 dark:divide-slate-800">{filteredExpenses.slice(0, FIRST).map((e) => row(e, false))}</ul>
+                    {others.length > 0 && !selection.on && (
+                      <button aria-expanded={limit > 0} onClick={() => { setLimit(limit > 0 ? 0 : PAGE); setOpenId(null); }} className={moreClass + " border-t border-slate-200 dark:border-slate-800"}>
+                        {limit > 0 ? t("Show less") : t("See all ({0})", filteredExpenses.length)} <Icon name="chevron" className={"transition " + (limit > 0 ? "rotate-180" : "")} />
+                      </button>
+                    )}
+                  </div>
+                  {grid.length > 0 && <ul className="grid grid-flow-dense grid-cols-2 gap-2.5 sm:grid-cols-3">{grid.map((e) => row(e, true))}</ul>}
+                  {grid.length > 0 && grid.length < others.length && (
+                    <button onClick={() => setLimit(limit + PAGE)} className={moreClass}>{t("Show more ({0})", others.length - grid.length)}</button>
                   )}
                 </>
               )}

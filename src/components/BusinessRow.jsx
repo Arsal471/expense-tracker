@@ -10,7 +10,7 @@ const rowAction = "flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm fo
 function BusinessRow({ id, dir, icon, title, details, amount, removed, open, onToggle, children }) {
   const isIn = dir === "in";
   return (
-    <li id={"item-" + id} className="rounded-xl">
+    <li id={"item-" + id}>
       <button onClick={onToggle} aria-expanded={open} className={"flex w-full items-center gap-3 px-2 py-2 text-start " + (removed ? "opacity-60" : "")}>
         <span className={"grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg " + (isIn ? getTint : oweTint)}><Icon name={icon} /></span>
         <span className="min-w-0 flex-1">

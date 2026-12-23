@@ -41,6 +41,17 @@ export const pillClass = (on) =>
     ? "bg-indigo-600 text-white"
     : "bg-indigo-100 text-indigo-700 hover:bg-indigo-200 dark:bg-slate-800 dark:text-indigo-200 dark:hover:bg-slate-700");
 
+// several choices in one long box: the chosen one is a white piece. Put segmentClass(on) buttons in a segmentBox
+export const segmentBox = "flex gap-0.5 rounded-xl bg-indigo-100 p-1 dark:bg-slate-800";
+export const segmentClass = (on) =>
+  "min-h-9 flex-auto rounded-lg px-1 text-[13px] font-semibold transition " +
+  (on ? "bg-white text-indigo-700 shadow-sm dark:bg-slate-600 dark:text-white" : "text-slate-600 hover:text-indigo-900 dark:text-slate-300 dark:hover:text-white");
+
+// tabs with a line under the chosen one
+export const tabClass = (on) =>
+  "-mb-px min-h-11 border-b-2 px-1 font-bold transition " +
+  (on ? "border-indigo-600 text-indigo-700 dark:border-indigo-300 dark:text-indigo-200" : "border-transparent text-slate-500 hover:text-indigo-900 dark:text-slate-400 dark:hover:text-slate-100");
+
 export const iconButton =
   "grid h-11 w-11 shrink-0 place-items-center rounded-full text-[22px] transition hover:bg-slate-100 dark:hover:bg-slate-800";
 
