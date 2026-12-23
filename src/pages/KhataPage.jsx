@@ -7,6 +7,7 @@ import Icon from "../components/Icon";
 import { LiveBadge } from "../components/KhataActions";
 import Loading from "../components/Loading";
 import PersonRow from "../components/PersonRow";
+import Tip from "../components/Tip";
 import { useAuth } from "../context/AuthContext";
 import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
@@ -148,6 +149,8 @@ function KhataPage() {
       )}
 
       {!picking && <BalanceTotals list={list} filter={filter} />}
+
+      {!picking && list.length > 0 && <Tip id="khata">{t("Tap a name to see everything between you and them.")}</Tip>}
 
       {list.length > 0 && (
         <div className="relative">

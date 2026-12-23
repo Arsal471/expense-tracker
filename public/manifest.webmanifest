@@ -1,6 +1,6 @@
 {
-  "name": "Budget Khata",
-  "short_name": "Khata",
+  "name": "Expense Tracker",
+  "short_name": "Expense Tracker",
   "description": "Khata, cashbook and personal budget in one app",
   "start_url": "/",
   "scope": "/",

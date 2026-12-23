@@ -50,7 +50,7 @@ function TopBar({ user, ready = false, unread = 0 }) {
           <Logo />
         </Link>
         <h1 className="min-w-0 flex-1 truncate text-lg font-bold">
-          {ready ? <BusinessName user={user} /> : "Budget Khata"}
+          {ready ? <BusinessName user={user} /> : "Expense Tracker"}
         </h1>
 
         <nav aria-label={t("Account")} className="flex items-center">
@@ -168,7 +168,7 @@ function Menu({ unread }) {
 // Business name from Settings (or the user's own name)
 function BusinessName({ user }) {
   const { businessName } = useSettings(user);
-  return businessName || "Budget Khata";
+  return businessName || "Expense Tracker";
 }
 
 export default Header;

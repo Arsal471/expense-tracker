@@ -189,7 +189,7 @@ function useSharedJobs({ uid, khata, customers, allowed, notifications, banners 
     if (document.visibilityState === "visible") {
       showNotice({ news: true, text, seconds: 10, action: { label: t("Open"), onClick: () => navigate(url) } });
     } else if (notifications) {
-      showSystemNotification("Budget Khata", { body: text, tag: "khata-" + (latest.entryId || latest.shareId), data: { url } });
+      showSystemNotification("Expense Tracker", { body: text, tag: "khata-" + (latest.entryId || latest.shareId), data: { url } });
     }
   }, [ready, uid, groups, notifications, banners, navigate]);
 
@@ -205,7 +205,7 @@ function useSharedJobs({ uid, khata, customers, allowed, notifications, banners 
     if (document.visibilityState === "visible") {
       showNotice({ news: true, text: inviteText(invite), seconds: 12, action: { label: t("Open"), onClick: () => navigate(url) } });
     } else if (allowed) {
-      showSystemNotification("Budget Khata", { body: inviteText(invite), tag: "invite-" + invite.docId, data: { url } });
+      showSystemNotification("Expense Tracker", { body: inviteText(invite), tag: "invite-" + invite.docId, data: { url } });
     }
   }, [ready, uid, invites, allowed, pathname, navigate]);
 

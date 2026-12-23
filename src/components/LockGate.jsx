@@ -62,7 +62,7 @@ function LockScreen({ uid, onUnlock }) {
   return (
     <main className="mx-auto max-w-xs pt-16 text-center">
       <div className="mb-4 flex justify-center"><Logo /></div>
-      <h1 className="mb-6 text-xl font-bold">{t("Budget Khata is locked")}</h1>
+      <h1 className="mb-6 text-xl font-bold">{t("Expense Tracker is locked")}</h1>
       <PinInput id="unlock-pin" label={t("Enter your PIN")} value={pin} onChange={handleChange} readOnly={busy} autoFocus />
       {error && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-400">{t(error)}</p>}
       <button onClick={handleForgot} className="mt-6 min-h-11 px-3 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300">

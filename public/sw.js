@@ -1,6 +1,6 @@
 // 🛠️ Service worker — makes the app installable and lets it open without internet.
 // Change the version when you want every phone to drop its old cache.
-const CACHE = "budget-khata-v6";
+const CACHE = "expense-tracker-v7";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 // 1. Install: save the basic files
@@ -68,7 +68,7 @@ self.addEventListener("push", (event) => {
   } catch {
     // no text: still show something, browsers require it
   }
-  const { title = "Budget Khata", body = "", url = "/notifications", tag } = message;
+  const { title = "Expense Tracker", body = "", url = "/notifications", tag } = message;
   event.waitUntil(self.registration.showNotification(title, { body, tag, icon: "/icons/icon-192.png", data: { url } }));
 });
 

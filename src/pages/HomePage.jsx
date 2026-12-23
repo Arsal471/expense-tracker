@@ -6,6 +6,7 @@ import { Answer } from "../components/EntryApproval";
 import Icon from "../components/Icon";
 import Loading from "../components/Loading";
 import PersonRow from "../components/PersonRow";
+import Tip from "../components/Tip";
 import { useAuth } from "../context/AuthContext";
 import { useKhata } from "../context/KhataContext";
 import { migrateLocalEntries } from "../data/expenses";
@@ -62,6 +63,8 @@ function HomePage() {
           <Quick to="/khata?add=1" icon="user" label={t("Add person")} />
         </nav>
       )}
+
+      {list.length > 0 && <Tip id="hub" className="sm:hidden">{t("Loans, Cashbook and Reports are in Hub, at the bottom.")}</Tip>}
 
       <Waiting khata={khata} parties={parties.items} />
 

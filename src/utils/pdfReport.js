@@ -210,7 +210,7 @@ export function buildReport({ expenses, typeFilter = "all", categoryFilter, mont
     doc.line(MARGIN, pageHeight - 12, pageWidth - MARGIN, pageHeight - 12);
     doc.setFontSize(8);
     doc.setTextColor(...SLATE_500);
-    doc.text("Budget Khata", MARGIN, pageHeight - 7);
+    doc.text("Expense Tracker", MARGIN, pageHeight - 7);
     doc.text(`Page ${i} of ${pages}`, pageWidth - MARGIN, pageHeight - 7, { align: "right" });
   }
 

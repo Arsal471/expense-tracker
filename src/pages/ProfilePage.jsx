@@ -14,6 +14,7 @@ import { CURRENCIES } from "../utils/currency";
 import { showDone, showNotice } from "../utils/notice";
 import { NOTIFY_TYPES, notifyPrefs } from "../utils/notifications";
 import { hasPin } from "../utils/pin";
+import { showTipsAgain } from "../utils/tips";
 import { cardClass, inputClass, pillClass } from "../constants/styles";
 import { t, ltr } from "../i18n";
 
@@ -104,6 +105,7 @@ function ProfilePage() {
         </li>
         <Row icon="bell" label={t("Notifications")} value={on === types.length ? t("All on") : on === 0 ? t("All off") : t("{0} of {1} on", on, types.length)} onClick={() => setSheet("notifications")} />
         <Row icon="gear" label={t("PIN lock")} value={hasPin(uid) ? t("On") : t("Off")} onClick={() => setSheet("pin")} />
+        <Row icon="book" label={t("How the app works")} value={t("See the guide and the small tips again")} onClick={() => { showTipsAgain(); navigate("/guide"); }} />
       </Group>
 
       <KhataBackup uid={uid} />

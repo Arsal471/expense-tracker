@@ -29,6 +29,7 @@ import Icon from "../components/Icon";
 import { ask, listed } from "../utils/ask";
 import { t, ltr } from "../i18n";
 import Loading from "../components/Loading";
+import Tip from "../components/Tip";
 
 // Which entries can be chosen to delete together: not the other person's new ones, nor those already asked for
 const canDelete = (e) => !e.shareId || (e.counted ? !(e.removing && e.approval === "pending") : e.mine);
@@ -297,6 +298,8 @@ function CustomerPage() {
       </div>
 
       <QuickActions customer={customer} balance={bal} isCustomer={isCustomer} onRemind={() => setMode("remind")} onDate={() => setMode("date")} onPdf={handlePdf} exporting={exporting} />
+
+      {ledger.length > 0 && <Tip id="entry">{t("Tap an entry to change it, delete it or send its receipt.")}</Tip>}
 
       {reply && <LinkReply name={customer.name} reply={reply} balance={bal} />}
 

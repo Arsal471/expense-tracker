@@ -6,6 +6,7 @@ import NoticeBar from "./components/NoticeBar";
 import ConfirmDialog from "./components/ConfirmDialog";
 import OfflineBar from "./components/OfflineBar";
 import ProtectedRoute from "./components/ProtectedRoute";
+import GuidePage from "./pages/GuidePage";
 import LoginPage from "./pages/LoginPage";
 import HomePage from "./pages/HomePage";
 import SummaryPage from "./pages/SummaryPage";
@@ -52,6 +53,7 @@ function OwnerApp() {
 
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/guide" element={<GuidePage />} />
             <Route
               path="/"
               element={
