@@ -949,4 +949,5 @@ export default {
   "You have to pay them": "آپ نے دینے ہیں",
   "Nobody has to pay you back right now. If you gave someone money, tap I gave a loan.": "اس وقت کسی سے قرض واپس نہیں لینا۔ کسی کو پیسے دیے ہوں تو ”قرض دیا“ دبائیں۔",
   "You don't have to pay anyone back right now. If you took money from someone, tap I took a loan.": "اس وقت آپ نے کسی کا قرض نہیں دینا۔ کسی سے پیسے لیے ہوں تو ”قرض لیا“ دبائیں۔",
+  "Names you already have": "پہلے سے موجود نام",
 };

@@ -29,7 +29,7 @@ function LoansPage() {
   const [params, setParams] = useSearchParams(); // ?side=borrowed&show=<loan id> comes from a notification
   const uid = user.uid;
   const { items, loading, error } = useUserCollection(uid, "expenses");
-  const customers = useUserCollection(uid, "customers"); // only for phone numbers
+  const customers = useUserCollection(uid, "customers"); // for names and phone numbers
   const settings = useSettings(user);
   const side = params.get("side") === "borrowed" ? "borrowed" : "lent"; // which list is on the screen
   const [sheet, setSheet] = useState(null); // null | { add: "lent" | "borrowed" } | { edit: loan } | { pay: loan }
@@ -40,7 +40,15 @@ function LoansPage() {
   const entries = useMemo(() => items.map(({ docId, ...e }) => cleanEntry(e)), [items]);
   const all = useMemo(() => ({ lent: getLoans(entries, "lent"), borrowed: getLoans(entries, "borrowed") }), [entries]);
   const loans = all[side];
-  const people = useMemo(() => getLoanPeople(entries).map((p) => p.name), [entries]);
+  // names to pick from: people with loans first, then everyone in the khata, each name once
+  const people = useMemo(() => {
+    const names = new Map();
+    [...getLoanPeople(entries).map((p) => p.name), ...customers.items.map((c) => c.name.trim())].forEach((name) => {
+      const key = name.toLowerCase();
+      if (name && name.length <= 30 && !names.has(key)) names.set(key, name);
+    });
+    return [...names.values()];
+  }, [entries, customers.items]);
   const active = sortActive(loans);
   const history = loans.filter((l) => l.settled).sort((a, b) => b.settledOn.localeCompare(a.settledOn));
   const selection = useSelection([...active, ...history].map((l) => l.id));
