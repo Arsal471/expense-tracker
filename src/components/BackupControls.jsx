@@ -1,20 +1,22 @@
 import { useRef, useState } from "react";
 import { makeBackupFile, readBackupFile } from "../utils/backup";
 import { formatDate, today } from "../utils/helpers";
-import Icon from "./Icon";
+import { showDone, showNotice } from "../utils/notice";
+import { OptionList } from "./KhataActions";
 import { t } from "../i18n";
 
-// 💾 Download a backup of all entries, or restore one.
+// 💾 Two lines of the "More" menu: save a backup file of all entries, or restore one. onDone closes the menu.
 // Restore MERGES: entries already in the app (same id) are skipped, so nothing is duplicated or lost.
-function BackupControls({ uid, entries, onImport }) {
+function BackupControls({ uid, entries, onImport, onDone }) {
   const fileInput = useRef(null);
-  const [message, setMessage] = useState(null); // { text, ok }
   const lastKey = "lastBackup_" + uid;
-  const [lastBackup, setLastBackup] = useState(() => localStorage.getItem(lastKey));
+  const [lastBackup] = useState(() => localStorage.getItem(lastKey));
 
+  // The menu would cover the message, so it closes first
   function show(text, ok = true) {
-    setMessage({ text, ok });
-    setTimeout(() => setMessage(null), 5000);
+    onDone();
+    if (ok) showDone(text);
+    else showNotice({ text: t(text), tone: "error" });
   }
 
   // 💻 Normal file download (works everywhere)
@@ -53,11 +55,10 @@ function BackupControls({ uid, entries, onImport }) {
     }
 
     localStorage.setItem(lastKey, today());
-    setLastBackup(today());
     show(
       how === "shared"
         ? t("Backup shared ({0} entries)", entries.length)
-        : t("Backup downloaded ({0} entries) — check your Downloads folder", entries.length),
+        : t("Backup downloaded ({0} entries). Check your Downloads folder", entries.length),
     );
   }
 
@@ -88,41 +89,20 @@ function BackupControls({ uid, entries, onImport }) {
     : null;
   const stale = entries.length > 0 && (daysSince === null || daysSince > 7);
 
-  const btn =
-    "rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800";
+  const last = !lastBackup
+    ? t("Saved in the cloud. A backup file is an extra copy.")
+    : stale ? t("Last backup: {0}. Time for a new one!", formatDate(lastBackup)) : t("Last backup: {0}", formatDate(lastBackup));
 
   return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <button onClick={handleBackup} disabled={entries.length === 0} className={btn}>
-          <Icon name="download" /> {t("Backup")}
-        </button>
-        <button onClick={() => fileInput.current.click()} className={btn}>
-          <Icon name="upload" /> {t("Restore")}
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".json,application/json"
-          onChange={handleFile}
-          className="hidden"
-        />
-      </div>
-
-      {message ? (
-        <p className={"text-xs " + (message.ok ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
-          {t(message.text)}
-        </p>
-      ) : (
-        <p className={"text-xs " + (stale && lastBackup ? "text-amber-600 dark:text-amber-400" : "text-slate-500 dark:text-slate-400")}>
-          {lastBackup
-            ? (stale ? t("Last backup: {0}. Time for a new one!", formatDate(lastBackup)) : t("Last backup: {0}", formatDate(lastBackup)))
-            : entries.length > 0
-              ? t("Saved in the cloud. A backup file is an extra copy.")
-              : ""}
-        </p>
-      )}
-    </div>
+    <>
+      <OptionList
+        options={[
+          ...(entries.length > 0 ? [{ icon: "download", title: t("Save a backup"), text: last, onClick: handleBackup }] : []),
+          { icon: "upload", title: t("Restore a backup"), text: t("Adds what is missing. Nothing is deleted."), onClick: () => fileInput.current.click() },
+        ]}
+      />
+      <input ref={fileInput} type="file" accept=".json,application/json" onChange={handleFile} className="hidden" />
+    </>
   );
 }
 

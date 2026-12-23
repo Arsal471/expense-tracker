@@ -50,7 +50,7 @@ export function LiveMenu({ options, onClose }) {
   );
 }
 
-function OptionList({ options }) {
+export function OptionList({ options }) {
   return (
     <ul className="divide-y divide-slate-200 dark:divide-slate-800">
       {options.map((o) => (

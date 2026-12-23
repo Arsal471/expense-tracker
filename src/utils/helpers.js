@@ -8,12 +8,6 @@ export function today() {
   return new Date(d - offset).toISOString().slice(0, 10);
 }
 
-// 📱 true on phones/tablets (finger instead of mouse).
-// Used to stop the keyboard from popping up on its own.
-export function isTouchDevice() {
-  return window.matchMedia("(pointer: coarse)").matches;
-}
-
 // 🕒 1766400000000 → "22 Dec 2026, 14:39" on this phone's clock
 export function formatTime(ms) {
   const d = new Date(ms);
@@ -139,7 +133,7 @@ export function validateExpense({ type, title, amount, date, category, customCat
     if (category.trim().length > 30) return "Name must be 30 characters or less";
   } else {
     if (title.trim() === "") return "Title cannot be empty";
-    if (!isNaN(title.trim())) return "Title cannot be just a number";
+    if (!isNaN(title.trim())) return "The note can't be only a number";
   }
   if (amount === "") return "Amount is required";
   if (isNaN(Number(amount))) return "Amount must be a valid number";
