@@ -950,4 +950,8 @@ export default {
   "Nobody has to pay you back right now. If you gave someone money, tap I gave a loan.": "اس وقت کسی سے قرض واپس نہیں لینا۔ کسی کو پیسے دیے ہوں تو ”قرض دیا“ دبائیں۔",
   "You don't have to pay anyone back right now. If you took money from someone, tap I took a loan.": "اس وقت آپ نے کسی کا قرض نہیں دینا۔ کسی سے پیسے لیے ہوں تو ”قرض لیا“ دبائیں۔",
   "Names you already have": "پہلے سے موجود نام",
+  "Pay back": "قرض واپس کریں",
+  "Choose who you are paying, all of it or a part": "نام چنیں، پوری رقم دیں یا کچھ حصہ",
+  "Who are you paying?": "کس کو پیسے دے رہے ہیں؟",
+  "You don't have to pay anyone right now.": "اس وقت آپ نے کسی کو پیسے نہیں دینے۔",
 };

@@ -5,19 +5,22 @@ import Icon from "../components/Icon";
 import LoanCard from "../components/LoanCard";
 import { LoanSheet, PaySheet } from "../components/LoanSheet";
 import { Total } from "../components/BalanceTotals";
+import PayBackSheet from "../components/PayBackSheet";
 import { SelectBar } from "../components/SelectBar";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../data/settings";
 import * as store from "../data/expenses";
 import { messageActions } from "../data/notify";
+import { useKhata } from "../context/KhataContext";
 import { useSelection } from "../hooks/useSelection";
 import { useShowItem } from "../hooks/useShowItem";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { cleanEntry } from "../utils/backup";
 import { formatDate, formatMoney, getLoanPeople } from "../utils/helpers";
 import { autoTitle, getLoans, loanMessage, loanTotals, SIDES, sortActive } from "../utils/loans";
+import { getCustomerBalances } from "../utils/khata";
 import { showDone, showNotice } from "../utils/notice";
-import { cardClass, gaveButton, getTint, gotButton, headingClass, oweTint } from "../constants/styles";
+import { cardClass, gaveButton, getTint, gotButton, headingClass, outButton, oweTint } from "../constants/styles";
 import { ask, listed } from "../utils/ask";
 import { t } from "../i18n";
 import Loading from "../components/Loading";
@@ -30,9 +33,10 @@ function LoansPage() {
   const uid = user.uid;
   const { items, loading, error } = useUserCollection(uid, "expenses");
   const customers = useUserCollection(uid, "customers"); // for names and phone numbers
+  const khata = useKhata();
   const settings = useSettings(user);
   const side = params.get("side") === "borrowed" ? "borrowed" : "lent"; // which list is on the screen
-  const [sheet, setSheet] = useState(null); // null | { add: "lent" | "borrowed" } | { edit: loan } | { pay: loan }
+  const [sheet, setSheet] = useState(null); // null | { add: "lent" | "borrowed" } | { edit: loan } | { payBack: true } | { pay: loan, side }
   const close = () => setSheet(null);
 
   // docId is only for reading; saving an entry back (Undo) must not store it
@@ -49,6 +53,7 @@ function LoansPage() {
     });
     return [...names.values()];
   }, [entries, customers.items]);
+  const owed = useMemo(() => getCustomerBalances(customers.items, khata.items).filter((c) => c.balance < 0).sort((a, b) => a.balance - b.balance), [customers.items, khata.items]);
   const active = sortActive(loans);
   const history = loans.filter((l) => l.settled).sort((a, b) => b.settledOn.localeCompare(a.settledOn));
   const selection = useSelection([...active, ...history].map((l) => l.id));
@@ -76,15 +81,16 @@ function LoansPage() {
   }
 
   function handlePay({ amount, date }) {
-    const loan = sheet.pay;
-    const type = SIDES[side].payment;
+    const { pay: loan, side: kind } = sheet;
+    const type = SIDES[kind].payment;
     const undo = addWithUndo(uid, { type, category: loan.person, title: autoTitle(type, loan.person), amount, date, loanId: loan.id });
     close();
+    if (kind !== side) setParams({ side: kind }, { replace: true });
     navigator.vibrate?.(30);
     const left = loan.left - amount;
     showDone(
       left > 0 ? t("Saved. {0} is left with {1}.", formatMoney(left), loan.person) : t("Loan with {0} is settled. It is under Settled loans now.", loan.person),
-      [...tell("loanPayment", side, loan.person, amount, date, left), undo],
+      [...tell("loanPayment", kind, loan.person, amount, date, left), undo],
     );
   }
 
@@ -135,7 +141,7 @@ function LoansPage() {
           loan={loan}
           selection={selection}
           startOpen={params.get("show") === String(loan.id)}
-          onPay={(l) => setSheet({ pay: l })}
+          onPay={(l) => setSheet({ pay: l, side })}
           onEdit={(l) => setSheet({ edit: l })}
           onDelete={handleDelete}
           onDeletePayment={async (entry) => {
@@ -168,9 +174,15 @@ function LoansPage() {
         </button>
       </div>
 
+      <button onClick={() => setSheet({ payBack: true })} className={outButton + " w-full"}>
+        <span className="block text-lg leading-tight"><Icon name="swap" /> {t("Pay back")}</span>
+        <span className="block text-[13px] font-medium">{t("Choose who you are paying, all of it or a part")}</span>
+      </button>
+
+      {sheet?.payBack && <PayBackSheet loans={sortActive(all.borrowed)} khata={owed} onPick={(loan) => setSheet({ pay: loan, side: "borrowed" })} onClose={close} />}
       {sheet?.add && <LoanSheet side={sheet.add} people={people} onSubmit={handleAdd} onClose={close} />}
       {sheet?.edit && <LoanSheet side={side} loan={sheet.edit} people={people} onSubmit={handleEdit} onClose={close} />}
-      {sheet?.pay && <PaySheet side={side} loan={sheet.pay} onSubmit={handlePay} onClose={close} />}
+      {sheet?.pay && <PaySheet side={sheet.side} loan={sheet.pay} onSubmit={handlePay} onClose={close} />}
 
       <section>
         <div className="flex min-h-11 items-center justify-between gap-3">
