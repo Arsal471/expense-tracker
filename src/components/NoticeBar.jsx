@@ -9,7 +9,7 @@ const actionClass = "min-h-11 shrink-0 content-center rounded-xl px-3 text-sm fo
 function NoticeBar() {
   const notice = useSyncExternalStore(subscribeNotice, getNotice);
   return (
-    <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md sm:bottom-6">
+    <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md sm:bottom-6">
       {notice && (
         <div key={notice.key} className="flex items-center gap-1 rounded-2xl bg-slate-900 py-1.5 pe-1 ps-4 text-white shadow-lg dark:bg-slate-700">
           <p className="min-w-0 flex-1 text-sm">{notice.text}</p>

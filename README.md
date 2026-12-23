@@ -37,6 +37,8 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 🧾 **WhatsApp receipt** for any khata entry, with your Easypaisa / JazzCash details in receipts and reminders
 - 🔒 **PIN lock** per device, **Undo** after deleting an entry, and a warning before adding the same person twice
 - 🌐 **English and Urdu** — pick the language on the login screen or in Settings; Urdu runs right to left, and WhatsApp messages are in Urdu too (PDF and CSV files stay in English)
+- 🤝 **Live Khata** — its own tab in the khata list, and one button on a customer's page for keeping the khata together or sending the customer link
+- 🔎 **Search and sort** the entries of one khata by description, amount or date
 - 🔗 **Customer link** — a read-only page of one customer's khata, opened without login; they can answer "right" or "wrong", and you can turn the link off
 - 🤝 **Khata kept by two people** — invite a customer or supplier who has an account; both can add, edit and delete, invited by email inside the app or by link; a change counts only after the other one accepts it (or rejects it with a reason), with the full change history on every entry
 - 🔔 **Notifications** — push or in-app for people with an account, a ready WhatsApp message or SMS for everyone else (you press Send), and a log of how each one was sent

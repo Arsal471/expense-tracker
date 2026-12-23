@@ -12,6 +12,7 @@ import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDayMonth, today } from "../utils/helpers";
 import { cardClass, headingClass, iconButton, inputClass, pillClass } from "../constants/styles";
 import Icon from "../components/Icon";
+import { LiveBadge } from "../components/KhataActions";
 import { t, ltr } from "../i18n";
 
 // 📒 Digital Khata: all customers with their balances
@@ -32,9 +33,12 @@ function KhataPage() {
   const listRef = useRef(null);
 
   // The filter lives in the URL, so the bell in the header can open /khata?filter=due
+  // and so does the tab: /khata?tab=live = only the khatas kept together with the other person
   const [params, setParams] = useSearchParams();
+  const liveTab = params.get("tab") === "live";
   const filter = params.get("filter") || "all"; // all | lena | dena | settled | due
-  const setFilter = (value) => setParams(value === "all" ? {} : { filter: value }, { replace: true });
+  const setView = (tab, value) => setParams({ ...(tab && { tab: "live" }), ...(value !== "all" && { filter: value }) }, { replace: true });
+  const setFilter = (value) => setView(liveTab, value);
 
   const [adding, setAdding] = useState(false);
 
@@ -51,9 +55,16 @@ function KhataPage() {
     return { ...cashSummary(flows, t, t), expenses: sumExpenses(business.items, t, t) };
   }, [business.items, entries.items, customers.items]);
 
+  // 🤝 Shared khatas: customer id → "live" (both keep it) or "open" (invited, not joined yet)
+  const shared = useMemo(
+    () => Object.fromEntries(entries.groups.filter(({ share }) => ["live", "open"].includes(share.state)).map(({ share }) => [share.parties[uid], share.state])),
+    [entries.groups, uid],
+  );
+  const inTab = useMemo(() => (liveTab ? list.filter((c) => shared[c.docId]) : list), [list, liveTab, shared]);
+
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return list
+    return inTab
       .filter((c) => kind === "all" || kindOf(c) === kind)
       .filter((c) => !q || c.name.toLowerCase().includes(q) || phoneMatches(c.phone, q))
       .filter(
@@ -69,7 +80,7 @@ function KhataPage() {
           ? a.dueDate.localeCompare(b.dueDate) // most overdue first
           : Math.abs(b.balance) - Math.abs(a.balance) || a.name.localeCompare(b.name),
       );
-  }, [list, search, filter, kind]);
+  }, [inTab, search, filter, kind]);
 
   // 💬 Customers who said through their link that the khata is wrong
   const disputed = useMemo(() => {
@@ -210,10 +221,31 @@ function KhataPage() {
           </div>
         )}
 
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-slate-100 p-1 dark:bg-slate-900">
+          {[false, true].map((tab) => (
+            <button
+              key={String(tab)}
+              onClick={() => setView(tab, filter)}
+              aria-pressed={liveTab === tab}
+              className={"flex min-h-11 items-center justify-center gap-2 rounded-full px-3 text-[15px] font-semibold transition " + (liveTab === tab ? "bg-indigo-600 text-white" : "text-slate-500 hover:text-indigo-900 dark:text-slate-400 dark:hover:text-slate-100")}
+            >
+              {tab ? t("Live Khata") : t("Your Khata")}
+              {tab && <LiveBadge>{t("New")}</LiveBadge>}
+            </button>
+          ))}
+        </div>
+
+        {liveTab && entries.invites.map((s) => (
+          <Link key={s.docId} to={"/join/" + s.docId} className="mt-3 flex min-h-12 items-center justify-between gap-3 rounded-xl bg-amber-100 px-4 py-2 text-sm font-semibold text-indigo-900 dark:bg-amber-500/15 dark:text-amber-100">
+            {t("{0} invited you to keep a khata together", s.names[s.owner] || t("Someone"))}
+            <span className="shrink-0 underline">{t("Open")}</span>
+          </Link>
+        ))}
+
+        <div className="mt-3 flex flex-wrap gap-2">
           {["all", "customer", "supplier"].map((k) => (
             <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={pillClass(kind === k)}>
-              {k === "all" ? t("All") : t(PARTY[k].plural)} ({k === "all" ? list.length : list.filter((c) => kindOf(c) === k).length})
+              {k === "all" ? t("All") : t(PARTY[k].plural)} ({k === "all" ? inTab.length : inTab.filter((c) => kindOf(c) === k).length})
             </button>
           ))}
         </div>
@@ -233,8 +265,10 @@ function KhataPage() {
           <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
             {list.length === 0
               ? t("Your khata is empty. Tap Customer to add the first one.")
+              : inTab.length === 0
+                ? t("No live khata yet. Open a customer, tap Live Khata and invite them. Then you both see the same khata.")
               : filter === "due"
-                ? t("No payment dates set. Open a customer, tap Reminder and choose a due date.")
+                ? t("No payment dates set. Open a customer, tap Set date and choose a due date.")
                 : t("Nothing matches.")}
           </p>
         ) : (
@@ -246,7 +280,10 @@ function KhataPage() {
                     {c.name[0]}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{c.name}</span>
+                    <span className="flex items-center gap-2 font-semibold">
+                      <span className="truncate">{c.name}</span>
+                      {shared[c.docId] && <LiveBadge>{shared[c.docId] === "live" ? t("Live") : t("Invited")}</LiveBadge>}
+                    </span>
                     <RowNote party={c} disputed={disputed.has(c.docId)} waiting={waiting[c.docId]} />
                   </span>
                   <span className={"text-end " + (c.balance > 0 ? "text-emerald-600 dark:text-emerald-400" : c.balance < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400")}>

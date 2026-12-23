@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import CustomerForm from "../components/CustomerForm";
 import ReminderPanel from "../components/ReminderPanel";
+import { LedgerFilter, LedgerTools, LiveMenu, QuickActions } from "../components/KhataActions";
 import SharePanel, { LinkReply } from "../components/SharePanel";
 import { AttachmentPicker, AttachmentButton } from "../components/Attachment";
 import { useSettings } from "../data/settings";
@@ -19,6 +20,7 @@ import { useUserCollection } from "../hooks/useUserCollection";
 import { addKhataEntry, asOwnEntry, updateKhataEntry, deleteKhataEntry, deleteKhataEntries, restoreKhataEntry, restoreKhataEntries, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
 import { counts, formatPhone, getCustomerBalances, getLedger, payRecord, openingSigned, PAYMENT_METHODS, PARTY, kindOf, balanceText, receiptMessage, whatsAppLink } from "../utils/khata";
 import { formatMoney, formatDate, today } from "../utils/helpers";
+import { SORTS, viewLedger } from "../utils/ledgerView";
 import { linkUrl } from "../utils/links";
 import { showNotice } from "../utils/notice";
 import { cardClass, gaveButton, gotButton, headingClass, iconButton, inputClass, labelClass, pillClass, secondaryButton } from "../constants/styles";
@@ -49,11 +51,14 @@ function CustomerPage() {
   const [mode, setMode] = useState(() => {
     const entry = params.get("entry");
     return ["gave", "got", "remind"].includes(entry) ? entry : null;
-  }); // null | "gave" | "got" | "edit" | "remind" | "share" | "together"
+  }); // null | "gave" | "got" | "edit" | "remind" | "live" | "share" | "together"
   const [form, setForm] = useState({ amount: "", date: today(), note: "", method: "Cash", receipt: "" });
   const [editing, setEditing] = useState(null); // the entry being edited, null = new entry
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [tool, setTool] = useState(null); // null | "search" | "sort": what is open above the entries
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("newest");
 
   const customer = useMemo(() => {
     const c = customers.items.find((x) => x.docId === id);
@@ -61,7 +66,12 @@ function CustomerPage() {
   }, [customers.items, entries.items, id]);
 
   const ledger = useMemo(() => (customer ? getLedger(customer, entries.items) : []), [customer, entries.items]);
-  const selection = useSelection(ledger.filter(canDelete).map((e) => e.docId));
+  const shown = useMemo(() => {
+    const names = PARTY[kindOf(customer)];
+    const label = (e) => [e.note || t(e.type === "gave" ? names.gaveNote : names.gotNote), e.method && t(e.method)].filter(Boolean).join(" ");
+    return viewLedger(ledger, { search, sort, label });
+  }, [customer, ledger, search, sort]);
+  const selection = useSelection(shown.filter(canDelete).map((e) => e.docId));
   const history = useMemo(
     () => reminders.items.filter((r) => r.customerId === id).sort((a, b) => b.createdAt - a.createdAt),
     [reminders.items, id],
@@ -69,7 +79,14 @@ function CustomerPage() {
 
   useShowItem(!customers.loading && !entries.loading && !settings.loading);
 
-  if (customers.loading || entries.loading || settings.loading) {
+  // 👇 The date, Live Khata and link panels open under the tools: bring them up on a phone
+  const toolsRef = useRef(null);
+  const loading = customers.loading || entries.loading || settings.loading;
+  useEffect(() => {
+    if (!loading && ["remind", "live", "share", "together"].includes(mode)) toolsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [mode, loading]);
+
+  if (loading) {
     return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
   }
   if (!customer) {
@@ -228,6 +245,12 @@ function CustomerPage() {
   }
 
 
+  // Closing the search shows all entries again
+  function changeTool(next) {
+    if (tool === "search") setSearch("");
+    setTool(next);
+  }
+
   async function handlePdf() {
     setExporting(true);
     try {
@@ -271,29 +294,14 @@ function CustomerPage() {
           <button onClick={() => openForm("gave")} className={gaveButton}><EntryLabel icon="up" text={t(words.gave)} /></button>
           <button onClick={() => openForm("got")} className={gotButton}><EntryLabel icon="down" text={t(words.got)} /></button>
         </div>
-        <div className="mt-2.5 flex flex-wrap gap-2.5">
-          {isCustomer && (
-            <button onClick={() => (mode === "remind" ? close() : setMode("remind"))} className={secondaryButton + " flex-1"}>
-              <Icon name="send" /> {t("Reminder")}
-            </button>
-          )}
-          <button onClick={handlePdf} disabled={exporting} className={secondaryButton + " flex-1 disabled:opacity-50"}>
-            {exporting ? t("Preparing...") : <><Icon name="download" /> {t("Ledger PDF")}</>}
+        {isCustomer && (
+          <QuickActions uid={uid} customer={customer} balance={bal} settings={settings} onDate={() => (mode === "remind" ? close() : setMode("remind"))} />
+        )}
+        {!share && customer.count === 0 && ledger.length === 0 && (
+          <button onClick={handleDelete} className="mt-2.5 min-h-11 rounded-xl px-3 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">
+            <Icon name="trash" /> {t("Delete")}
           </button>
-          {isCustomer && (
-            <button onClick={() => (mode === "share" ? close() : setMode("share"))} className={secondaryButton + " w-full"}>
-              <Icon name="link" /> {tokens.length ? t("Customer link (on)") : t("Customer link")}
-            </button>
-          )}
-          <button onClick={() => (mode === "together" ? close() : setMode("together"))} className={secondaryButton + " w-full"}>
-            <Icon name="user" /> {live ? t("Khata together (on)") : share?.state === "open" ? t("Khata together (invited)") : t("Keep khata together")}
-          </button>
-          {!share && customer.count === 0 && ledger.length === 0 && (
-            <button onClick={handleDelete} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">
-              <Icon name="trash" /> {t("Delete")}
-            </button>
-          )}
-        </div>
+        )}
 
         <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
           {[
@@ -318,6 +326,40 @@ function CustomerPage() {
       </section>
 
       {reply && <LinkReply name={customer.name} reply={reply} balance={bal} />}
+
+      <div ref={toolsRef} className="scroll-mt-4">
+      <LedgerTools
+        tool={tool}
+        setTool={changeTool}
+        sorted={sort !== "newest"}
+        onPdf={handlePdf}
+        exporting={exporting}
+        empty={ledger.length === 0}
+        liveOpen={["live", "share", "together"].includes(mode)}
+        onLive={() => (["live", "share", "together"].includes(mode) ? close() : setMode("live"))}
+        status={live ? t("On") : share?.state === "open" ? t("Invited") : ""}
+      />
+      </div>
+
+      {mode === "live" && (
+        <LiveMenu
+          onClose={close}
+          options={[
+            {
+              icon: "user",
+              title: live ? t("Khata together (on)") : share?.state === "open" ? t("Khata together (invited)") : t("Keep khata together"),
+              text: t("You both add entries, and each one counts after the other accepts it."),
+              onClick: () => setMode("together"),
+            },
+            isCustomer && {
+              icon: "link",
+              title: tokens.length ? t("Customer link (on)") : t("Customer link"),
+              text: t("They only look at their khata, without logging in."),
+              onClick: () => setMode("share"),
+            },
+          ].filter(Boolean)}
+        />
+      )}
 
       {mode === "share" && (
         <SharePanel uid={uid} customer={customer} entries={entries.items} settings={settings} tokens={tokens} onClose={close} />
@@ -413,15 +455,18 @@ function CustomerPage() {
       {/* 📜 Ledger */}
       <section>
         <h3 className={headingClass}>
-          {t("History ({0})", ledger.length)}
+          {t("History ({0})", shown.length)}
         </h3>
+        {ledger.length > 0 && <LedgerFilter tool={tool} search={search} setSearch={setSearch} sort={sort} setSort={setSort} sorts={SORTS} />}
         {ledger.length === 0 ? (
           <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">{t("No entries yet.")}</p>
+        ) : shown.length === 0 ? (
+          <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">{t("Nothing matches.")}</p>
         ) : (
           <>
           <SelectBar selection={selection} onDelete={handleDeleteMany} />
           <ul className="divide-y divide-slate-200 dark:divide-slate-800">
-            {[...ledger].reverse().map((e) => (
+            {shown.map((e) => (
               <li key={e.docId} id={"item-" + e.docId} className="relative py-3">
                <div className={"flex items-center justify-between gap-3 " + (e.reversed ? "opacity-50" : "")}>
                 <SelectBox selection={selection} id={e.docId} label={[e.note, formatMoney(e.amount)].filter(Boolean).join(" ")} />

@@ -99,7 +99,6 @@ export default {
   "Customers": "گاہک",
   "Suppliers": "سپلائر",
   "Remind": "یاد دہانی",
-  "Reminder": "یاد دہانی",
   "Add customer or supplier": "گاہک یا سپلائر شامل کریں",
   "Download CSV": "CSV ڈاؤن لوڈ کریں",
   "Search and filter": "تلاش اور فلٹر",
@@ -111,8 +110,8 @@ export default {
   "Who did you give to?": "کس کو دیے؟",
   "Who did you get it from?": "کس سے لیے؟",
   "Your khata is empty. Tap Customer to add the first one.": "کھاتہ خالی ہے۔ پہلا گاہک شامل کرنے کے لیے ”گاہک“ دبائیں۔",
-  "No payment dates set. Open a customer, tap Reminder and choose a due date.":
-    "ادائیگی کی کوئی تاریخ مقرر نہیں۔ گاہک کھولیں، ”یاد دہانی“ دبائیں اور تاریخ چنیں۔",
+  "No payment dates set. Open a customer, tap Set date and choose a due date.":
+    "ادائیگی کی کوئی تاریخ مقرر نہیں۔ گاہک کھولیں، ”تاریخ رکھیں“ دبائیں اور تاریخ چنیں۔",
   "Nothing matches.": "کچھ نہیں ملا۔",
   "Customers with a payment date. Tap one to send a reminder.": "ادائیگی کی تاریخ والے گاہک۔ یاد دہانی بھیجنے کے لیے نام دبائیں۔",
   "Showing who owes you": "جن سے آپ نے لینے ہیں",
@@ -751,7 +750,6 @@ export default {
   "Alerts": "اطلاعات",
   "Profile": "پروفائل",
   "Unread": "نہیں پڑھا",
-  "More": "مزید",
   "Mark all as read": "سب پڑھا ہوا کریں",
   "Received ({0})": "موصول ({0})",
   "No notifications yet. Shared khata entries, due payments, due loans and monthly expenses are listed here.": "ابھی کوئی اطلاع نہیں۔ مشترکہ کھاتے کے اندراج، واجب ادائیگیاں، قرض اور ماہانہ اخراجات یہاں نظر آئیں گے۔",
@@ -829,4 +827,26 @@ export default {
   "Say no to this invitation?": "اس دعوت سے انکار کریں؟",
   "Say no": "انکار کریں",
   "WhatsApp (sent)": "واٹس ایپ (بھیجا گیا)",
+
+  // Live Khata, ledger tools, Hub
+  "Hub": "ہب",
+  "Your Khata": "آپ کا کھاتہ",
+  "Live Khata": "لائیو کھاتہ",
+  "Live": "لائیو",
+  "New": "نیا",
+  "Invited": "دعوت دی ہے",
+  "Set date": "تاریخ رکھیں",
+  "Search entries": "اندراج تلاش کریں",
+  "Search description, amount or date": "تفصیل، رقم یا تاریخ تلاش کریں",
+  "Sort entries": "ترتیب بدلیں",
+  "Newest first": "نئے پہلے",
+  "Oldest first": "پرانے پہلے",
+  "Highest amount": "سب سے زیادہ رقم",
+  "Lowest amount": "سب سے کم رقم",
+  "You both add entries, and each one counts after the other accepts it.": "دونوں اندراج کر سکتے ہیں، اور ہر اندراج دوسرے کی منظوری کے بعد شمار ہوتا ہے۔",
+  "They only look at their khata, without logging in.": "وہ لاگ اِن کے بغیر صرف اپنا کھاتہ دیکھ سکتے ہیں۔",
+  "{0} invited you to keep a khata together": "{0} نے آپ کو مل کر کھاتہ رکھنے کی دعوت دی ہے",
+  "Someone": "کسی",
+  "No live khata yet. Open a customer, tap Live Khata and invite them. Then you both see the same khata.":
+    "ابھی کوئی لائیو کھاتہ نہیں۔ گاہک کھولیں، ”لائیو کھاتہ“ دبائیں اور دعوت بھیجیں۔ پھر دونوں کو ایک ہی کھاتہ نظر آئے گا۔",
 };
