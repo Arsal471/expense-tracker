@@ -24,6 +24,7 @@ import { cardClass, gaveButton, getButton, getTint, gotButton, headingClass, owe
 import { ask, listed } from "../utils/ask";
 import { t } from "../i18n";
 import Loading from "../components/Loading";
+import Tip from "../components/Tip";
 
 // 🤝 Loans: who has your money (Lent) and whose money you have (Borrowed).
 // Uses the same entries as the Personal page (see utils/loans.js).
@@ -176,6 +177,8 @@ function LoansPage() {
         <button onClick={() => setSheet({ payBack: "lent" })} className={getButton}><Icon name="down" /> {t("Got money back")}</button>
         <button onClick={() => setSheet({ payBack: "borrowed" })} className={oweButton}><Icon name="up" /> {t("Pay back")}</button>
       </div>
+
+      {(all.lent.length > 0 || all.borrowed.length > 0) && <Tip id="loans">{t("Paid only a part? Tap Got money back or Pay back and write just that amount.")}</Tip>}
 
       {sheet?.payBack && (
         <PayBackSheet

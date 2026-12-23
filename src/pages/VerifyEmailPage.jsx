@@ -3,9 +3,10 @@ import { useAuth } from "../context/AuthContext";
 import { getAuthError } from "../utils/authErrors";
 import { primaryButton, secondaryButton, cardClass } from "../constants/styles";
 import Icon from "../components/Icon";
-import { t } from "../i18n";
+import { t, ltr } from "../i18n";
 
 const COOLDOWN = 60; // seconds before "Resend" can be clicked again
+const STEPS = [t("Open your email. Look in the spam folder too."), t("Tap the link in our email."), t("Come back here and tap the button below.")];
 
 function VerifyEmailPage() {
   const { user, resendVerification, reloadUser, logout } = useAuth();
@@ -59,52 +60,43 @@ function VerifyEmailPage() {
   }
 
   return (
-    <div className="mx-auto mt-6 max-w-md">
-      <div className={cardClass + " text-center"}>
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-indigo-100 text-2xl text-indigo-600 dark:bg-slate-800 dark:text-indigo-300">
-          <Icon name="mail" />
-        </span>
-        <h1 className="mt-4 text-xl font-bold">{t("Verify your email")}</h1>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          {t("We sent a verification link to")}
-          <br />
-          <span className="font-semibold text-slate-800 dark:text-slate-100">{user.email}</span>
-        </p>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          {t("Click the link in that email, then come back here.")}
-        </p>
+    <div className="mx-auto max-w-sm">
+      <h2 className="text-[26px] font-bold tracking-tight">{t("Verify your email")}</h2>
+      <p className="text-slate-500 dark:text-slate-400">{t("One last step. It keeps your khata safe.")}</p>
 
-        {message && (
-          <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
-            {t(message)}
-          </p>
-        )}
-        {error && (
-          <p className="mt-4 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
-            {t(error)}
-          </p>
-        )}
+      <div className={cardClass + " mt-4"}>
+        <p className="flex items-center gap-3">
+          <Icon name="mail" className="text-2xl text-indigo-600 dark:text-indigo-300" />
+          <span className="min-w-0">
+            <span className="block text-sm text-slate-500 dark:text-slate-400">{t("We sent a verification link to")}</span>
+            <span className="block font-semibold break-all">{ltr(user.email)}</span>
+          </span>
+        </p>
+        <ol className="mt-4 space-y-3">
+          {STEPS.map((text, i) => (
+            <li key={text} className="flex items-center gap-3">
+              <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-600 dark:bg-slate-800 dark:text-indigo-200">{i + 1}</span>
+              {text}
+            </li>
+          ))}
+        </ol>
 
-        <div className="mt-5 space-y-2">
-          <button onClick={handleCheck} disabled={checking} className={primaryButton + " w-full disabled:opacity-60"}>
+        {message && <p role="status" className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{t(message)}</p>}
+        {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{t(error)}</p>}
+
+        <div className="mt-5 grid gap-2.5">
+          <button onClick={handleCheck} disabled={checking} className={primaryButton + " min-h-11 text-base! disabled:opacity-60"}>
             {checking ? t("Checking...") : t("I've verified my email")}
           </button>
-          <button
-            onClick={handleResend}
-            disabled={cooldown > 0}
-            className={secondaryButton + " w-full disabled:cursor-not-allowed disabled:opacity-60"}
-          >
+          <button onClick={handleResend} disabled={cooldown > 0} className={secondaryButton + " min-h-11 disabled:cursor-not-allowed disabled:opacity-60"}>
             {cooldown > 0 ? t("Resend email in {0}s", cooldown) : t("Resend verification email")}
           </button>
         </div>
-
-        <button
-          onClick={logout}
-          className="mt-4 text-sm text-slate-500 hover:underline dark:text-slate-400"
-        >
-          {t("Wrong email? Log out and sign up again")}
-        </button>
       </div>
+
+      <button onClick={logout} className="mt-3 min-h-11 w-full text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300">
+        {t("Wrong email? Log out and sign up again")}
+      </button>
     </div>
   );
 }
