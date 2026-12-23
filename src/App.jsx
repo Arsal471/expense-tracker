@@ -8,6 +8,7 @@ import OfflineBar from "./components/OfflineBar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import HomePage from "./pages/HomePage";
+import SummaryPage from "./pages/SummaryPage";
 import LoansPage from "./pages/LoansPage";
 import TrackerPage from "./pages/Tracker";
 import KhataPage from "./pages/KhataPage";
@@ -60,6 +61,7 @@ function OwnerApp() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/summary" element={<ProtectedRoute><SummaryPage /></ProtectedRoute>} />
             <Route path="/personal" element={<ProtectedRoute><TrackerPage /></ProtectedRoute>} />
             <Route path="/loans" element={<ProtectedRoute><LoansPage /></ProtectedRoute>} />
             <Route

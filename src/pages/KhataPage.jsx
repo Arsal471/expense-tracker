@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import CustomerForm from "../components/CustomerForm";
 import { useAuth } from "../context/AuthContext";
@@ -32,8 +32,7 @@ function KhataPage() {
 
   const [search, setSearch] = useState("");
   const [searching, setSearching] = useState(false); // search box open?
-  const [picking, setPicking] = useState(null); // null | "gave" | "got": choosing who the entry is for
-  const listRef = useRef(null);
+    const listRef = useRef(null);
 
   // The filter lives in the URL, so the bell in the header can open /khata?filter=due
   // and so does the tab: /khata?tab=live = only the khatas kept together with the other person
@@ -43,7 +42,17 @@ function KhataPage() {
   const setView = (tab, value) => setParams({ ...(tab && { tab: "live" }), ...(value !== "all" && { filter: value }) }, { replace: true });
   const setFilter = (value) => setView(liveTab, value);
 
-  const [adding, setAdding] = useState(false);
+  // Home opens /khata?pick=gave (or got) to choose who the entry is for, and /khata?add=1 to add a person
+  const [picking, setPicking] = useState(() => (["gave", "got"].includes(params.get("pick")) ? params.get("pick") : null)); // null | "gave" | "got"
+  const [adding, setAdding] = useState(() => params.has("add"));
+  const addRef = useRef(null);
+  const loading = customers.loading || entries.loading || business.loading;
+  const target = useRef(params.has("add") ? addRef : picking ? listRef : null); // what to show first
+  useEffect(() => {
+    if (loading) return;
+    target.current?.current?.scrollIntoView({ block: "start" });
+    target.current = null;
+  }, [loading]);
 
   const list = useMemo(
     () => getCustomerBalances(customers.items, entries.items),
@@ -122,7 +131,7 @@ function KhataPage() {
     navigate("/khata/" + id);
   }
 
-  if (customers.loading || entries.loading || business.loading) {
+  if (loading) {
     return <Loading text={t("Loading khata...")} />;
   }
 
@@ -187,7 +196,7 @@ function KhataPage() {
 
         {/* ➕ Add customer / supplier */}
         {adding && (
-          <div className={cardClass + " mt-5"}>
+          <div ref={addRef} className={cardClass + " mt-5 scroll-mt-4"}>
             <h2 className="mb-4 text-lg font-bold">{t("Add customer or supplier")}</h2>
             <CustomerForm parties={customers.items} defaultKind={kind === "supplier" ? "supplier" : "customer"} onSubmit={handleAdd} onCancel={() => setAdding(false)} />
           </div>

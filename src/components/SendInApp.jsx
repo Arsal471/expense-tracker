@@ -77,8 +77,8 @@ export function InviteByEmail({ share, customer }) {
       ) : (
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
           {share.invited
-            ? t("Sent to {0}. It is in their app under Alerts, also if they make their account later.", share.invited)
-            : t("The invitation appears inside their app, under Alerts. No link needed.")}
+            ? t("Sent to {0}. It is in their app under Notifications, also if they make their account later.", share.invited)
+            : t("The invitation appears inside their app, under Notifications. No link needed.")}
         </p>
       )}
     </form>

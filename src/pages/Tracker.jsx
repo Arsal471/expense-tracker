@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import Balance from "../components/Balance";
 import ExpenseList from "../components/ExpenseList";
 import AddExpense from "../components/AddExpense";
@@ -100,6 +101,14 @@ function Tracker({ uid, userName, email }) {
     : showingLoans
       ? shown.owedToYou - shown.youOwe
       : shown.income - shown.expense;
+
+  // Home opens /personal?new=1 to write an expense: go straight to the form
+  const [params] = useSearchParams();
+  const formRef = useRef(null);
+  const toForm = params.has("new");
+  useEffect(() => {
+    if (toForm && !loading) formRef.current?.scrollIntoView({ block: "start" });
+  }, [toForm, loading]);
 
   // data = { type, title, amount, category, date } (from ExpenseForm)
   // 🔔 Toast after saving: { entry, action, key } or null
@@ -222,7 +231,7 @@ function Tracker({ uid, userName, email }) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         {/* ⬅️ Left column */}
         <div className="space-y-6">
-          <AddExpense onAdd={addExpense} entries={expenses} />
+          <div ref={formRef} className="scroll-mt-4"><AddExpense onAdd={addExpense} entries={expenses} /></div>
           <LoansSummary
             people={loanPeople}
             youOwe={balances.youOwe}
