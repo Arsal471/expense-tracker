@@ -20,8 +20,13 @@ const TABS = [
   { to: "/notifications", label: t("Alerts"), icon: "bell", end: true },
   { to: "/profile", label: t("Profile"), icon: "user", end: true },
 ];
-// 📱 A phone has room for six: these are behind "More"
-const MORE = ["/cashbook", "/business-expenses", "/reports"];
+// 📱 On a phone these three are always there, everything else opens from "Hub"
+const PHONE = ["/", "/khata", "/profile"];
+const HUB = [
+  ...TABS.filter((tab) => !PHONE.includes(tab.to)),
+  { to: "/loans", label: t("Loans"), icon: "swap", end: true },
+  { to: "/settings", label: t("Settings"), icon: "gear", end: true },
+];
 
 function Header() {
   const { theme, toggleTheme } = useTheme();
@@ -67,27 +72,32 @@ function Header() {
   );
 }
 
+const floating = "border border-slate-200 bg-white shadow-[0_6px_20px_rgb(6_46_51/0.18)] dark:border-slate-700 dark:bg-slate-900 ";
+
+// The red number of unread alerts, on the corner of an icon
+function Unread({ count }) {
+  if (count === 0) return null;
+  return (
+    <span className="absolute -end-2.5 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white tabular-nums">
+      {count > 99 ? "99+" : count}<span className="sr-only"> {t("Unread")}</span>
+    </span>
+  );
+}
+
 function Menu({ uid }) {
   const { unread } = useNotifications(uid);
   const { pathname } = useLocation();
-  const [openOn, setOpenOn] = useState(null); // the page "More" was opened on, so it closes by itself on the next page
+  const [openOn, setOpenOn] = useState(null); // the page "Hub" was opened on, so it closes by itself on the next page
   const open = openOn === pathname;
-  const main = TABS.filter((tab) => !MORE.includes(tab.to));
-  const more = TABS.filter((tab) => MORE.includes(tab.to));
-
   const icon = (tab) => (
     <span className="relative">
       <Icon name={tab.icon} className="text-lg" />
-      {tab.to === "/notifications" && unread > 0 && (
-        <span className="absolute -end-2.5 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white tabular-nums">
-          {unread > 99 ? "99+" : unread}<span className="sr-only"> {t("Unread")}</span>
-        </span>
-      )}
+      {tab.to === "/notifications" && <Unread count={unread} />}
     </span>
   );
-  const phoneTab = (active) => "flex min-h-12 flex-col items-center justify-center gap-1 text-[11px] font-semibold " + (active ? "text-indigo-600 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400");
-  const phoneLink = (tab) => (
-    <NavLink key={tab.to} to={tab.to} end={tab.end} onClick={() => setOpenOn(null)} className={({ isActive }) => phoneTab(isActive && !open)}>
+  const phoneTab = (active) => "flex flex-col items-center justify-center gap-1 text-xs font-semibold " + (active ? "text-indigo-600 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400");
+  const phoneLink = (tab, shape) => (
+    <NavLink key={tab.to} to={tab.to} end={tab.end} onClick={() => setOpenOn(null)} className={({ isActive }) => phoneTab(isActive) + " " + shape + (isActive ? " bg-indigo-100 dark:bg-slate-800" : "")}>
       {icon(tab)}
       {tab.label}
     </NavLink>
@@ -115,17 +125,25 @@ function Menu({ uid }) {
         ))}
       </nav>
 
-      {/* 📱 Phones: menu fixed at the bottom */}
+      {/* 📱 Phones: a round "Hub" button and a bar, floating at the bottom */}
       {open && <button aria-label={t("Close")} onClick={() => setOpenOn(null)} className="fixed inset-0 z-40 bg-black/30 sm:hidden" />}
-      <nav aria-label={t("Main")} className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-1 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] sm:hidden dark:border-slate-800 dark:bg-slate-950">
-        {open && <div id="more-menu" className="mb-2 grid grid-cols-3 border-b border-slate-200 pb-2 dark:border-slate-800">{more.map(phoneLink)}</div>}
-        <div className="grid grid-cols-6">
-          {main.slice(0, 3).map(phoneLink)}
-          <button aria-expanded={open} aria-controls="more-menu" onClick={() => setOpenOn(open ? null : pathname)} className={phoneTab(open || MORE.includes(pathname))}>
-            <Icon name="menu" className="text-lg" />
-            {t("More")}
+      <nav aria-label={t("Main")} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden *:pointer-events-auto">
+        {open && (
+          <div id="hub-menu" className={floating + " mb-2.5 grid grid-cols-3 gap-1 rounded-3xl p-2"}>
+            {HUB.map((tab) => phoneLink(tab, "min-h-16 rounded-2xl"))}
+          </div>
+        )}
+        <div className="flex gap-2.5">
+          <button aria-expanded={open} aria-controls="hub-menu" onClick={() => setOpenOn(open ? null : pathname)} className={floating + " h-16 w-16 shrink-0 rounded-full " + phoneTab(open || HUB.some((tab) => tab.to === pathname))}>
+            <span className="relative">
+              <Icon name={open ? "close" : "menu"} className="text-xl" />
+              {!open && <Unread count={unread} />}
+            </span>
+            {t("Hub")}
           </button>
-          {main.slice(3).map(phoneLink)}
+          <div className={floating + " grid h-16 min-w-0 flex-1 grid-cols-3 gap-1 rounded-full p-1"}>
+            {TABS.filter((tab) => PHONE.includes(tab.to)).map((tab) => phoneLink(tab, "rounded-full"))}
+          </div>
         </div>
       </nav>
     </>

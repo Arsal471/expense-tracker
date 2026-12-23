@@ -44,7 +44,7 @@ function OwnerApp() {
   return (
     <AuthProvider>
       <KhataProvider>
-      <div className="mx-auto max-w-5xl px-5 pt-[max(1.1rem,env(safe-area-inset-top))] pb-28 sm:pb-12">
+      <div className="mx-auto max-w-5xl px-5 pt-[max(1.1rem,env(safe-area-inset-top))] pb-32 sm:pb-12">
         <LockGate>
           <Header />
           <OfflineBar />
