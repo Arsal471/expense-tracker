@@ -10,6 +10,7 @@ import Loading from "../components/Loading";
 import { LoanSheet } from "../components/LoanSheet";
 import MoneyRow from "../components/MoneyRow";
 import MoneySheet from "../components/MoneySheet";
+import MonthChart from "../components/MonthChart";
 import MonthlySummary from "../components/MonthlySummary";
 import { SelectBar } from "../components/SelectBar";
 import { useAuth } from "../context/AuthContext";
@@ -28,7 +29,7 @@ import { t, tAuto } from "../i18n";
 const FIRST = 4; // entries in the box. The others open under it as a grid
 const PAGE = 30; // entries added by "See all" and "Show more"
 const moreClass = "min-h-11 w-full text-sm font-semibold text-indigo-600 dark:text-indigo-300";
-const VIEWS = { entries: t("Entries"), months: t("By month") };
+const VIEWS = { entries: t("Entries"), months: t("By month"), chart: t("Chart") };
 const ADDED = { expense: t("Expense saved"), income: t("Income saved"), saving: t("Put in savings"), withdrawal: t("Taken out of savings") };
 
 // Entry shape: { id, type, title, amount, category, date }
@@ -103,7 +104,8 @@ function Tracker({ uid, userName, email }) {
   const months = useMemo(() => [...new Set(expenses.map((e) => e.date.slice(0, 7)))].sort().reverse(), [expenses]);
   const selection = useSelection(filteredExpenses.map((e) => e.id));
 
-  const [view, setView] = useState("entries"); // "entries" | "months"
+  const [view, setView] = useState("entries"); // "entries" | "months" | "chart"
+  const [chartMonth, setChartMonth] = useState(thisMonth);
   const [openId, setOpenId] = useState(null); // the row that is open
   const [limit, setLimit] = useState(0); // how many of the others are open
 
@@ -267,14 +269,21 @@ function Tracker({ uid, userName, email }) {
         </div>
       ) : (
         <>
-          <div className="flex items-center gap-5 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-2 border-b min-[360px]:gap-4 border-slate-200 dark:border-slate-800">
             {Object.entries(VIEWS).map(([key, label]) => (
               <button key={key} aria-pressed={view === key} onClick={() => { setView(key); selection.stop(); }} className={tabClass(view === key)}>{label}</button>
             ))}
             {view === "entries" && !selection.on && <span className="ms-auto"><SelectBar selection={selection} /></span>}
           </div>
 
-          {view === "months" ? (
+          {view === "chart" ? (
+            <MonthChart
+              expenses={expenses}
+              month={chartMonth}
+              onMonthChange={setChartMonth}
+              onPick={(category) => { setTypeFilter("expense"); setCategoryFilter(category); setMonthFilter(chartMonth); setView("entries"); }}
+            />
+          ) : view === "months" ? (
             <>
               <MonthlySummary expenses={expenses} selectedMonth={monthFilter} onSelectMonth={(m) => { resetFilters(); setMonthFilter(m); setView("entries"); }} />
               <Link to="/summary" className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-indigo-600 dark:text-indigo-300"><Icon name="chart" /> {t("Spending and charts")}</Link>
