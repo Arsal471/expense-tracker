@@ -16,7 +16,6 @@ import CustomerPage from "./pages/CustomerPage";
 import CashbookPage from "./pages/CashbookPage";
 import BusinessExpensesPage from "./pages/BusinessExpensesPage";
 import ReportsPage from "./pages/ReportsPage";
-import SettingsPage from "./pages/SettingsPage";
 import SharedKhataPage from "./pages/SharedKhataPage";
 import JoinPage from "./pages/JoinPage";
 import ProfilePage from "./pages/ProfilePage";
@@ -83,7 +82,7 @@ function OwnerApp() {
             <Route path="/cashbook" element={<ProtectedRoute><CashbookPage /></ProtectedRoute>} />
             <Route path="/business-expenses" element={<ProtectedRoute><BusinessExpensesPage /></ProtectedRoute>} />
             <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
-            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+            <Route path="/settings" element={<Navigate to="/profile" replace />} />
             <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/join/:sid" element={<ProtectedRoute><JoinPage /></ProtectedRoute>} />

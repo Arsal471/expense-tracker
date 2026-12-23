@@ -64,12 +64,9 @@ function TopBar({ user, ready = false, unread = 0 }) {
           >
             <Icon name={theme === "light" ? "moon" : "sun"} />
           </button>
-          {/* 📱 On phones, Settings opens from Profile and the bell is here */}
+          {/* 📱 On phones the bell is here. Settings are in Profile */}
           {ready && (
             <>
-              <NavLink to="/settings" aria-label={t("Settings")} title={t("Settings")} className={iconButton + " max-sm:hidden"}>
-                <Icon name="gear" />
-              </NavLink>
               <NavLink to="/notifications" aria-label={t("Notifications")} title={t("Notifications")} className={iconButton + " sm:hidden"}>
                 <span className="relative grid">
                   <Icon name="bell" />

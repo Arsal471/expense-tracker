@@ -6,7 +6,7 @@ function LanguageSwitch() {
   return (
     <div className="flex gap-2">
       {[["en", "English"], ["ur", "اردو"]].map(([code, name]) => (
-        <button key={code} type="button" lang={code} aria-pressed={lang === code} onClick={() => lang !== code && setLang(code)} className={pillClass(lang === code) + " min-h-11 px-5"}>
+        <button key={code} type="button" lang={code} aria-pressed={lang === code} onClick={() => lang !== code && setLang(code)} className={pillClass(lang === code)}>
           {name}
         </button>
       ))}

@@ -1,271 +1,219 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-import { useTheme } from "../context/ThemeContext";
-import { removePhoto, savePhoto, saveSettings, usePhoto, useSettings } from "../data/settings";
-import { CURRENCIES } from "../utils/currency";
-import { compressPhoto } from "../utils/image";
-import { formatPhone, isPhone } from "../utils/khata";
-import { NOTIFY_TYPES, notifyPrefs } from "../utils/notifications";
-import { getAuthError } from "../utils/authErrors";
-import { stopPush } from "../utils/push";
-import LanguageSwitch from "../components/LanguageSwitch";
-import { showDone } from "../utils/notice";
+import { useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import Icon from "../components/Icon";
-import { cardClass, inputClass, labelClass, pillClass, primaryButton, secondaryButton } from "../constants/styles";
-import { ask } from "../utils/ask";
-import { t, ltr } from "../i18n";
+import { OptionList } from "../components/KhataActions";
+import LanguageSwitch from "../components/LanguageSwitch";
 import Loading from "../components/Loading";
+import { NameSheet, NotificationsSheet, PasswordSheet, PhotoSheet, PinSheet, ReminderSheet, ShopSheet } from "../components/ProfileSheets";
+import { useAuth } from "../context/AuthContext";
+import { useKhata } from "../context/KhataContext";
+import { useTheme } from "../context/ThemeContext";
+import { isDefaultTemplate, saveSettings, usePhoto, useSettings } from "../data/settings";
+import { ask } from "../utils/ask";
+import { CURRENCIES } from "../utils/currency";
+import { showDone, showNotice } from "../utils/notice";
+import { NOTIFY_TYPES, notifyPrefs } from "../utils/notifications";
+import { hasPin } from "../utils/pin";
+import { cardClass, inputClass, pillClass } from "../constants/styles";
+import { t, ltr } from "../i18n";
 
-// 👤 The user: photo, name, phone, password, preferences, log out
+// 👤 Profile and settings in one list. A row says what it is and what is set now; a tap opens a small form (ProfileSheets.jsx)
 function ProfilePage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const settings = useSettings(user);
+  const photo = usePhoto(user.uid);
+  const { hash } = useLocation(); // "/profile#notifications" comes from the Notifications page
+  const navigate = useNavigate();
+  const [opened, setSheet] = useState(null); // null | "photo" | "name" | "password" | "shop" | "reminder" | "notifications" | "pin"
+
   if (settings.loading) return <Loading />;
+
+  const uid = user.uid;
+  const sheet = opened || (hash === "#notifications" ? "notifications" : null);
+  function close() {
+    setSheet(null);
+    if (hash) navigate("/profile", { replace: true });
+  }
+
+  const name = user.displayName || user.email;
+  const hasPassword = user.providerData.some((p) => p.providerId === "password");
+  const prefs = notifyPrefs(settings.saved);
+  const types = Object.keys(NOTIFY_TYPES);
+  const on = types.filter((type) => prefs[type]).length;
+
+  async function handleLogout() {
+    if (await ask({ text: t("Log out of the app?"), detail: t("Your khata stays safe. Log in again to see it."), yes: t("Log out") })) logout();
+  }
+
   return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <Photo user={user} />
-      <PersonalInfo key={settings.phone} user={user} phone={settings.phone} />
-      <Password user={user} />
-      <Notifications uid={user.uid} saved={settings.saved} />
-      <Preferences uid={user.uid} currency={settings.saved.currency || "PKR"} />
-      <Link to="/settings" className={cardClass + " flex items-center gap-3 font-semibold"}>
-        <Icon name="gear" className="text-xl" /> {t("Business settings, PIN lock and backup")}
-      </Link>
-      <Logout />
+    <div className="mx-auto max-w-xl space-y-5">
+      <h1 className="text-[26px] font-bold tracking-tight">{t("Profile and settings")}</h1>
+
+      <section className={cardClass + " flex items-center gap-4"}>
+        <button onClick={() => setSheet("photo")} aria-label={t("Change your photo")} className="relative shrink-0">
+          {photo ? (
+            <img src={photo} alt="" className="h-16 w-16 rounded-full object-cover" />
+          ) : (
+            <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-full bg-indigo-100 text-2xl font-bold text-indigo-600 uppercase dark:bg-slate-800 dark:text-indigo-300">{name[0]}</span>
+          )}
+          <span className="absolute -end-1 -bottom-1 grid h-7 w-7 place-items-center rounded-full border-2 border-white bg-indigo-600 text-xs text-white dark:border-slate-900"><Icon name="edit" /></span>
+        </button>
+        <div className="min-w-0">
+          <p className="text-lg font-bold break-words">{name}</p>
+          <p className="text-sm break-all text-slate-500 dark:text-slate-400">{ltr(user.email)}</p>
+        </div>
+      </section>
+
+      <Group title={t("You")}>
+        <Row icon="user" label={t("Name and mobile number")} value={ltr(settings.phone) || t("No mobile number yet")} onClick={() => setSheet("name")} />
+        {hasPassword ? (
+          <Row icon="edit" label={t("Change password")} onClick={() => setSheet("password")} />
+        ) : (
+          <li className="py-3 text-sm text-slate-600 dark:text-slate-300">{t("You log in with Google, so there is no password here. Change it in your Google account.")}</li>
+        )}
+      </Group>
+
+      <Group title={t("Your shop")}>
+        <Row icon="book" label={t("Shop name and payment details")} value={settings.businessName} onClick={() => setSheet("shop")} />
+        <Row icon="whatsapp" label={t("Reminder message")} value={isDefaultTemplate(settings.saved.reminderTemplate) ? t("The app's own message") : t("Your own message")} onClick={() => setSheet("reminder")} />
+      </Group>
+
+      <Group title={t("App")}>
+        <li className="flex min-h-14 flex-wrap items-center justify-between gap-2 py-2">
+          <span className="font-semibold">Language / زبان</span>
+          <LanguageSwitch />
+        </li>
+        <li className="flex min-h-14 flex-wrap items-center justify-between gap-2 py-2">
+          <span className="font-semibold">{t("Theme")}</span>
+          <span className="flex gap-2">
+            {["light", "dark"].map((mode) => (
+              <button key={mode} aria-pressed={theme === mode} onClick={() => theme !== mode && toggleTheme()} className={pillClass(theme === mode)}><Icon name={mode === "light" ? "sun" : "moon"} /> {mode === "light" ? t("Light") : t("Dark")}</button>
+            ))}
+          </span>
+        </li>
+        <li className="py-2">
+          <label className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+            {t("Currency")}
+            {/* BackgroundJobs sees the new value and reloads the app with it */}
+            <select value={settings.saved.currency || "PKR"} onChange={(e) => saveSettings(uid, { currency: e.target.value })} className={inputClass + " w-auto! max-w-full min-h-10 py-1.5! text-sm!"}>
+              {Object.entries(CURRENCIES).map(([code, { name }]) => <option key={code} value={code}>{code} · {t(name)}</option>)}
+            </select>
+          </label>
+          <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{t("Only the sign changes. Amounts are not converted.")}</p>
+        </li>
+        <Row icon="bell" label={t("Notifications")} value={on === types.length ? t("All on") : on === 0 ? t("All off") : t("{0} of {1} on", on, types.length)} onClick={() => setSheet("notifications")} />
+        <Row icon="gear" label={t("PIN lock")} value={hasPin(uid) ? t("On") : t("Off")} onClick={() => setSheet("pin")} />
+      </Group>
+
+      <KhataBackup uid={uid} />
+
+      <button onClick={handleLogout} className="min-h-11 w-full rounded-xl bg-rose-50 text-sm font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300">
+        <Icon name="logout" /> {t("Log out")}
+      </button>
+
+      {sheet === "photo" && <PhotoSheet uid={uid} photo={photo} onClose={close} />}
+      {sheet === "name" && <NameSheet user={user} phone={settings.phone} onClose={close} />}
+      {sheet === "password" && <PasswordSheet onClose={close} />}
+      {sheet === "shop" && <ShopSheet uid={uid} settings={settings} onClose={close} />}
+      {sheet === "reminder" && <ReminderSheet uid={uid} settings={settings} onClose={close} />}
+      {sheet === "notifications" && <NotificationsSheet uid={uid} saved={settings.saved} onClose={close} />}
+      {sheet === "pin" && <PinSheet uid={uid} onClose={close} />}
     </div>
   );
 }
 
-const Title = ({ children }) => <h2 className="mb-3 text-lg font-bold tracking-tight">{children}</h2>;
-const Note = ({ message }) =>
-  message && <p role="status" className={"mt-2 text-sm " + (message.ok ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>{message.text}</p>;
+function Group({ title, children }) {
+  return (
+    <section>
+      <h2 className="mb-1.5 text-sm font-semibold text-slate-500 dark:text-slate-400">{title}</h2>
+      <ul className={cardClass + " divide-y divide-slate-200 py-1! dark:divide-slate-800"}>{children}</ul>
+    </section>
+  );
+}
 
-function Photo({ user }) {
-  const photo = usePhoto(user.uid);
-  const camera = useRef(null);
-  const gallery = useRef(null);
-  const [message, setMessage] = useState(null);
-  const name = user.displayName || user.email;
+function Row({ icon, label, value, onClick }) {
+  return (
+    <li>
+      <button onClick={onClick} className="flex min-h-14 w-full items-center gap-3 py-2 text-start">
+        <Icon name={icon} className="text-xl text-indigo-600 dark:text-indigo-300" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{label}</span>
+          {value && <span className="block truncate text-[13px] text-slate-500 dark:text-slate-400">{value}</span>}
+        </span>
+        <Icon name="chevron" className="-rotate-90 text-slate-400 rtl:rotate-90 dark:text-slate-500" />
+      </button>
+    </li>
+  );
+}
 
-  async function choose(e) {
-    const [file] = e.target.files;
+// 💾 Khata backup and restore
+function KhataBackup({ uid }) {
+  const khata = useKhata();
+  const fileInput = useRef(null);
+  const [busy, setBusy] = useState(false);
+
+  async function backup() {
+    setBusy(true);
+    try {
+      const { makeKhataBackup } = await import("../utils/khataBackup");
+      const file = await makeKhataBackup(uid, khata.items);
+      try {
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file], title: t("Khata backup") });
+        } else throw new Error("no share");
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        const url = URL.createObjectURL(file);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      showDone(t("Backup saved"));
+    } catch (err) {
+      showNotice({ tone: "error", text: t("Could not make the backup: {0}", err.message) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function restore(e) {
+    const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setMessage(null);
-    try {
-      savePhoto(user.uid, await compressPhoto(file));
-    } catch (err) {
-      setMessage({ text: t(err.message) });
-    }
-  }
-
-  return (
-    <section className="flex flex-col items-center text-center">
-      {photo ? (
-        <img src={photo} alt={t("Your photo")} className="h-28 w-28 rounded-full object-cover" />
-      ) : (
-        <span aria-hidden="true" className="grid h-28 w-28 place-items-center rounded-full bg-indigo-100 text-4xl font-bold text-indigo-600 uppercase dark:bg-slate-800 dark:text-indigo-300">{name[0]}</span>
-      )}
-      <p className="mt-3 text-xl font-bold break-words">{name}</p>
-      <p className="text-sm break-all text-slate-500 dark:text-slate-400">{ltr(user.email)}</p>
-      <div className="mt-3 flex flex-wrap justify-center gap-2">
-        <button onClick={() => camera.current.click()} className={secondaryButton + " min-h-11"}>{t("Take photo")}</button>
-        <button onClick={() => gallery.current.click()} className={secondaryButton + " min-h-11"}>{t("Choose from gallery")}</button>
-        {photo && <button onClick={async () => (await ask({ text: t("Remove your photo?"), yes: t("Remove") })) && removePhoto(user.uid)} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">{t("Remove photo")}</button>}
-      </div>
-      <input ref={camera} type="file" accept="image/*" capture="user" onChange={choose} className="hidden" />
-      <input ref={gallery} type="file" accept="image/*" onChange={choose} className="hidden" />
-      <Note message={message} />
-    </section>
-  );
-}
-
-function PersonalInfo({ user, phone: savedPhone }) {
-  const { updateName } = useAuth();
-  const [name, setName] = useState(user.displayName || "");
-  const [phone, setPhone] = useState(savedPhone);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(null);
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (!name.trim()) return setMessage({ text: t("Name is required") });
-    if (phone.trim() && !isPhone(phone)) return setMessage({ text: t("Check the mobile number, e.g. 0300-1234567 or +92 300 1234567") });
+    if (!(await ask({ text: t("Restore this backup? Items in it are added or updated. Nothing is deleted."), yes: t("Restore") }))) return;
     setBusy(true);
     try {
-      if (name.trim() !== user.displayName) await updateName(name.trim());
-      if (formatPhone(phone) !== savedPhone) saveSettings(user.uid, { phone: formatPhone(phone) });
-      setMessage(null);
-      showDone(t("Saved"));
+      const { restoreKhataBackup } = await import("../utils/khataBackup");
+      const count = await restoreKhataBackup(uid, file);
+      showDone(t("Restored {0} items", count));
     } catch (err) {
-      setMessage({ text: t(getAuthError(err)) });
+      showNotice({ tone: "error", text: t(err.message) });
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section className={cardClass}>
-      <Title>{t("Personal info")}</Title>
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <div>
-          <label className={labelClass} htmlFor="profile-name">{t("Name")}</label>
-          <input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="name" className={inputClass} />
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="profile-phone">{t("Mobile number")}</label>
-          <input id="profile-phone" type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="03xx-xxxxxxx" className={inputClass} />
-        </div>
-        <button disabled={busy} className={primaryButton + " min-h-11 disabled:opacity-50"}>{busy ? t("Please wait...") : t("Save")}</button>
-        <Note message={message} />
-      </form>
-    </section>
-  );
-}
-
-function Password({ user }) {
-  const { changePassword } = useAuth();
-  const blank = { current: "", next: "", again: "" };
-  const [form, setForm] = useState(blank);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(null);
-  const hasPassword = user.providerData.some((p) => p.providerId === "password");
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (form.next.length < 6) return setMessage({ text: t("Password must be at least 6 characters") });
-    if (form.next !== form.again) return setMessage({ text: t("The two new passwords don't match") });
-    setBusy(true);
-    setMessage(null);
-    try {
-      await changePassword(form.current, form.next);
-      setForm(blank);
-      setMessage({ text: t("Password changed"), ok: true });
-    } catch (err) {
-      const wrong = err.code === "auth/invalid-credential" || err.code === "auth/wrong-password";
-      setMessage({ text: wrong ? t("The current password is wrong") : t(getAuthError(err)) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const field = (name, label, autoComplete) => (
-    <div>
-      <label className={labelClass} htmlFor={"password-" + name}>{label}</label>
-      <input id={"password-" + name} type="password" required autoComplete={autoComplete} value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })} className={inputClass} />
-    </div>
-  );
-
-  return (
-    <section className={cardClass}>
-      <Title>{t("Change password")}</Title>
-      {hasPassword ? (
-        <form onSubmit={handleSubmit} className="space-y-3">
-          {field("current", t("Current password"), "current-password")}
-          {field("next", t("New password"), "new-password")}
-          {field("again", t("New password again"), "new-password")}
-          <button disabled={busy} className={primaryButton + " min-h-11 disabled:opacity-50"}>{busy ? t("Please wait...") : t("Change password")}</button>
-          <Note message={message} />
-        </form>
-      ) : (
-        <p className="text-sm text-slate-600 dark:text-slate-300">{t("You log in with Google, so there is no password here. Change it in your Google account.")}</p>
-      )}
-    </section>
-  );
-}
-
-function Switch({ label, on, onChange }) {
-  return (
-    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
-      <span>{label}</span>
-      <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span aria-hidden="true" className="relative h-7 w-12 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-indigo-600 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2 after:absolute after:start-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:after:start-6 dark:bg-slate-700" />
-    </label>
-  );
-}
-
-function Notifications({ uid, saved }) {
-  const [permission, setPermission] = useState(() => ("Notification" in window ? Notification.permission : "unsupported"));
-  const prefs = notifyPrefs(saved);
-  const onPhone = Boolean(saved.notifications) && permission === "granted";
-  const save = (data) => saveSettings(uid, data);
-  const section = useRef(null);
-
-  // "/profile#notifications" comes from the Notifications page
-  useEffect(() => {
-    if (window.location.hash === "#notifications") section.current.scrollIntoView();
-  }, []);
-
-  async function togglePhone(on) {
-    if (!on) {
-      stopPush();
-      return save({ notifications: false });
-    }
-    const result = await Notification.requestPermission();
-    setPermission(result);
-    if (result === "granted") save({ notifications: true });
-  }
-
-  function toggleType(type, on) {
-    if (type === "khata" && !on) stopPush(); // push messages are only about shared khatas
-    save({ notify: { ...prefs, [type]: on } });
-  }
-
-  return (
-    <section ref={section} className={cardClass + " scroll-mt-4"}>
-      <Title>{t("Notifications")}</Title>
-      <div className="divide-y divide-slate-200 dark:divide-slate-800">
-        {Object.entries(NOTIFY_TYPES).map(([type, label]) => <Switch key={type} label={t(label)} on={prefs[type]} onChange={(on) => toggleType(type, on)} />)}
-        {permission === "unsupported" ? (
-          <p className="py-3 text-sm text-slate-500 dark:text-slate-400">{t("This browser doesn't support notifications. On iPhone, add the app to the Home Screen first.")}</p>
-        ) : permission === "denied" ? (
-          <p className="py-3 text-sm text-rose-600 dark:text-rose-400">{t("Notifications are blocked. Allow them for this site in your browser settings, then try again.")}</p>
-        ) : (
-          <Switch label={t("Also show them on this phone, outside the app")} on={onPhone} onChange={togglePhone} />
-        )}
+    <section>
+      <h2 className="mb-1.5 text-sm font-semibold text-slate-500 dark:text-slate-400">{t("Khata backup")}</h2>
+      <div className={cardClass + " py-2!"}>
+        <fieldset disabled={busy || khata.loading} className="disabled:opacity-50">
+          <OptionList
+            options={[
+              { icon: "download", title: busy ? t("Working...") : t("Save a backup"), text: t("Saved in the cloud. A backup file is an extra copy."), onClick: backup },
+              { icon: "upload", title: t("Restore a backup"), text: t("Adds or updates what is in the file. Nothing is deleted."), onClick: () => fileInput.current.click() },
+            ]}
+          />
+        </fieldset>
+        <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{t("Has people, khata, cashbook, shop costs and settings, but not receipt photos. The Personal page has its own backup.")}</p>
+        <input ref={fileInput} type="file" accept="application/json,.json" onChange={restore} className="hidden" />
       </div>
     </section>
-  );
-}
-
-function Preferences({ uid, currency }) {
-  const { theme, toggleTheme } = useTheme();
-  return (
-    <section className={cardClass}>
-      <Title>{t("App")}</Title>
-      <div className="space-y-4">
-        <div>
-          <p className={labelClass}>{t("Theme")}</p>
-          <div className="flex gap-2">
-            {["light", "dark"].map((mode) => (
-              <button key={mode} aria-pressed={theme === mode} onClick={() => theme !== mode && toggleTheme()} className={pillClass(theme === mode) + " min-h-11 px-5"}>{mode === "light" ? t("Light") : t("Dark")}</button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="currency">{t("Default currency")}</label>
-          {/* BackgroundJobs sees the new value and reloads the app with it */}
-          <select id="currency" value={currency} onChange={(e) => saveSettings(uid, { currency: e.target.value })} className={inputClass}>
-            {Object.entries(CURRENCIES).map(([code, { name }]) => <option key={code} value={code}>{code} · {t(name)}</option>)}
-          </select>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t("Only the sign changes. Amounts are not converted.")}</p>
-        </div>
-        <div>
-          <p className={labelClass}>Language / زبان</p>
-          <LanguageSwitch />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Logout() {
-  const { logout } = useAuth();
-  return (
-    <button onClick={logout} className="min-h-11 w-full rounded-xl bg-rose-50 text-sm font-semibold text-rose-600 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-400">
-      <Icon name="logout" /> {t("Log out")}
-    </button>
   );
 }
 
