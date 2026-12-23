@@ -6,7 +6,7 @@ import { addBusinessEntry, reverseBusinessEntry } from "../data/khata";
 import { getCashFlows, cashSummary, monthRange, CASH_IN_CATEGORIES, CASH_OUT_CATEGORIES } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today, startOfWeek } from "../utils/helpers";
-import { amountClass, cardClass, getTint, inButton, inputClass, labelClass, outButton, oweTint, pillClass, primaryButton, secondaryButton } from "../constants/styles";
+import { totalClass, amountClass, cardClass, getTint, inButton, inputClass, labelClass, outButton, oweTint, pillClass, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 import { currencyMark } from "../utils/currency";
 import { ask } from "../utils/ask";
@@ -123,8 +123,8 @@ function CashbookPage() {
         </p>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("Opening cash {0}", formatMoney(summary.opening))}</p>
         <div className="mt-4 grid grid-cols-2 gap-1">
-          <Box label={t("Cash in")} value={summary.cashIn} cls={"rounded-s-2xl rounded-e " + getTint} />
-          <Box label={t("Cash out")} value={summary.cashOut} cls={"rounded-s rounded-e-2xl " + oweTint} />
+          <Box label={t("Cash in")} value={summary.cashIn} cls={"rounded-s-xl rounded-e " + getTint} />
+          <Box label={t("Cash out")} value={summary.cashOut} cls={"rounded-s rounded-e-xl " + oweTint} />
         </div>
       </div>
 
@@ -211,9 +211,9 @@ function CashbookPage() {
 
 function Box({ label, value, cls }) {
   return (
-    <div className={"px-3.5 py-2 " + cls}>
-      <p className="text-sm">{label}</p>
-      <p className="text-xl leading-tight font-bold tracking-tight tabular-nums">{formatMoney(value)}</p>
+    <div className={"px-3 py-1.5 " + cls}>
+      <p className="text-[13px]">{label}</p>
+      <p className={totalClass}>{formatMoney(value)}</p>
     </div>
   );
 }

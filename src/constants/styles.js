@@ -46,3 +46,6 @@ export const iconButton =
 
 // 💰 The main amount at the top of a page: medium, the same size on every page
 export const amountClass = "text-[28px] leading-tight font-extrabold tracking-tight break-words tabular-nums ";
+
+// 💰 An amount in one of the small coloured boxes at the top of a page
+export const totalClass = "block text-[17px] leading-snug font-bold tracking-tight break-words tabular-nums";

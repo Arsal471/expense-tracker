@@ -165,7 +165,7 @@ function LoansPage() {
       <h1 className="text-[26px] font-bold tracking-tight">{t("Loans")}</h1>
 
       {/* 💰 Both totals. A tap shows that list */}
-      <div className="grid grid-cols-2 gap-3" onClick={selection.stop}>
+      <div className="grid grid-cols-2 gap-2.5" onClick={selection.stop}>
         <Total to="/loans" on={lent} icon="down" label={t("You will get")} amount={loanTotals(all.lent).left} color={getTint} note={countPeople(all.lent, true)} />
         <Total to="/loans?side=borrowed" on={!lent} icon="up" label={t("You will give")} amount={loanTotals(all.borrowed).left} color={oweTint} note={countPeople(all.borrowed, false)} />
       </div>

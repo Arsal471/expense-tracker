@@ -13,7 +13,7 @@ import { categorySlices, getMoves, inRange, periodRange, spendingBars, sumMoves 
 import { formatDate, formatDayMonth, formatMoney, today } from "../utils/helpers";
 import { getCustomerBalances, getKhataTotals } from "../utils/khata";
 import { getLoans, loanTotals, sortActive } from "../utils/loans";
-import { cardClass, getTint, gotTint, iconButton, inputClass, labelClass, oweTint, pillClass } from "../constants/styles";
+import { cardClass, getTint, gotTint, iconButton, inputClass, labelClass, oweTint, pillClass, totalClass } from "../constants/styles";
 import { t } from "../i18n";
 import Loading from "../components/Loading";
 
@@ -125,9 +125,9 @@ function SummaryPage() {
 
 function SumCard({ label, value, cls }) {
   return (
-    <div className={"min-w-0 rounded-2xl px-3.5 py-2.5 " + cls}>
-      <dt className="text-sm">{label}</dt>
-      <dd className="text-xl leading-tight font-bold tracking-tight break-words sm:text-[22px]">{formatMoney(value)}</dd>
+    <div className={"min-w-0 rounded-xl px-3 py-1.5 " + cls}>
+      <dt className="text-[13px]">{label}</dt>
+      <dd className={totalClass}>{formatMoney(value)}</dd>
     </div>
   );
 }
