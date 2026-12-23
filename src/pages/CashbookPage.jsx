@@ -1,22 +1,26 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import BusinessRow, { RemoveButton } from "../components/BusinessRow";
+import BusinessSheet from "../components/BusinessSheet";
+import CloudError from "../components/CloudError";
+import Icon from "../components/Icon";
+import Loading from "../components/Loading";
+import StepPicker from "../components/StepPicker";
 import { useAuth } from "../context/AuthContext";
 import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
-import { addBusinessEntry, reverseBusinessEntry } from "../data/khata";
+import { addBusinessEntry, restoreBusinessEntry, reverseBusinessEntry, undoBusinessEntry } from "../data/khata";
 import { getCashFlows, cashSummary, monthRange, CASH_IN_CATEGORIES, CASH_OUT_CATEGORIES } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today, startOfWeek } from "../utils/helpers";
-import { totalClass, amountClass, cardClass, getTint, inButton, inputClass, labelClass, outButton, oweTint, pillClass, primaryButton, secondaryButton } from "../constants/styles";
-import Icon from "../components/Icon";
-import { currencyMark } from "../utils/currency";
+import { amountClass, cardClass, headingClass, inButton, outButton, pillClass, secondaryButton } from "../constants/styles";
 import { ask } from "../utils/ask";
-import { t, tAuto } from "../i18n";
-import Loading from "../components/Loading";
 import { showDone } from "../utils/notice";
+import { t, tAuto } from "../i18n";
 
-const SOURCE_TAG = { cashbook: "", expense: t("Expense"), khata: t("Khata") };
+const PERIODS = { day: t("Day"), week: t("This week"), month: t("Month") };
 
-// 💵 Cashbook: Closing = Opening + Cash In − Cash Out
+// 💵 Cashbook: cash at the end = cash at the start + what came in − what went out
 function CashbookPage() {
   const { user } = useAuth();
   const uid = user.uid;
@@ -27,9 +31,8 @@ function CashbookPage() {
   const [period, setPeriod] = useState("day"); // day | week | month
   const [day, setDay] = useState(today());
   const [month, setMonth] = useState(today().slice(0, 7));
-  const [mode, setMode] = useState(null); // null | "in" | "out"
-  const [form, setForm] = useState({ amount: "", category: "", date: today(), note: "" });
-  const [error, setError] = useState("");
+  const [adding, setAdding] = useState(null); // null | "in" | "out"
+  const [openKey, setOpenKey] = useState(null); // the row that is open
 
   const flows = useMemo(
     () => getCashFlows(business.items, khata.items, parties.items),
@@ -38,40 +41,31 @@ function CashbookPage() {
 
   const [from, to, title] =
     period === "day"
-      ? [day, day, formatDate(day)]
+      ? [day, day, day === today() ? t("Today") : formatDate(day)]
       : period === "week"
         ? [startOfWeek(), today(), t("This week")]
         : [...monthRange(month), formatMonth(month)];
 
   const summary = cashSummary(flows, from, to);
   const shown = flows.filter((f) => f.date >= from && f.date <= to).reverse();
+  const now = to >= today();
 
-  function openForm(dir) {
-    setMode(dir);
-    setError("");
-    setForm({ amount: "", category: dir === "in" ? CASH_IN_CATEGORIES[0] : CASH_OUT_CATEGORIES[0], date: today(), note: "" });
-  }
-
-  function handleChange(e) {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  }
-
-  function handleSave(e) {
-    e.preventDefault();
-    const amount = Number(form.amount);
-    if (form.amount === "" || isNaN(amount) || amount <= 0) return setError(t("Enter an amount greater than 0"));
-    if (!form.date) return setError(t("Please pick a date"));
-    addBusinessEntry(uid, { kind: mode, amount, category: form.category, date: form.date, method: "Cash", note: form.note.trim() });
+  function handleAdd(data) {
+    const id = addBusinessEntry(uid, { kind: adding, method: "Cash", ...data });
+    setAdding(null);
     navigator.vibrate?.(30);
-    setMode(null);
-    showDone(t("Entry added"));
+    showDone((adding === "in" ? t("Cash in saved") : t("Cash out saved")) + " · " + formatMoney(data.amount), [{ label: t("Undo"), onClick: () => undoBusinessEntry(uid, id) }]);
   }
 
-  async function handleReverse(f) {
-    if (await ask({ text: t("Reverse this {0} entry? It stays in history but no longer counts.", formatMoney(f.amount)), detail: f.note || t(f.category), yes: t("Reverse") })) {
-      reverseBusinessEntry(uid, f.docId);
-      showDone(t("Entry reversed"));
-    }
+  async function handleRemove(f) {
+    if (!(await ask({ text: t("Remove this entry of {0}?", formatMoney(f.amount)), detail: [f.note || t(f.category), t("It stays in the list with a line through it, but does not count.")].join(". "), yes: t("Remove") }))) return;
+    reverseBusinessEntry(uid, f.docId);
+    showDone(t("Entry removed"), [{ label: t("Undo"), onClick: () => restoreBusinessEntry(uid, f.docId) }]);
+  }
+
+  function handleRestore(f) {
+    restoreBusinessEntry(uid, f.docId);
+    showDone(t("The entry counts again"));
   }
 
   function exportCsv() {
@@ -88,132 +82,83 @@ function CashbookPage() {
       ["Total cash out", summary.cashOut],
       ["Closing cash", summary.closing],
     ]);
+    showDone(t("File downloaded"));
   }
 
-  if (business.loading || khata.loading || parties.loading) {
-    return <Loading />;
-  }
+  if (business.loading || khata.loading || parties.loading) return <Loading />;
 
   return (
-    <div className="space-y-6">
-      {/* Period picker */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-2">
-          {["day", "week", "month"].map((p) => (
-            <button key={p} onClick={() => setPeriod(p)}
-              className={pillClass(period === p)}>
-              {p === "day" ? t("Daily") : p === "week" ? t("Weekly") : t("Monthly")}
-            </button>
-          ))}
-        </div>
-        {period === "day" && (
-          <input type="date" value={day} max={today()} onChange={(e) => e.target.value && setDay(e.target.value)} className={inputClass + " max-w-44"} />
-        )}
-        {period === "month" && (
-          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inputClass + " max-w-44"} />
-        )}
-        <button onClick={exportCsv} className={secondaryButton + " ms-auto px-3 py-1.5 text-xs"}><Icon name="download" /> CSV</button>
+    <div className="mx-auto max-w-2xl space-y-4">
+      <CloudError error={business.error || khata.error || parties.error} />
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-[26px] font-bold tracking-tight">{t("Cashbook")}</h1>
+        <button onClick={exportCsv} className={secondaryButton}><Icon name="download" /> {t("Excel file")}</button>
       </div>
 
-      {/* Summary */}
-      <div>
-        <p className="text-[15px] text-slate-500 dark:text-slate-400">{t("Closing cash")}</p>
-        <p className={amountClass + (summary.closing < 0 ? "text-rose-600 dark:text-rose-400" : "")}>
-          {formatMoney(summary.closing)}
-        </p>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("Opening cash {0}", formatMoney(summary.opening))}</p>
-        <div className="mt-4 grid grid-cols-2 gap-1">
-          <Box label={t("Cash in")} value={summary.cashIn} cls={"rounded-s-xl rounded-e " + getTint} />
-          <Box label={t("Cash out")} value={summary.cashOut} cls={"rounded-s rounded-e-xl " + oweTint} />
-        </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.entries(PERIODS).map(([key, label]) => (
+          <button key={key} aria-pressed={period === key} onClick={() => setPeriod(key)} className={pillClass(period === key)}>{label}</button>
+        ))}
       </div>
+      {period === "day" && <StepPicker unit="day" value={day} onChange={setDay} />}
+      {period === "month" && <StepPicker unit="month" value={month} onChange={setMonth} />}
 
-      <div className="grid grid-cols-2 gap-2">
-        <button onClick={() => openForm("in")} className={inButton}><Icon name="down" /> {t("Cash In")}</button>
-        <button onClick={() => openForm("out")} className={outButton}><Icon name="up" /> {t("Cash Out")}</button>
-      </div>
-
-      {mode && (
-        <section className={cardClass}>
-          <h3 className={"mb-3 text-lg font-bold"}>
-            {mode === "in" ? t("Cash In") : t("Cash Out")}
-          </h3>
-          <form onSubmit={handleSave} className="space-y-3">
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className={labelClass}>{t("Amount ({0})", currencyMark())}</label>
-                <input name="amount" inputMode="decimal" value={form.amount} onChange={handleChange} className={inputClass} autoFocus />
-              </div>
-              <div>
-                <label className={labelClass}>{t("Date")}</label>
-                <input name="date" type="date" value={form.date} max={today()} onChange={handleChange} className={inputClass} />
-              </div>
-            </div>
-            <div>
-              <label className={labelClass}>{t("Category")}</label>
-              <select name="category" value={form.category} onChange={handleChange} className={inputClass}>
-                {(mode === "in" ? CASH_IN_CATEGORIES : CASH_OUT_CATEGORIES).map((c) => <option key={c} value={c}>{t(c)}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className={labelClass}>{t("Description (optional)")}</label>
-              <input name="note" value={form.note} onChange={handleChange} className={inputClass} />
-            </div>
-            {error && <p className="text-sm text-rose-600 dark:text-rose-400">{t(error)}</p>}
-            <div className="flex gap-2">
-              <button type="submit" className={primaryButton + " flex-1"}>{t("Save")}</button>
-              <button type="button" onClick={() => setMode(null)} className={secondaryButton}>{t("Cancel")}</button>
-            </div>
-          </form>
-        </section>
-      )}
-
+      {/* 💰 Cash at the end, and how it came to that */}
       <section className={cardClass}>
-        <h3 className="mb-1 text-lg font-bold tracking-tight">{title}</h3>
-        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-          {t("Includes cash expenses and cash payments from the khata automatically.")}
-        </p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{now ? t("Cash you should have now") : t("Cash at the end of {0}", title)}</p>
+        <p className={amountClass + (summary.closing < 0 ? "text-rose-600 dark:text-rose-400" : "")}>{formatMoney(summary.closing)}</p>
+        {summary.closing < 0 && <p className="text-sm text-slate-600 dark:text-slate-300">{t("Below zero: some cash that came in is not written here yet.")}</p>}
+        <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <Stat label={t("At the start")} value={summary.opening} />
+          <Stat label={t("Came in")} value={summary.cashIn} color="text-emerald-600 dark:text-emerald-400" />
+          <Stat label={t("Went out")} value={summary.cashOut} color="text-rose-600 dark:text-rose-400" />
+        </dl>
+      </section>
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <button onClick={() => setAdding("in")} className={inButton}><Icon name="down" /> {t("Cash in")}</button>
+        <button onClick={() => setAdding("out")} className={outButton}><Icon name="up" /> {t("Cash out")}</button>
+      </div>
+
+      <section>
+        <h2 className={headingClass}>{title} ({shown.length})</h2>
+        <p className="mb-2 text-sm text-slate-500 dark:text-slate-400">{t("Cash payments from the khata and cash shop costs come here by themselves.")}</p>
         {shown.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">{t("No cash entries in this period.")}</p>
+          <p className={cardClass + " text-center text-slate-600 dark:text-slate-300"}>{t("No cash here yet. Tap Cash in when you get cash, and Cash out when you give it.")}</p>
         ) : (
-          <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+          <ul className={cardClass + " divide-y divide-slate-200 px-1.5 py-1 dark:divide-slate-800"}>
             {shown.map((f) => (
-              <li key={f.key} className={"flex items-center justify-between gap-3 py-3 " + (f.reversed ? "opacity-50" : "")}>
-                <div className="min-w-0">
-                  <p className={"text-sm font-medium " + (f.reversed ? "line-through" : "")}>
-                    {f.note || tAuto(t(f.label))}
-                    {SOURCE_TAG[f.source] && (
-                      <span className="ms-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 dark:bg-slate-800">{SOURCE_TAG[f.source]}</span>
-                    )}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {[formatDate(f.date), t(f.category), f.reversed && t("reversed")].filter(Boolean).join(" · ")}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span dir="ltr" className={"whitespace-nowrap font-semibold tabular-nums " + (f.dir === "in" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
-                    {f.dir === "in" ? "+" : "−"}{formatMoney(f.amount)}
-                  </span>
-                  {f.source === "cashbook" && !f.reversed ? (
-                    <button onClick={() => handleReverse(f)} title={t("Reverse (undo) this entry")} className="grid h-11 w-11 place-items-center rounded-full text-base text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><Icon name="undo" /></button>
-                  ) : (
-                    <span className="w-11" />
-                  )}
-                </div>
-              </li>
+              <BusinessRow
+                key={f.key}
+                id={f.key}
+                dir={f.dir}
+                icon={f.dir === "in" ? "down" : "up"}
+                title={f.note || tAuto(t(f.label))}
+                details={[period !== "day" && formatDate(f.date), f.source === "khata" ? (f.note ? tAuto(f.label) : t("Khata")) : f.note && t(f.category), f.source === "expense" && t("Shop cost")]}
+                amount={f.amount}
+                removed={f.reversed}
+                open={openKey === f.key}
+                onToggle={() => setOpenKey(openKey === f.key ? null : f.key)}
+              >
+                {f.source === "cashbook" && <RemoveButton removed={f.reversed} onRemove={() => handleRemove(f)} onRestore={() => handleRestore(f)} />}
+                {f.source === "khata" && <Link to={"/khata/" + f.customerId} className={secondaryButton}><Icon name="book" /> {t("Open khata")}</Link>}
+                {f.source === "expense" && <Link to={`/business-expenses?month=${f.date.slice(0, 7)}&show=${f.docId}`} className={secondaryButton}><Icon name="receipt" /> {t("Open in Shop costs")}</Link>}
+              </BusinessRow>
             ))}
           </ul>
         )}
       </section>
+
+      {adding && <BusinessSheet kind={adding} categories={adding === "in" ? CASH_IN_CATEGORIES : CASH_OUT_CATEGORIES} cash={cashSummary(flows, "", "9999").closing} onSave={handleAdd} onClose={() => setAdding(null)} />}
     </div>
   );
 }
 
-function Box({ label, value, cls }) {
+function Stat({ label, value, color = "" }) {
   return (
-    <div className={"px-3 py-1.5 " + cls}>
-      <p className="text-[13px]">{label}</p>
-      <p className={totalClass}>{formatMoney(value)}</p>
+    <div className="min-w-0">
+      <dt className="text-[13px] leading-tight text-slate-500 dark:text-slate-400">{label}</dt>
+      <dd className={"font-bold break-words tabular-nums " + color}>{formatMoney(value)}</dd>
     </div>
   );
 }

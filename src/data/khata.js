@@ -5,7 +5,7 @@
 //       "got"  (you received money → they owe you less)
 // Khata entries can be edited or deleted. Older ones may still be "reversed" (kept in history, left out of balances);
 // cashbook and business expense entries are still reversed, not deleted.
-import { collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc } from "firebase/firestore";
+import { collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc, deleteField } from "firebase/firestore";
 import { db } from "../firebase";
 import { inChunks } from "./batch";
 import { save, saveQuietly } from "./save";
@@ -68,12 +68,26 @@ export function restoreKhataEntries(uid, entries) {
 // 💼 Business expenses + cashbook entries: users/<uid>/business/<id>
 const businessCol = (uid) => collection(db, "users", uid, "business");
 
+// Returns the id, so that Undo can take it back
 export function addBusinessEntry(uid, data) {
-  save(() => addDoc(businessCol(uid), { ...data, reversed: false, createdAt: Date.now() }));
+  const ref = doc(businessCol(uid));
+  save(() => setDoc(ref, { ...data, reversed: false, createdAt: Date.now() }));
+  return ref.id;
+}
+
+// Only for Undo right after adding. Later an entry is reversed, so it stays in the list
+export function undoBusinessEntry(uid, id, attachmentId) {
+  save(() => deleteDoc(doc(businessCol(uid), id)));
+  if (attachmentId) deleteAttachment(uid, attachmentId);
 }
 
 export function reverseBusinessEntry(uid, id) {
   save(() => updateDoc(doc(businessCol(uid), id), { reversed: true, reversedAt: Date.now() }));
+}
+
+// The entry counts again
+export function restoreBusinessEntry(uid, id) {
+  save(() => updateDoc(doc(businessCol(uid), id), { reversed: false, reversedAt: deleteField() }));
 }
 
 // 🔔 Reminder history: users/<uid>/reminders/<id> { customerId, channel, amount, createdAt }
@@ -105,6 +119,11 @@ export function addRecurring(uid, data) {
 
 export function stopRecurring(uid, id) {
   save(() => updateDoc(doc(db, "users", uid, "recurring", id), { active: false, stoppedAt: Date.now() }));
+}
+
+// Undo of stopRecurring
+export function continueRecurring(uid, id) {
+  save(() => updateDoc(doc(db, "users", uid, "recurring", id), { active: true, stoppedAt: deleteField() }));
 }
 
 // merge: an entry that already exists (e.g. was reversed) keeps its other fields
