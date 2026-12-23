@@ -1,5 +1,5 @@
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SAVING_CATEGORIES } from "../constants/categories";
-import { inputClass, pillClass } from "../constants/styles";
+import { inputClass, segmentBox, segmentClass } from "../constants/styles";
 import { formatMonth } from "../utils/helpers";
 import Icon from "./Icon";
 import { t } from "../i18n";
@@ -25,9 +25,9 @@ function Filters({ type, category, month, months, customCategories, loanPeople, 
 
   return (
     <div className="space-y-2.5">
-      <div role="group" aria-label={t("Type")} className="-mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+      <div role="group" aria-label={t("Type")} className={segmentBox}>
         {Object.entries(TYPES).map(([key, label]) => (
-          <button key={key} aria-pressed={type === key} onClick={() => type !== key && onTypeChange(key)} className={pillClass(type === key) + " shrink-0"}>{label}</button>
+          <button key={key} aria-pressed={type === key} onClick={() => type !== key && onTypeChange(key)} className={segmentClass(type === key)}>{label}</button>
         ))}
       </div>
       <div className="grid grid-cols-2 gap-2.5">

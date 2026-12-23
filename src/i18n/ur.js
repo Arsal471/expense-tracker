@@ -712,6 +712,8 @@ export default {
   "Add": "شامل کریں",
   "People": "لوگ",
   "See all": "سب دیکھیں",
+  "See all ({0})": "سب دیکھیں ({0})",
+  "Show less": "کم دکھائیں",
   "Nobody yet": "ابھی کوئی نہیں",
   "From 1 person": "1 شخص سے",
   "From {0} people": "{0} لوگوں سے",
