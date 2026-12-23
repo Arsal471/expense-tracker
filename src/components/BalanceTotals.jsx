@@ -22,7 +22,7 @@ function BalanceTotals({ list, filter }) {
 // One of the two boxes. on = its list is the one on the screen
 export function Total({ to, on, icon, label, amount, note, color }) {
   return (
-    <Link to={to} aria-current={on || undefined} className={"min-w-0 rounded-2xl px-3.5 py-2.5 transition hover:brightness-95 " + color + (on ? " ring-2 ring-current" : "")}>
+    <Link to={to} aria-current={on || undefined} className={"min-w-0 rounded-2xl px-3 py-2 transition hover:brightness-95 " + color + (on ? " ring-2 ring-current" : "")}>
       <span className="flex items-center gap-1.5 text-sm font-semibold"><Icon name={icon} /> {label}</span>
       <span className="block text-xl leading-tight font-extrabold tracking-tight break-words tabular-nums">{formatMoney(amount)}</span>
       <span className="block text-[13px]">{note}</span>

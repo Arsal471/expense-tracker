@@ -110,7 +110,7 @@ function Menu({ unread }) {
       {tab.to === "/notifications" && <Unread count={unread} />}
     </span>
   );
-  const phoneTab = (active) => "flex flex-col items-center justify-center gap-1 text-xs font-semibold " + (active ? "text-indigo-600 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400");
+  const phoneTab = (active) => "flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold " + (active ? "text-indigo-600 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400");
   const phoneLink = (tab, shape, idle = "") => (
     <NavLink key={tab.to} to={tab.to} end={tab.end} onClick={() => setOpenOn(null)} className={({ isActive }) => phoneTab(isActive) + " " + shape + (isActive ? " bg-indigo-100 dark:bg-slate-700" : idle)}>
       {icon(tab)}
@@ -128,7 +128,7 @@ function Menu({ unread }) {
             to={tab.to}
             end={tab.end}
             className={({ isActive }) =>
-              "flex shrink-0 items-center gap-1.5 border-b-2 px-2 py-3 text-sm font-semibold transition lg:px-2.5 " +
+              "flex shrink-0 items-center gap-1.5 border-b-2 px-2 py-2 text-sm font-semibold transition lg:px-2.5 " +
               (isActive
                 ? "border-indigo-600 text-indigo-600 dark:border-indigo-300 dark:text-indigo-300"
                 : "border-transparent text-slate-500 hover:text-indigo-900 dark:text-slate-400 dark:hover:text-slate-100")
@@ -147,19 +147,19 @@ function Menu({ unread }) {
           <div id="hub-menu" className={floating + " mb-2.5 rounded-3xl p-3.5"}>
             <h2 className="mb-2.5 ms-1.5 text-lg font-bold">{t("Hub")}</h2>
             <div className="grid grid-cols-3 gap-2.5">
-              {HUB.map((tab) => phoneLink(tab, "min-h-22 rounded-2xl", " bg-slate-50 dark:bg-slate-800"))}
+              {HUB.map((tab) => phoneLink(tab, "min-h-16 rounded-xl", " bg-slate-50 dark:bg-slate-800"))}
             </div>
           </div>
         )}
         <div className="flex gap-2.5">
-          <button aria-expanded={open} aria-controls="hub-menu" onClick={() => setOpenOn(open ? null : pathname)} className={floating + " h-16 w-16 shrink-0 rounded-full " + phoneTab(open || HUB.some((tab) => tab.to === pathname))}>
+          <button aria-expanded={open} aria-controls="hub-menu" onClick={() => setOpenOn(open ? null : pathname)} className={floating + " h-13 w-13 shrink-0 rounded-full " + phoneTab(open || HUB.some((tab) => tab.to === pathname))}>
             <span className="relative">
               <Icon name={open ? "close" : "menu"} className="text-xl" />
               {!open && <Unread count={unread} />}
             </span>
             {t("Hub")}
           </button>
-          <div className={floating + " grid h-16 min-w-0 flex-1 grid-cols-3 gap-1 rounded-full p-1"}>
+          <div className={floating + " grid h-13 min-w-0 flex-1 grid-cols-3 gap-1 rounded-full p-1"}>
             {TABS.filter((tab) => PHONE.includes(tab.to)).map((tab) => phoneLink(tab, "rounded-full"))}
           </div>
         </div>

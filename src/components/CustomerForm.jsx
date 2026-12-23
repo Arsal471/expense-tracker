@@ -7,7 +7,7 @@ import { findDuplicate, formatPhone, isPhone } from "../utils/khata";
 import { getTint, inputClass, labelClass, oweTint, primaryButton, secondaryButton } from "../constants/styles";
 import { t, ltr } from "../i18n";
 
-const fieldClass = inputClass + " mt-1 min-h-12";
+const fieldClass = inputClass + " mt-1 min-h-11";
 
 // 👤 Add / edit a customer. initial = existing customer (edit) or undefined (new)
 // lockOpening: the khata is shared, so the opening balance both agreed on cannot be changed by one of them
@@ -70,7 +70,7 @@ function CustomerForm({ initial, lockOpening = false, parties = [], onSubmit, on
 
   return (
     <form onSubmit={handleSubmit} ref={formRef} noValidate className="flex flex-col gap-3">
-      <button type="button" onClick={() => setPicking(true)} className={secondaryButton + " min-h-12 w-full"}>
+      <button type="button" onClick={() => setPicking(true)} className={secondaryButton + " min-h-11 w-full"}>
         <Icon name="user" /> {t("Choose from contacts")}
       </button>
       {picking && (
@@ -97,7 +97,7 @@ function CustomerForm({ initial, lockOpening = false, parties = [], onSubmit, on
       </label>
 
       <details open={detailsOpen} className="border-t border-slate-200 pt-1 dark:border-slate-800">
-        <summary className="min-h-12 cursor-pointer content-center font-semibold text-indigo-600 dark:text-indigo-300">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold text-indigo-600 dark:text-indigo-300">
           {t("More details")}
           <span className="block text-[13px] font-normal text-slate-500 dark:text-slate-400">{lockOpening ? t("Address, notes") : t("Old balance, supplier, address, notes")}</span>
         </summary>
@@ -146,7 +146,7 @@ function CustomerForm({ initial, lockOpening = false, parties = [], onSubmit, on
         </p>
       )}
       <div className="flex gap-2">
-        <button type="submit" className={primaryButton + " min-h-12 flex-1"}>
+        <button type="submit" className={primaryButton + " min-h-11 flex-1"}>
           {duplicate ? t("Save anyway") : submitLabel}
         </button>
         {onCancel && (
@@ -160,7 +160,7 @@ function CustomerForm({ initial, lockOpening = false, parties = [], onSubmit, on
 // One of two answers, as a big button
 function Choice({ on, color = "bg-indigo-100 text-indigo-700 dark:bg-slate-800 dark:text-indigo-200", onClick, children }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={"min-h-12 rounded-xl px-3 py-2 text-sm font-semibold transition " + (on ? color + " ring-2 ring-current" : "border border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300")}>
+    <button type="button" aria-pressed={on} onClick={onClick} className={"min-h-11 rounded-xl px-3 py-2 text-sm font-semibold transition " + (on ? color + " ring-2 ring-current" : "border border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300")}>
       {children}
     </button>
   );

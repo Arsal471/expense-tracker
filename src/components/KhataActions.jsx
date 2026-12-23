@@ -4,15 +4,15 @@ import BottomSheet from "./BottomSheet";
 import Icon from "./Icon";
 import { t } from "../i18n";
 
-const cell = "flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center text-[13px] font-semibold transition hover:bg-slate-100 dark:hover:bg-slate-800";
-const iconColor = "text-2xl text-indigo-600 dark:text-indigo-300";
+const cell = "flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-1 whitespace-nowrap text-center text-[13px] font-semibold transition hover:bg-slate-100 dark:hover:bg-slate-800";
+const iconColor = "text-lg text-indigo-600 dark:text-indigo-300";
 
 // 🔔 Remind · Set date · PDF. A supplier only has the PDF: there is nobody to remind
 export function QuickActions({ customer, balance, isCustomer, onRemind, onDate, onPdf, exporting }) {
   const due = balance > 0 && customer.dueDate;
   const why = balance <= 0 ? t("Nothing is pending, so there is nothing to remind.") : "";
   return (
-    <div className={cardClass + " grid gap-1 px-1 py-1 " + (isCustomer ? "grid-cols-3" : "")}>
+    <div className={cardClass + " grid gap-1 px-1 py-1 " + (isCustomer ? "grid-cols-[1fr_auto_1fr]" : "")}>
       {isCustomer && (
         <>
           <button onClick={why ? () => showNotice({ text: why, seconds: 5 }) : onRemind} className={cell + (why ? " opacity-60" : "")}><Icon name="whatsapp" className={iconColor} /> {t("Remind")}</button>
@@ -55,7 +55,7 @@ function OptionList({ options }) {
     <ul className="divide-y divide-slate-200 dark:divide-slate-800">
       {options.map((o) => (
         <li key={o.title}>
-          <button onClick={o.onClick} className={"flex min-h-14 w-full items-center gap-3 rounded-xl py-3 text-start hover:bg-slate-100 dark:hover:bg-slate-800 " + (o.danger ? "text-rose-600 dark:text-rose-400" : "")}>
+          <button onClick={o.onClick} className={"flex min-h-12 w-full items-center gap-3 rounded-xl py-2 text-start hover:bg-slate-100 dark:hover:bg-slate-800 " + (o.danger ? "text-rose-600 dark:text-rose-400" : "")}>
             <Icon name={o.icon} className={"text-2xl " + (o.danger ? "" : "text-indigo-600 dark:text-indigo-300")} />
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{o.title}</span>

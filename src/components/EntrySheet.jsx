@@ -70,13 +70,13 @@ function EntrySheet({ uid, name, words, type: firstType, editing, balance, waits
 
         <label className={labelClass}>
           {t("What for? (optional)")}
-          <input name="note" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} onFocus={() => setPad(false)} className={inputClass + " mt-1 min-h-12"} placeholder={type === words.methodOn ? t("e.g. partial payment") : t("e.g. 2 bags of rice")} />
+          <input name="note" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} onFocus={() => setPad(false)} className={inputClass + " mt-1 min-h-11"} placeholder={type === words.methodOn ? t("e.g. partial payment") : t("e.g. 2 bags of rice")} />
         </label>
 
         {type === words.methodOn && (
           <label className={labelClass}>
             {t("How was it paid?")}
-            <select name="method" value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })} className={inputClass + " mt-1 min-h-12"}>
+            <select name="method" value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })} className={inputClass + " mt-1 min-h-11"}>
               {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{t(m)}</option>)}
             </select>
           </label>
@@ -95,7 +95,7 @@ function EntrySheet({ uid, name, words, type: firstType, editing, balance, waits
         </div>
 
         <NumberPad show={pad} amount={form.amount} onChange={setAmount}>
-          <button type="submit" className={primaryButton + " min-h-13 w-full text-base!"}>
+          <button type="submit" className={primaryButton + " min-h-11 w-full text-base!"}>
             {editing ? t("Save changes") : valid ? t("Save {0}", formatMoney(amount)) : t("Save")}
           </button>
         </NumberPad>

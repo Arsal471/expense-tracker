@@ -36,7 +36,7 @@ export function AttachmentPicker({ value, onChange, compact }) {
           <button type="button" onClick={() => onChange("")} className="min-h-11 text-sm font-semibold text-rose-600 dark:text-rose-400 hover:underline">{t("Remove")}</button>
         </div>
       ) : (
-        <label className={"flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800 " + (compact ? "" : "border-dashed")}>
+        <label className={"flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800 " + (compact ? "" : "border-dashed")}>
           {busy ? t("Processing...") : <><Icon name="clip" className="text-base" /> {t("Add photo")}</>}
           <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
         </label>

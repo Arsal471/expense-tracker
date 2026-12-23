@@ -103,8 +103,8 @@ function SharedKhataPage() {
               <>
                 <p className="font-semibold">{t("Is this khata right?")}</p>
                 <div className="mt-3 grid grid-cols-2 gap-2.5">
-                  <button disabled={busy} onClick={() => answer("ok")} className={primaryButton + " min-h-12 disabled:opacity-50"}>{t("Yes, right")}</button>
-                  <button disabled={busy} onClick={() => setWriting(true)} className={secondaryButton + " min-h-12"}>{t("No, wrong")}</button>
+                  <button disabled={busy} onClick={() => answer("ok")} className={primaryButton + " min-h-11 disabled:opacity-50"}>{t("Yes, right")}</button>
+                  <button disabled={busy} onClick={() => setWriting(true)} className={secondaryButton + " min-h-11"}>{t("No, wrong")}</button>
                 </div>
               </>
             )}

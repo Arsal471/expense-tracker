@@ -19,11 +19,11 @@ function Balance({ total, current, savings, monthIncome, monthExpense, weekExpen
 
       <div className="mt-4 lg:mt-0 lg:w-[560px]">
         <div className="grid grid-cols-2 gap-1">
-          <div className={"rounded-s-2xl rounded-e p-4 " + (current < 0 ? oweTint : gaveTint)}>
+          <div className={"rounded-s-2xl rounded-e px-3.5 py-2.5 " + (current < 0 ? oweTint : gaveTint)}>
             <p className="text-sm">{t("Current")}</p>
             <p className="text-[22px] leading-tight font-bold tracking-tight tabular-nums">{formatMoney(current)}</p>
           </div>
-          <div className={"rounded-s rounded-e-2xl p-4 " + gotTint}>
+          <div className={"rounded-s rounded-e-2xl px-3.5 py-2.5 " + gotTint}>
             <p className="text-sm">{t("Savings")}</p>
             <p className="text-[22px] leading-tight font-bold tracking-tight tabular-nums">{formatMoney(savings)}</p>
           </div>

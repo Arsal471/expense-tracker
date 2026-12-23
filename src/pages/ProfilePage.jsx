@@ -177,7 +177,7 @@ function Password({ user }) {
 
 function Switch({ label, on, onChange }) {
   return (
-    <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3">
+    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
       <span>{label}</span>
       <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span aria-hidden="true" className="relative h-7 w-12 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-indigo-600 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2 after:absolute after:start-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:after:start-6 dark:bg-slate-700" />
@@ -257,7 +257,7 @@ function Preferences({ uid, currency }) {
 function Logout() {
   const { logout } = useAuth();
   return (
-    <button onClick={logout} className="min-h-12 w-full rounded-xl bg-rose-50 text-sm font-semibold text-rose-600 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-400">
+    <button onClick={logout} className="min-h-11 w-full rounded-xl bg-rose-50 text-sm font-semibold text-rose-600 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-400">
       <Icon name="logout" /> {t("Log out")}
     </button>
   );

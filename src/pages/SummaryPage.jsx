@@ -125,7 +125,7 @@ function SummaryPage() {
 
 function SumCard({ label, value, cls }) {
   return (
-    <div className={"min-w-0 rounded-2xl p-4 " + cls}>
+    <div className={"min-w-0 rounded-2xl px-3.5 py-2.5 " + cls}>
       <dt className="text-sm">{label}</dt>
       <dd className="text-xl leading-tight font-bold tracking-tight break-words sm:text-[22px]">{formatMoney(value)}</dd>
     </div>

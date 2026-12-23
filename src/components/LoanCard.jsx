@@ -19,7 +19,7 @@ function LoanCard({ side, loan, selection, startOpen, onPay, onEdit, onDelete, o
   const color = loan.settled ? "" : lent ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
 
   return (
-    <li id={"item-" + loan.id} className={cardClass + " relative px-4 py-4"}>
+    <li id={"item-" + loan.id} className={cardClass + " relative px-3.5 py-3"}>
       <div className="flex items-start gap-3">
         <SelectBox selection={selection} id={loan.id} label={loan.person + " " + formatMoney(loan.amount)} />
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-600 uppercase dark:bg-slate-800 dark:text-indigo-300">

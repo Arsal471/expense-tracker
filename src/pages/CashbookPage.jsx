@@ -211,7 +211,7 @@ function CashbookPage() {
 
 function Box({ label, value, cls }) {
   return (
-    <div className={"px-4 py-3 " + cls}>
+    <div className={"px-3.5 py-2 " + cls}>
       <p className="text-sm">{label}</p>
       <p className="text-xl leading-tight font-bold tracking-tight tabular-nums">{formatMoney(value)}</p>
     </div>

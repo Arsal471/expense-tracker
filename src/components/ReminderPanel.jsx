@@ -26,16 +26,16 @@ export function DueDateSheet({ uid, customer, onClose }) {
         <QuickDates value={dueDate} onPick={setDueDate} />
         <label className={labelClass}>
           {t("Or choose a date")}
-          <input type="date" value={dueDate} min={today()} onChange={(e) => setDueDate(e.target.value)} className={inputClass + " mt-1 min-h-12"} />
+          <input type="date" value={dueDate} min={today()} onChange={(e) => setDueDate(e.target.value)} className={inputClass + " mt-1 min-h-11"} />
         </label>
-        <button type="submit" disabled={!dueDate} className={primaryButton + " min-h-12 w-full disabled:opacity-50"}>{t("Save")}</button>
+        <button type="submit" disabled={!dueDate} className={primaryButton + " min-h-11 w-full disabled:opacity-50"}>{t("Save")}</button>
         {customer.dueDate && <button type="button" onClick={() => saveDue("")} className="min-h-11 w-full text-sm font-semibold text-rose-600 dark:text-rose-400">{t("Remove the date")}</button>}
       </form>
     </BottomSheet>
   );
 }
 
-const sendButton = "min-h-12 content-center rounded-xl px-3 text-center text-sm font-semibold text-white ";
+const sendButton = "min-h-11 content-center rounded-xl px-3 text-center text-sm font-semibold text-white ";
 
 // 🔔 The reminder message, ready to send, and the ones sent before.
 // Nothing is ever sent automatically: the user taps Send and their own app opens.

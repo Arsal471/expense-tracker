@@ -187,13 +187,13 @@ function ExpenseForm({ initial, submitLabel, onSubmit, onCancel, resetAfterSubmi
             onClick={() => (tab.on ? null : changeType(tab.type))}
             aria-pressed={tab.on}
             className={
-              "flex flex-col items-center rounded-lg py-1.5 text-xs font-semibold transition sm:text-sm " +
+              "flex min-h-10 items-center justify-center gap-1 rounded-lg text-xs font-semibold transition sm:text-sm " +
               (tab.on
                 ? "bg-white  dark:bg-slate-900 " + tab.active
                 : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200")
             }
           >
-            <Icon name={tab.icon} className="text-base" />
+            <Icon name={tab.icon} className="text-base max-[379px]:hidden" />
             {tab.label}
           </button>
         ))}

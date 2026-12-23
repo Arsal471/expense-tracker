@@ -7,7 +7,7 @@ import { t } from "../i18n";
 // 🔢 The parts every "how much?" form is made of. They go inside a <BottomSheet>.
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"];
-export const optionClass = "relative flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 text-sm font-semibold dark:border-slate-700 ";
+export const optionClass = "relative flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 text-sm font-semibold dark:border-slate-700 ";
 
 // The amount after one tap on the number pad
 function press(amount, key) {
@@ -21,7 +21,7 @@ function press(amount, key) {
 export function AmountField({ inputRef, value, onChange, onFocus, error, children }) {
   return (
     <div>
-      <label className="block rounded-2xl border-2 border-indigo-600 px-4 py-2.5 dark:border-indigo-400">
+      <label className="block rounded-2xl border-2 border-indigo-600 px-3.5 py-1.5 dark:border-indigo-400">
         <span className="block text-sm text-slate-500 dark:text-slate-400">{t("How much?")}</span>
         <span dir="ltr" className="flex items-baseline gap-2 text-[28px] font-extrabold tracking-tight">
           {currencyMark()}
@@ -48,7 +48,7 @@ export function NumberPad({ show, amount, onChange, fresh = false, children }) {
         <div dir="ltr" className="mb-3 grid grid-cols-3 gap-2 sm:hidden">
           {KEYS.map((key) => (
             // preventDefault: the amount keeps the cursor
-            <button key={key} type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => onChange(press(fresh ? "" : amount, key))} aria-label={key === "back" ? t("Delete the last number") : undefined} className="grid h-12 place-items-center rounded-xl bg-slate-100 text-xl font-bold transition active:bg-indigo-200 dark:bg-slate-800 dark:active:bg-slate-700">
+            <button key={key} type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => onChange(press(fresh ? "" : amount, key))} aria-label={key === "back" ? t("Delete the last number") : undefined} className="grid h-11 place-items-center rounded-xl bg-slate-100 text-xl font-bold transition active:bg-indigo-200 dark:bg-slate-800 dark:active:bg-slate-700">
               {key === "back" ? <Icon name="backspace" /> : key}
             </button>
           ))}

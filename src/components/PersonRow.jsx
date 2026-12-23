@@ -18,7 +18,7 @@ function PersonRow({ party: c, query = "", live, waiting, disputed }) {
   const color = get ? "text-emerald-600 dark:text-emerald-400" : c.balance < 0 ? "text-rose-600 dark:text-rose-400" : muted;
   const [note, noteColor] = getNote(c, waiting, disputed);
   return (
-    <Link to={"/khata/" + c.docId + query} className="flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-slate-100 dark:hover:bg-slate-800">
+    <Link to={"/khata/" + c.docId + query} className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-slate-100 dark:hover:bg-slate-800">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-600 uppercase dark:bg-slate-800 dark:text-indigo-300">{c.name[0]}</span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 font-semibold">

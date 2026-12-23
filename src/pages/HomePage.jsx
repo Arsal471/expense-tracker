@@ -55,7 +55,7 @@ function HomePage() {
       <BalanceTotals list={list} />
 
       {list.length > 0 && (
-        <nav aria-label={t("Add")} className={cardClass + " grid grid-cols-4 gap-1 px-2 py-4"}>
+        <nav aria-label={t("Add")} className={cardClass + " grid grid-cols-4 gap-1 px-2 py-3"}>
           <Quick to="/khata?pick=gave" icon="up" label={t("You gave")} color={gaveTint} />
           <Quick to="/khata?pick=got" icon="down" label={t("You got")} color={gotTint} />
           <Quick to="/personal?new=1" icon="receipt" label={t("Expense")} />
@@ -90,7 +90,7 @@ function HomePage() {
 function Quick({ to, icon, label, color = softTint }) {
   return (
     <Link to={to} className="group flex flex-col items-center gap-2 text-center text-[13px] font-semibold">
-      <span className={"grid h-15 w-15 place-items-center rounded-[18px] text-2xl transition group-active:scale-95 " + color}><Icon name={icon} /></span>
+      <span className={"grid h-12 w-12 place-items-center rounded-2xl text-xl transition group-active:scale-95 " + color}><Icon name={icon} /></span>
       {label}
     </Link>
   );
@@ -98,7 +98,7 @@ function Quick({ to, icon, label, color = softTint }) {
 
 function More({ to, icon, title, text }) {
   return (
-    <Link to={to} className={cardClass + " flex min-h-14 items-center gap-3 py-3 transition hover:bg-slate-100 dark:hover:bg-slate-800"}>
+    <Link to={to} className={cardClass + " flex min-h-12 items-center gap-3 py-2 transition hover:bg-slate-100 dark:hover:bg-slate-800"}>
       <Icon name={icon} className="text-xl text-indigo-600 dark:text-indigo-300" />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{title}</span>
@@ -109,7 +109,7 @@ function More({ to, icon, title, text }) {
   );
 }
 
-const waitingCard = "rounded-2xl bg-amber-50 p-4 text-amber-800 dark:bg-amber-500/10 dark:text-amber-100";
+const waitingCard = "rounded-2xl bg-amber-50 p-3.5 text-amber-800 dark:bg-amber-500/10 dark:text-amber-100";
 
 // 🤝 Invitations and the newest entry of a shared khata that waits for my answer
 function Waiting({ khata, parties }) {
@@ -170,9 +170,9 @@ function Start() {
             </li>
           ))}
         </ol>
-        <Link to="/khata?add=1" className={primaryButton + " mt-5 block min-h-13 text-center text-base!"}>{t("Add first person")}</Link>
+        <Link to="/khata?add=1" className={primaryButton + " mt-5 block min-h-11 text-center text-base!"}>{t("Add first person")}</Link>
       </section>
-      <Link to="/personal?new=1" className={secondaryButton + " block min-h-13 text-center text-base!"}><Icon name="receipt" /> {t("Write an expense")}</Link>
+      <Link to="/personal?new=1" className={secondaryButton + " block min-h-11 text-center text-base!"}><Icon name="receipt" /> {t("Write an expense")}</Link>
     </>
   );
 }

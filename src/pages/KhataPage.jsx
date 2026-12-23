@@ -152,7 +152,7 @@ function KhataPage() {
       {list.length > 0 && (
         <div className="relative">
           <Icon name="search" className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-lg text-slate-500 dark:text-slate-400" />
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass + " min-h-12 ps-11!"} placeholder={t("Search name or number")} aria-label={t("Search name or number")} />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass + " min-h-11 ps-11!"} placeholder={t("Search name or number")} aria-label={t("Search name or number")} />
         </div>
       )}
 

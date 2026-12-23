@@ -291,8 +291,7 @@ function CustomerPage() {
       <div className="grid grid-cols-2 gap-3">
         {["gave", "got"].map((type) => (
           <button key={type} onClick={() => openForm(type)} className={type === "gave" ? gaveButton : gotButton}>
-            <span className="block text-lg leading-tight"><Icon name={type === "gave" ? "up" : "down"} /> {t(words[type + "Say"])}</span>
-            <span className="block text-[13px] font-medium">{t(words[type + "Hint"])}</span>
+            <Icon name={type === "gave" ? "up" : "down"} /> {t(words[type + "Say"])}
           </button>
         ))}
       </div>

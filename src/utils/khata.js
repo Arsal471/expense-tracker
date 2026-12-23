@@ -154,8 +154,6 @@ export const PARTY = {
     plural: "Customers",
     gaveSay: "You gave", // short, on buttons and rows
     gotSay: "You got",
-    gaveHint: "They owe you more",
-    gotHint: "They paid you",
     gaveTo: "You gave {0}",
     gotFrom: "You got from {0}",
     gaveNote: "Udhaar given",
@@ -168,8 +166,6 @@ export const PARTY = {
     plural: "Suppliers",
     gaveSay: "You paid",
     gotSay: "You bought",
-    gaveHint: "You owe them less",
-    gotHint: "On credit (udhaar)",
     gaveTo: "You paid {0}",
     gotFrom: "You bought from {0} on credit",
     gaveNote: "Payment made",

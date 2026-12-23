@@ -43,7 +43,7 @@ function LoanRow({ lent, loan, onClick }) {
     : late > 0 ? (late === 1 ? t("1 day late") : t("{0} days late", late))
     : late === 0 ? t("Due today") : t("Due {0}", formatDayMonth(loan.dueDate));
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-start transition hover:bg-slate-100 dark:hover:bg-slate-800">
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-start transition hover:bg-slate-100 dark:hover:bg-slate-800">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-600 uppercase dark:bg-slate-800 dark:text-indigo-300">{loan.person[0]}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{loan.person}</span>

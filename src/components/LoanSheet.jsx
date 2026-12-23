@@ -6,7 +6,7 @@ import { formatMoney, normalizePerson, today, validateExpense } from "../utils/h
 import { inputClass, labelClass, pillClass, primaryButton } from "../constants/styles";
 import { t } from "../i18n";
 
-const saveButton = primaryButton + " min-h-13 w-full text-base!";
+const saveButton = primaryButton + " min-h-11 w-full text-base!";
 const isAmount = (text) => text.trim() !== "" && Number(text) > 0;
 
 // ➕✏️ Add a loan, or edit one. side = "lent" | "borrowed", people = names already in the app
@@ -58,7 +58,7 @@ export function LoanSheet({ side, loan, people, onSubmit, onClose }) {
         <div>
           <label className={labelClass}>
             {lent ? t("Who did you lend to?") : t("Who did you borrow from?")}
-            <input ref={personRef} name="person" value={form.person} onChange={(e) => change("person", e.target.value)} {...typing} disabled={hasPayments} maxLength={30} autoComplete="off" placeholder={t("e.g. Ali")} className={inputClass + " mt-1 min-h-12 disabled:opacity-60"} />
+            <input ref={personRef} name="person" value={form.person} onChange={(e) => change("person", e.target.value)} {...typing} disabled={hasPayments} maxLength={30} autoComplete="off" placeholder={t("e.g. Ali")} className={inputClass + " mt-1 min-h-11 disabled:opacity-60"} />
           </label>
           <FieldError text={errors.person} />
           {!hasPayments && <KnownNames people={people} typed={form.person} onPick={(name) => change("person", name)} />}
@@ -76,7 +76,7 @@ export function LoanSheet({ side, loan, people, onSubmit, onClose }) {
 
         <label className={labelClass}>
           {t("What for? (optional)")}
-          <input name="note" value={form.note} onChange={(e) => change("note", e.target.value)} {...typing} maxLength={80} placeholder={t("e.g. For bike repair")} className={inputClass + " mt-1 min-h-12"} />
+          <input name="note" value={form.note} onChange={(e) => change("note", e.target.value)} {...typing} maxLength={80} placeholder={t("e.g. For bike repair")} className={inputClass + " mt-1 min-h-11"} />
         </label>
 
         <div>
@@ -143,7 +143,7 @@ export function PaySheet({ side, loan, onSubmit, onClose }) {
         </AmountField>
         <div className="grid grid-cols-2 gap-2.5">
           <DateButton value={date} onChange={(v) => setDate(v || today())} />
-          <button type="button" onClick={() => { change(String(loan.left)); setTouched(false); }} className="min-h-12 rounded-xl border border-slate-300 px-3 text-sm font-semibold dark:border-slate-700">{t("All: {0}", formatMoney(loan.left))}</button>
+          <button type="button" onClick={() => { change(String(loan.left)); setTouched(false); }} className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm font-semibold dark:border-slate-700">{t("All: {0}", formatMoney(loan.left))}</button>
         </div>
         <NumberPad show amount={amount} fresh={!touched} onChange={change}>
           <button type="submit" className={saveButton}>{isAmount(amount) ? t("Save {0}", formatMoney(Number(amount))) : t("Save")}</button>

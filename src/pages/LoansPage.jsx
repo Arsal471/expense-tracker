@@ -20,12 +20,10 @@ import { formatDate, formatMoney, getLoanPeople } from "../utils/helpers";
 import { autoTitle, getLoans, loanMessage, loanTotals, SIDES, sortActive } from "../utils/loans";
 import { getCustomerBalances } from "../utils/khata";
 import { showDone, showNotice } from "../utils/notice";
-import { cardClass, gaveTint, getTint, gotTint, headingClass, oweTint } from "../constants/styles";
+import { cardClass, gaveButton, getButton, getTint, gotButton, headingClass, oweButton, oweTint } from "../constants/styles";
 import { ask, listed } from "../utils/ask";
 import { t } from "../i18n";
 import Loading from "../components/Loading";
-
-const slimButton = "min-h-11 rounded-xl px-2 text-[15px] font-bold transition hover:brightness-95 active:scale-[0.98] ";
 
 // 🤝 Loans: who has your money (Lent) and whose money you have (Borrowed).
 // Uses the same entries as the Personal page (see utils/loans.js).
@@ -166,10 +164,10 @@ function LoansPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
-        <button onClick={() => setSheet({ add: "lent" })} className={slimButton + gaveTint}><Icon name="up" /> {t("I gave a loan")}</button>
-        <button onClick={() => setSheet({ add: "borrowed" })} className={slimButton + gotTint}><Icon name="down" /> {t("I took a loan")}</button>
-        <button onClick={() => setSheet({ payBack: "lent" })} className={slimButton + getTint}><Icon name="down" /> {t("Got money back")}</button>
-        <button onClick={() => setSheet({ payBack: "borrowed" })} className={slimButton + oweTint}><Icon name="up" /> {t("Pay back")}</button>
+        <button onClick={() => setSheet({ add: "lent" })} className={gaveButton}><Icon name="up" /> {t("I gave a loan")}</button>
+        <button onClick={() => setSheet({ add: "borrowed" })} className={gotButton}><Icon name="down" /> {t("I took a loan")}</button>
+        <button onClick={() => setSheet({ payBack: "lent" })} className={getButton}><Icon name="down" /> {t("Got money back")}</button>
+        <button onClick={() => setSheet({ payBack: "borrowed" })} className={oweButton}><Icon name="up" /> {t("Pay back")}</button>
       </div>
 
       {sheet?.payBack && (
