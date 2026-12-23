@@ -40,3 +40,6 @@ export const pillClass = (on) =>
 
 export const iconButton =
   "grid h-11 w-11 shrink-0 place-items-center rounded-full text-[22px] transition hover:bg-slate-100 dark:hover:bg-slate-800";
+
+// 💰 The main amount at the top of a page: medium, the same size on every page
+export const amountClass = "text-[28px] leading-tight font-extrabold tracking-tight break-words tabular-nums ";

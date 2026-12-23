@@ -6,7 +6,7 @@ import { addBusinessEntry, reverseBusinessEntry } from "../data/khata";
 import { getCashFlows, cashSummary, monthRange, CASH_IN_CATEGORIES, CASH_OUT_CATEGORIES } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today, startOfWeek } from "../utils/helpers";
-import { cardClass, getTint, inButton, inputClass, labelClass, outButton, oweTint, pillClass, primaryButton, secondaryButton } from "../constants/styles";
+import { amountClass, cardClass, getTint, inButton, inputClass, labelClass, outButton, oweTint, pillClass, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 import { currencyMark } from "../utils/currency";
 import { ask } from "../utils/ask";
@@ -118,7 +118,7 @@ function CashbookPage() {
       {/* Summary */}
       <div>
         <p className="text-[15px] text-slate-500 dark:text-slate-400">{t("Closing cash")}</p>
-        <p className={"text-5xl leading-tight font-extrabold tracking-tighter tabular-nums " + (summary.closing < 0 ? "text-rose-600 dark:text-rose-400" : "")}>
+        <p className={amountClass + (summary.closing < 0 ? "text-rose-600 dark:text-rose-400" : "")}>
           {formatMoney(summary.closing)}
         </p>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("Opening cash {0}", formatMoney(summary.opening))}</p>

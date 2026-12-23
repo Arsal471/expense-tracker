@@ -28,8 +28,15 @@ export function deleteCustomer(uid, id) {
   save(() => deleteDoc(doc(customersCol(uid), id)));
 }
 
+// ↩️ Undo a delete
+export function restoreCustomer(uid, { docId, ...data }) {
+  save(() => setDoc(doc(customersCol(uid), docId), data));
+}
+
 export function addKhataEntry(uid, data) {
-  save(() => addDoc(khataCol(uid), { ...data, reversed: false, createdAt: Date.now() }));
+  const ref = doc(khataCol(uid));
+  save(() => setDoc(ref, { ...data, reversed: false, createdAt: Date.now() }));
+  return ref.id;
 }
 
 export function updateKhataEntry(uid, id, data) {

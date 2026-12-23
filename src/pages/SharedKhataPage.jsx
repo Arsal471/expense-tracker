@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { loadLink, sendReply } from "../data/links";
 import { linkRows } from "../utils/links";
 import { formatDate, formatMoney } from "../utils/helpers";
-import { cardClass, headingClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
+import { amountClass, cardClass, headingClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 import LanguageSwitch from "../components/LanguageSwitch";
 import Logo from "../components/Logo";
 import { showCurrency } from "../utils/currency";
@@ -75,7 +75,7 @@ function SharedKhataPage() {
             <p className="mt-4 text-[15px] text-slate-500 dark:text-slate-400">
               {link.balance > 0 ? t("You have to pay") : link.balance < 0 ? t("You will get back") : t("All settled")}
             </p>
-            <p className={"text-5xl leading-tight font-extrabold tracking-tighter tabular-nums " + (link.balance > 0 ? "text-rose-600 dark:text-rose-400" : link.balance < 0 ? "text-emerald-600 dark:text-emerald-400" : "")}>
+            <p className={amountClass + (link.balance > 0 ? "text-rose-600 dark:text-rose-400" : link.balance < 0 ? "text-emerald-600 dark:text-emerald-400" : "")}>
               {formatMoney(Math.abs(link.balance))}
             </p>
             {link.balance > 0 && link.paymentDetails && (

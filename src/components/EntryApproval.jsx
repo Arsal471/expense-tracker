@@ -11,18 +11,19 @@ const smallButton = "min-h-11 rounded-xl px-4 text-sm font-semibold transition "
 const linkButton = "min-h-11 text-sm font-semibold underline";
 
 // 🤝 Under an entry of a shared khata: what is waiting, the Accept / Reject buttons, and who changed what.
-// name = the other person, words = PARTY[kind]
-export function EntryApproval({ entry, name, words = PARTY.customer }) {
+// name = the other person, words = PARTY[kind], badge = false where the row already shows it
+export function EntryApproval({ entry, name, words = PARTY.customer, badge = true }) {
   const { approval, change, removing, mine, reason } = entry;
   const waiting = approval === "pending";
   const rejected = approval === "rejected";
 
   return (
     <div className="mt-1 text-sm">
+      {badge && approval === "accepted" && <Badge status="accepted" />}
       {(waiting || rejected) && (
         <div className={"rounded-xl px-3 py-2 " + (waiting ? "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-100" : "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300")}>
           <p className="mb-1 flex flex-wrap items-center gap-2 font-semibold">
-            <Badge status={approval} />
+            {badge && <Badge status={approval} />}
             {waiting && (mine ? t("Waiting for {0}", name) : t("Waiting for you"))}
           </p>
           {removing && <p>{mine ? t("You want to delete this entry.") : t("{0} wants to delete this entry.", name)}</p>}
@@ -35,7 +36,6 @@ export function EntryApproval({ entry, name, words = PARTY.customer }) {
           {mine && (waiting || rejected) && <TakeBack entry={entry} />}
         </div>
       )}
-      {approval === "accepted" && <Badge status="accepted" />}
       {entry.history.length > 1 && <History entry={entry} name={name} words={words} />}
     </div>
   );

@@ -16,7 +16,7 @@ import { cleanEntry } from "../utils/backup";
 import { formatDate, formatMoney, getLoanPeople } from "../utils/helpers";
 import { autoTitle, getLoans, loanMessage, loanTotals, SIDES, sortActive } from "../utils/loans";
 import { showDone, showNotice } from "../utils/notice";
-import { cardClass, headingClass, pillClass, primaryButton } from "../constants/styles";
+import { amountClass, cardClass, headingClass, pillClass, primaryButton } from "../constants/styles";
 import { ask, listed } from "../utils/ask";
 import { t } from "../i18n";
 import Loading from "../components/Loading";
@@ -146,7 +146,7 @@ function LoansPage() {
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[15px] text-slate-500 dark:text-slate-400">{lent ? t("Still to get") : t("Still to pay back")}</p>
-          <p className="text-5xl leading-tight font-extrabold tracking-tighter">{formatMoney(totals.left)}</p>
+          <p className={amountClass}>{formatMoney(totals.left)}</p>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {lent
               ? t("Lent {0}, received back {1}", formatMoney(totals.total), formatMoney(totals.paid))

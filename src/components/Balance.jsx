@@ -1,5 +1,5 @@
 import { formatMoney, formatDate } from "../utils/helpers";
-import { gaveTint, gotTint, oweTint } from "../constants/styles";
+import { amountClass, gaveTint, gotTint, oweTint } from "../constants/styles";
 import { t } from "../i18n";
 
 // Where your money is (total = current + savings), then this month / this week.
@@ -12,7 +12,7 @@ function Balance({ total, current, savings, monthIncome, monthExpense, weekExpen
     <section className="mb-8 lg:flex lg:items-start lg:justify-between lg:gap-12">
       <div className="min-w-0">
         <p className="text-[15px] text-slate-500 dark:text-slate-400">{t("Total balance")}</p>
-        <p className={"text-5xl leading-tight font-extrabold tracking-tighter tabular-nums " + (total < 0 ? "text-rose-600 dark:text-rose-400" : "")}>
+        <p className={amountClass + (total < 0 ? "text-rose-600 dark:text-rose-400" : "")}>
           {formatMoney(total)}
         </p>
       </div>

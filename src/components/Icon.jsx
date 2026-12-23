@@ -3,6 +3,7 @@
 const PATHS = {
   alert: <path d="M12 4 2.8 20h18.4zM12 10v4M12 17v.1" />,
   back: <path d="M20 12H5M11 6l-6 6 6 6" />,
+  backspace: <path d="M9 5h12v14H9l-6-7zM12.5 9.5l5 5M17.5 9.5l-5 5" />,
   bank: <path d="M4 10l8-6 8 6zM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16" />,
   bell: <path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4" />,
   book: <path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M12 8h4M12 12h4" />,

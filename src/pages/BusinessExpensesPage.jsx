@@ -9,7 +9,7 @@ import { EXPENSE_CATEGORIES, monthRange } from "../utils/business";
 import { PAYMENT_METHODS } from "../utils/khata";
 import { downloadCsv } from "../utils/csv";
 import { formatMoney, formatDate, formatMonth, today } from "../utils/helpers";
-import { cardClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
+import { amountClass, cardClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 import Icon from "../components/Icon";
 import { currencyMark } from "../utils/currency";
 import { ask } from "../utils/ask";
@@ -193,7 +193,7 @@ function BusinessExpensesPage() {
 
         <div className="mb-5">
           <p className="text-[15px] text-slate-500 dark:text-slate-400">{t("Total this month")}</p>
-          <p className="text-4xl leading-tight font-extrabold tracking-tighter tabular-nums">{formatMoney(total)}</p>
+          <p className={amountClass}>{formatMoney(total)}</p>
         </div>
 
         {byCategory.length > 0 && (

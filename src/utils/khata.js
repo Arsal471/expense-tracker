@@ -152,8 +152,12 @@ export function findDuplicate(parties, { name, phone, kind }, exceptId) {
 export const PARTY = {
   customer: {
     plural: "Customers",
-    gave: "You Gave (Udhaar)",
-    got: "You Got (Payment)",
+    gaveSay: "You gave", // short, on buttons and rows
+    gotSay: "You got",
+    gaveHint: "They owe you more",
+    gotHint: "They paid you",
+    gaveTo: "You gave {0}",
+    gotFrom: "You got from {0}",
     gaveNote: "Udhaar given",
     gaveShort: "Total gave",
     gotShort: "Total got",
@@ -162,8 +166,12 @@ export const PARTY = {
   },
   supplier: {
     plural: "Suppliers",
-    gave: "You Paid (Payment)",
-    got: "Purchase (on credit)",
+    gaveSay: "You paid",
+    gotSay: "You bought",
+    gaveHint: "You owe them less",
+    gotHint: "On credit (udhaar)",
+    gaveTo: "You paid {0}",
+    gotFrom: "You bought from {0} on credit",
     gaveNote: "Payment made",
     gaveShort: "Total paid",
     gotShort: "Purchases",

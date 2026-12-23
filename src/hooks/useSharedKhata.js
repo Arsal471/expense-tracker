@@ -27,7 +27,10 @@ export function useSharedKhata() {
     // form = { type, amount, date, note, method, attachmentId, dueDate }, photo = a new picture (data URL) or ""
     add(share, form, photo) {
       const values = toValues({ ...form, attachmentId: photo ? saveSharedPhoto(share.docId, uid, photo) : "" }, share, uid);
-      save(share, newEntryId(), newItem(values, uid), "add", form.amount, true);
+      const id = newEntryId();
+      const item = newItem(values, uid);
+      save(share, id, item, "add", form.amount, true);
+      return () => save(share, id, withdrawStep(item, uid)); // undo, refused if they have accepted it by then
     },
     edit(entry, form, photo) {
       const { share, item } = find(entry);

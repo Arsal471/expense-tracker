@@ -132,6 +132,17 @@ button:not(:disabled) {
   text-align: center;
 }
 
+/* 🗂️ components/BottomSheet.jsx */
+.sheet {
+  animation: sheet-up 0.2s ease-out;
+}
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(40px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet { animation: none; }
+}
+
 /* 👉 The item a notification was about (see hooks/useShowItem.js) */
 .show-item {
   animation: show-item 2.5s ease-out;
