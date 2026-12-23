@@ -33,29 +33,32 @@ export function dueLoans(personal, today) {
 
 export const inviteText = (share) => t("{0} wants to keep a khata together with you", share.names[share.owner] || "Khata");
 
-// [{ id, type, at, text, to, entryId? }], newest first
+// [{ id, type, at, text, to, entryId?, action?, side?, due?, button? }], newest first
+//   action = what the other person did (khata), side = "lent" | "borrowed" (loan), due = the date it was due
+//   button = { label, to }: the next thing to do about it
 export function buildNotifications({ uid, groups, invites, customers, khata, personal, business, prefs, today }) {
   const list = invites.map((s) => ({
-    id: `invite:${s.docId}:${s.invitedAt}`, type: "invite", at: s.invitedAt, text: inviteText(s), to: "/join/" + s.docId,
+    id: `invite:${s.docId}:${s.invitedAt}`, type: "invite", at: s.invitedAt, text: inviteText(s), to: "/join/" + s.docId, button: { label: t("Open invitation"), to: "/join/" + s.docId },
   }));
   if (prefs.khata) {
     shareEvents(groups, uid).slice(0, 100).forEach((e) =>
-      list.push({ id: e.key, type: "khata", at: e.at, text: eventText(e), to: "/khata/" + e.customerId + (e.entryId ? "?show=" + e.entryId : ""), entryId: e.entryId }),
+      list.push({ id: e.key, type: "khata", at: e.at, text: eventText(e), to: "/khata/" + e.customerId + (e.entryId ? "?show=" + e.entryId : ""), entryId: e.entryId, action: e.action }),
     );
   }
   if (prefs.payment) {
     getCustomerBalances(customers, khata)
       .filter((c) => kindOf(c) === "customer" && c.balance > 0 && c.dueDate && c.dueDate <= today)
       .forEach((c) =>
-        list.push({ id: `pay:${c.docId}:${c.dueDate}`, type: "payment", at: midnight(c.dueDate), text: t("Payment due: {0}, {1}", c.name, formatMoney(c.balance)), to: `/khata/${c.docId}?entry=remind` }),
+        list.push({ id: `pay:${c.docId}:${c.dueDate}`, type: "payment", at: midnight(c.dueDate), due: c.dueDate, text: t("{0} has to pay you {1}", c.name, formatMoney(c.balance)), to: `/khata/${c.docId}`, button: { label: t("Remind"), to: `/khata/${c.docId}?entry=remind` } }),
       );
   }
   if (prefs.loan) {
     dueLoans(personal, today).forEach((l) =>
       list.push({
-        id: `loan:${l.id}:${l.dueDate}`, type: "loan", at: midnight(l.dueDate),
+        id: `loan:${l.id}:${l.dueDate}`, type: "loan", at: midnight(l.dueDate), side: l.side, due: l.dueDate,
         text: t(l.side === "lent" ? "Loan due: {0} has to pay you {1}" : "Loan due: you have to pay {0} {1}", l.person, formatMoney(l.left)),
         to: `/loans?side=${l.side}&show=${l.id}`,
+        button: { label: l.side === "lent" ? t("Got money back") : t("Pay back"), to: `/loans?side=${l.side}&pay=${l.id}` },
       }),
     );
   }

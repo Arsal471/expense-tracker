@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -190,6 +190,12 @@ function Notifications({ uid, saved }) {
   const prefs = notifyPrefs(saved);
   const onPhone = Boolean(saved.notifications) && permission === "granted";
   const save = (data) => saveSettings(uid, data);
+  const section = useRef(null);
+
+  // "/profile#notifications" comes from the Notifications page
+  useEffect(() => {
+    if (window.location.hash === "#notifications") section.current.scrollIntoView();
+  }, []);
 
   async function togglePhone(on) {
     if (!on) {
@@ -207,7 +213,7 @@ function Notifications({ uid, saved }) {
   }
 
   return (
-    <section className={cardClass}>
+    <section ref={section} className={cardClass + " scroll-mt-4"}>
       <Title>{t("Notifications")}</Title>
       <div className="divide-y divide-slate-200 dark:divide-slate-800">
         {Object.entries(NOTIFY_TYPES).map(([type, label]) => <Switch key={type} label={t(label)} on={prefs[type]} onChange={(on) => toggleType(type, on)} />)}

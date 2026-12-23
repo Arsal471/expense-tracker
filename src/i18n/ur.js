@@ -691,7 +691,6 @@ export default {
   "Unread": "نہیں پڑھا",
   "Mark all as read": "سب پڑھا ہوا کریں",
   "Received ({0})": "موصول ({0})",
-  "No notifications yet. Shared khata entries, due payments, due loans and monthly expenses are listed here.": "ابھی کوئی اطلاع نہیں۔ مشترکہ کھاتے کے اندراج، واجب ادائیگیاں، قرض اور ماہانہ اخراجات یہاں نظر آئیں گے۔",
   "Business settings, PIN lock and backup": "کاروباری سیٹنگز، PIN اور بیک اپ",
   "Your photo": "آپ کی تصویر",
   "Take photo": "تصویر کھینچیں",
@@ -712,7 +711,6 @@ export default {
   "Dark": "گہرا",
   "Default currency": "کرنسی",
   "Only the sign changes. Amounts are not converted.": "صرف نشان بدلتا ہے، رقم تبدیل نہیں ہوتی۔",
-  "Payment due: {0}, {1}": "ادائیگی کی تاریخ آ گئی: {0}، {1}",
   "Monthly expense added: {0}, {1}": "ماہانہ خرچ شامل ہوا: {0}، {1}",
   "Loan due: {0} has to pay you {1}": "قرض کی تاریخ آ گئی: {0} نے آپ کو {1} دینے ہیں",
   "Loan due: you have to pay {0} {1}": "قرض کی تاریخ آ گئی: آپ نے {0} کو {1} دینے ہیں",
@@ -949,4 +947,17 @@ export default {
   "You don't have to pay anyone right now.": "اس وقت آپ نے کسی کو پیسے نہیں دینے۔",
   "Who paid you back?": "کس نے واپس کیے؟",
   "Nobody has to pay you right now.": "اس وقت کسی نے آپ کو پیسے نہیں دینے۔",
+
+  // Notifications page
+  "Open invitation": "دعوت کھولیں",
+  "{0} has to pay you {1}": "{0} نے آپ کو {1} دینے ہیں",
+  "Nothing new": "کوئی نئی اطلاع نہیں",
+  "When a payment is due, or someone answers your entry, you will see it here.": "جب کسی ادائیگی کی تاریخ آئے یا کوئی آپ کے اندراج کا جواب دے تو یہاں نظر آئے گا۔",
+  "Waiting for your answer": "آپ کے جواب کا انتظار",
+  "Yesterday": "گزشتہ کل",
+  "Earlier": "اس سے پہلے",
+  "Nothing sent yet": "ابھی کچھ نہیں بھیجا",
+  "All marked as read": "سب پڑھی ہوئی ہو گئیں",
+  "Received": "موصول",
+  "Choose what you are told about": "اطلاعات کی پسند بدلیں",
 };

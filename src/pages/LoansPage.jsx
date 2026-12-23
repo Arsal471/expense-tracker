@@ -29,21 +29,28 @@ import Loading from "../components/Loading";
 // Uses the same entries as the Personal page (see utils/loans.js).
 function LoansPage() {
   const { user } = useAuth();
-  const [params, setParams] = useSearchParams(); // ?side=borrowed&show=<loan id> comes from a notification
+  const [params, setParams] = useSearchParams(); // ?side=borrowed&show=<loan id> or &pay=<loan id> comes from a notification
   const uid = user.uid;
   const { items, loading, error } = useUserCollection(uid, "expenses");
   const customers = useUserCollection(uid, "customers"); // for names and phone numbers
   const khata = useKhata();
   const settings = useSettings(user);
   const side = params.get("side") === "borrowed" ? "borrowed" : "lent"; // which list is on the screen
-  const [sheet, setSheet] = useState(null); // null | { add: "lent" | "borrowed" } | { edit: loan } | { payBack: side } | { pay: loan, side }
-  const close = () => setSheet(null);
+  const [opened, setSheet] = useState(null); // null | { add: "lent" | "borrowed" } | { edit: loan } | { payBack: side } | { pay: loan, side }
 
   // docId is only for reading; saving an entry back (Undo) must not store it
   // eslint-disable-next-line no-unused-vars
   const entries = useMemo(() => items.map(({ docId, ...e }) => cleanEntry(e)), [items]);
   const all = useMemo(() => ({ lent: getLoans(entries, "lent"), borrowed: getLoans(entries, "borrowed") }), [entries]);
   const loans = all[side];
+  const toPay = loans.find((l) => !l.settled && String(l.id) === params.get("pay"));
+  const sheet = opened || (toPay ? { pay: toPay, side } : null);
+
+  function close() {
+    setSheet(null);
+    if (params.has("pay")) setParams({ side }, { replace: true });
+  }
+
   // names to pick from: people with loans first, then everyone in the khata, each name once
   const people = useMemo(() => {
     const names = new Map();
