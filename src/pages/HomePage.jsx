@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
+import BalanceTotals from "../components/BalanceTotals";
 import CloudError from "../components/CloudError";
 import { Answer } from "../components/EntryApproval";
 import Icon from "../components/Icon";
@@ -11,9 +12,9 @@ import { migrateLocalEntries } from "../data/expenses";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { cleanEntry } from "../utils/backup";
 import { formatMoney, today } from "../utils/helpers";
-import { getCustomerBalances, getKhataTotals, kindOf } from "../utils/khata";
+import { getCustomerBalances, hasDue, kindOf } from "../utils/khata";
 import { getLoans, loanTotals } from "../utils/loans";
-import { cardClass, gaveTint, getTint, gotTint, headingClass, oweTint, primaryButton, secondaryButton } from "../constants/styles";
+import { cardClass, gaveTint, gotTint, headingClass, primaryButton, secondaryButton } from "../constants/styles";
 import { t } from "../i18n";
 
 const MAX_PEOPLE = 5;
@@ -35,7 +36,7 @@ function HomePage() {
 
   const list = useMemo(() => getCustomerBalances(parties.items, khata.items), [parties.items, khata.items]);
   const people = useMemo(() => {
-    const late = (c) => kindOf(c) === "customer" && c.balance > 0 && Boolean(c.dueDate) && c.dueDate < today();
+    const late = (c) => hasDue(c) && c.dueDate < today();
     return [...list].sort((a, b) => late(b) - late(a) || Math.abs(b.balance) - Math.abs(a.balance) || a.name.localeCompare(b.name)).slice(0, MAX_PEOPLE);
   }, [list]);
   const loans = useMemo(() => {
@@ -46,18 +47,12 @@ function HomePage() {
   if (khata.loading || parties.loading || personal.loading) return <Loading text={t("Loading your data...")} />;
 
   const error = khata.error || parties.error || personal.error;
-  const totals = getKhataTotals(list);
-  const owing = list.filter((c) => c.balance > 0).length;
-  const owed = list.filter((c) => c.balance < 0).length;
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <CloudError error={error} />
 
-      <div className="grid grid-cols-2 gap-3">
-        <Total to="/khata?filter=lena" icon="down" label={t("You will get")} amount={totals.receivable} color={getTint} note={owing === 0 ? t("Nobody yet") : owing === 1 ? t("From 1 person") : t("From {0} people", owing)} />
-        <Total to="/khata?filter=dena" icon="up" label={t("You will give")} amount={totals.payable} color={oweTint} note={owed === 0 ? t("Nobody yet") : owed === 1 ? t("To 1 person") : t("To {0} people", owed)} />
-      </div>
+      <BalanceTotals list={list} />
 
       {list.length > 0 && (
         <nav aria-label={t("Add")} className={cardClass + " grid grid-cols-4 gap-1 px-2 py-4"}>
@@ -89,16 +84,6 @@ function HomePage() {
         <More to="/summary" icon="chart" title={t("Spending and charts")} text={t("Where your money goes")} />
       </div>
     </div>
-  );
-}
-
-function Total({ to, icon, label, amount, note, color }) {
-  return (
-    <Link to={to} className={"min-w-0 rounded-2xl p-4 transition hover:brightness-95 " + color}>
-      <span className="flex items-center gap-1.5 text-[15px] font-semibold"><Icon name={icon} /> {label}</span>
-      <span className="block text-2xl leading-tight font-extrabold tracking-tight break-words tabular-nums">{formatMoney(amount)}</span>
-      <span className="block text-[13px]">{note}</span>
-    </Link>
   );
 }
 

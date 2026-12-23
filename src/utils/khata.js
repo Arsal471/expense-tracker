@@ -34,6 +34,9 @@ export function getCustomerBalances(customers, entries) {
   });
 }
 
+// A customer who owes me and has a date to pay by
+export const hasDue = (c) => kindOf(c) === "customer" && c.balance > 0 && Boolean(c.dueDate);
+
 export function getKhataTotals(list) {
   return list.reduce(
     (t, c) => {
