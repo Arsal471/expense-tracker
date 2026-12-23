@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Icon from "./Icon";
 import { formatMoney } from "../utils/helpers";
 import { t } from "../i18n";
 
@@ -6,6 +7,7 @@ const SIZE = 180;
 const MIDDLE = SIZE / 2;
 const OUTER = 88;
 const INNER = 56;
+const rowClass = "flex w-full items-center gap-2 px-2 py-1.5 text-start";
 
 const point = (r, angle) => `${MIDDLE + r * Math.sin(angle)} ${MIDDLE - r * Math.cos(angle)}`;
 
@@ -16,8 +18,9 @@ function slicePath(start, end) {
 }
 
 // 🥧 Spending by category. slices = [{ name, amount, color }] from categorySlices()
+// onPick(name) = makes the list tappable, except "Other": that can be several small categories together.
 // The list next to it has every name, amount and share, so nothing depends on colour alone.
-function CategoryPie({ slices }) {
+function CategoryPie({ slices, onPick }) {
   const [active, setActive] = useState(null); // name of the slice being pointed at
   const total = slices.reduce((sum, s) => sum + s.amount, 0);
   const shown = slices.find((s) => s.name === active);
@@ -30,6 +33,15 @@ function CategoryPie({ slices }) {
     const percent = (amount / total) * 100;
     return percent < 1 ? "<1%" : Math.round(percent) + "%";
   };
+
+  const row = (s) => (
+    <>
+      <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: `var(--chart-${s.color})` }} />
+      <span className="min-w-0 flex-1 truncate">{t(s.name)}</span>
+      <span className="font-semibold whitespace-nowrap tabular-nums">{formatMoney(s.amount)}</span>
+      <span dir="ltr" className="w-9 text-end text-xs text-slate-500 tabular-nums dark:text-slate-400">{share(s.amount)}</span>
+    </>
+  );
 
   return (
     <div className="flex flex-col items-center gap-5 sm:flex-row lg:flex-col xl:flex-row">
@@ -62,12 +74,13 @@ function CategoryPie({ slices }) {
             key={s.name}
             onPointerEnter={() => setActive(s.name)}
             onPointerLeave={() => setActive(null)}
-            className={"flex items-center gap-2 rounded-lg px-2 py-1.5 " + (active === s.name ? "bg-slate-100 dark:bg-slate-800" : "")}
+            className={"rounded-lg " + (active === s.name ? "bg-slate-100 dark:bg-slate-800" : "")}
           >
-            <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: `var(--chart-${s.color})` }} />
-            <span className="min-w-0 flex-1 truncate">{t(s.name)}</span>
-            <span className="font-semibold whitespace-nowrap tabular-nums">{formatMoney(s.amount)}</span>
-            <span dir="ltr" className="w-9 text-end text-xs text-slate-500 tabular-nums dark:text-slate-400">{share(s.amount)}</span>
+            {onPick && s.name !== "Other" ? (
+              <button onClick={() => onPick(s.name)} className={rowClass + " min-h-11"}>{row(s)}<Icon name="chevron" className="-rotate-90 text-slate-400 rtl:rotate-90 dark:text-slate-500" /></button>
+            ) : (
+              <div className={rowClass + (onPick ? " min-h-11 pe-9" : "")}>{row(s)}</div>
+            )}
           </li>
         ))}
       </ul>
