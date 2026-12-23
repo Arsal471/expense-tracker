@@ -20,10 +20,12 @@ import { formatDate, formatMoney, getLoanPeople } from "../utils/helpers";
 import { autoTitle, getLoans, loanMessage, loanTotals, SIDES, sortActive } from "../utils/loans";
 import { getCustomerBalances } from "../utils/khata";
 import { showDone, showNotice } from "../utils/notice";
-import { cardClass, gaveButton, getTint, gotButton, headingClass, outButton, oweTint } from "../constants/styles";
+import { cardClass, gaveTint, getTint, gotTint, headingClass, oweTint } from "../constants/styles";
 import { ask, listed } from "../utils/ask";
 import { t } from "../i18n";
 import Loading from "../components/Loading";
+
+const slimButton = "min-h-11 rounded-xl px-2 text-[15px] font-bold transition hover:brightness-95 active:scale-[0.98] ";
 
 // 🤝 Loans: who has your money (Lent) and whose money you have (Borrowed).
 // Uses the same entries as the Personal page (see utils/loans.js).
@@ -36,7 +38,7 @@ function LoansPage() {
   const khata = useKhata();
   const settings = useSettings(user);
   const side = params.get("side") === "borrowed" ? "borrowed" : "lent"; // which list is on the screen
-  const [sheet, setSheet] = useState(null); // null | { add: "lent" | "borrowed" } | { edit: loan } | { payBack: true } | { pay: loan, side }
+  const [sheet, setSheet] = useState(null); // null | { add: "lent" | "borrowed" } | { edit: loan } | { payBack: side } | { pay: loan, side }
   const close = () => setSheet(null);
 
   // docId is only for reading; saving an entry back (Undo) must not store it
@@ -53,7 +55,7 @@ function LoansPage() {
     });
     return [...names.values()];
   }, [entries, customers.items]);
-  const owed = useMemo(() => getCustomerBalances(customers.items, khata.items).filter((c) => c.balance < 0).sort((a, b) => a.balance - b.balance), [customers.items, khata.items]);
+  const khataPeople = useMemo(() => getCustomerBalances(customers.items, khata.items).sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance)), [customers.items, khata.items]);
   const active = sortActive(loans);
   const history = loans.filter((l) => l.settled).sort((a, b) => b.settledOn.localeCompare(a.settledOn));
   const selection = useSelection([...active, ...history].map((l) => l.id));
@@ -163,23 +165,22 @@ function LoansPage() {
         <Total to="/loans?side=borrowed" on={!lent} icon="up" label={t("You will give")} amount={loanTotals(all.borrowed).left} color={oweTint} note={countPeople(all.borrowed, false)} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <button onClick={() => setSheet({ add: "lent" })} className={gaveButton}>
-          <span className="block text-lg leading-tight"><Icon name="up" /> {t("I gave a loan")}</span>
-          <span className="block text-[13px] font-medium">{t("They will pay you back")}</span>
-        </button>
-        <button onClick={() => setSheet({ add: "borrowed" })} className={gotButton}>
-          <span className="block text-lg leading-tight"><Icon name="down" /> {t("I took a loan")}</span>
-          <span className="block text-[13px] font-medium">{t("You will pay it back")}</span>
-        </button>
+      <div className="grid grid-cols-2 gap-2.5">
+        <button onClick={() => setSheet({ add: "lent" })} className={slimButton + gaveTint}><Icon name="up" /> {t("I gave a loan")}</button>
+        <button onClick={() => setSheet({ add: "borrowed" })} className={slimButton + gotTint}><Icon name="down" /> {t("I took a loan")}</button>
+        <button onClick={() => setSheet({ payBack: "lent" })} className={slimButton + getTint}><Icon name="down" /> {t("Got money back")}</button>
+        <button onClick={() => setSheet({ payBack: "borrowed" })} className={slimButton + oweTint}><Icon name="up" /> {t("Pay back")}</button>
       </div>
 
-      <button onClick={() => setSheet({ payBack: true })} className={outButton + " w-full"}>
-        <span className="block text-lg leading-tight"><Icon name="swap" /> {t("Pay back")}</span>
-        <span className="block text-[13px] font-medium">{t("Choose who you are paying, all of it or a part")}</span>
-      </button>
-
-      {sheet?.payBack && <PayBackSheet loans={sortActive(all.borrowed)} khata={owed} onPick={(loan) => setSheet({ pay: loan, side: "borrowed" })} onClose={close} />}
+      {sheet?.payBack && (
+        <PayBackSheet
+          side={sheet.payBack}
+          loans={sortActive(all[sheet.payBack])}
+          khata={khataPeople.filter((c) => (sheet.payBack === "lent" ? c.balance > 0 : c.balance < 0))}
+          onPick={(loan) => setSheet({ pay: loan, side: sheet.payBack })}
+          onClose={close}
+        />
+      )}
       {sheet?.add && <LoanSheet side={sheet.add} people={people} onSubmit={handleAdd} onClose={close} />}
       {sheet?.edit && <LoanSheet side={side} loan={sheet.edit} people={people} onSubmit={handleEdit} onClose={close} />}
       {sheet?.pay && <PaySheet side={sheet.side} loan={sheet.pay} onSubmit={handlePay} onClose={close} />}
