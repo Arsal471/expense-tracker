@@ -63,7 +63,7 @@ export default async function handler(req, res) {
           name: template,
           language: { code: WHATSAPP_LANG },
           components: [
-            { type: "body", parameters: [word(customer.name, "-"), word(from, "Budget Khata")].map((text) => ({ type: "text", text })) },
+            { type: "body", parameters: [word(customer.name, "-"), word(from, "Expense Tracker")].map((text) => ({ type: "text", text })) },
             { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: id + (kind === "link" ? "?l=" + (lang === "ur" ? "ur" : "en") : "") }] },
           ],
         },

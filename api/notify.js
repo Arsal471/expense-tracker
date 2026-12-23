@@ -62,7 +62,7 @@ export default async function handler(req, res) {
           const subscription = JSON.parse(device.subscription);
           const body = pushText(device.lang, last.action, share.names[uid] || "", amount);
           if (!body || !isPushAddress(subscription.endpoint)) return false;
-          const message = { title: "Budget Khata", body, url: `/khata/${share.parties[other]}?show=${entryId}`, tag: "khata-" + entryId };
+          const message = { title: "Expense Tracker", body, url: `/khata/${share.parties[other]}?show=${entryId}`, tag: "khata-" + entryId };
           await sendNotification(subscription, JSON.stringify(message), {
             vapidDetails: { subject: `https://${req.headers.host}`, publicKey, privateKey },
             TTL: DAY / 1000,

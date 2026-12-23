@@ -57,7 +57,7 @@ function SharedKhataPage() {
     <div className="mx-auto max-w-xl px-5 pt-[max(1.1rem,env(safe-area-inset-top))] pb-12">
       <header className="mb-6 flex items-center gap-3">
         <Logo />
-        <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{link?.businessName || "Budget Khata"}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{link?.businessName || "Expense Tracker"}</h1>
       </header>
 
       {status !== "ready" ? (

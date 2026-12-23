@@ -38,7 +38,7 @@ function BackupControls({ uid, entries, onImport, onDone }) {
     try {
       // 📱 Try the phone's share sheet first (WhatsApp, Drive...)
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: t("Budget Khata backup") });
+        await navigator.share({ files: [file], title: t("Expense Tracker backup") });
         how = "shared";
       } else {
         download(file);

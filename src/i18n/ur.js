@@ -254,7 +254,7 @@ export default {
   "Wrong PIN": "غلط PIN",
   "The two PINs don't match": "دونوں PIN ایک جیسے نہیں",
   "Try again in {0} seconds": "{0} سیکنڈ بعد کوشش کریں",
-  "Budget Khata is locked": "Budget Khata لاک ہے",
+  "Expense Tracker is locked": "Expense Tracker لاک ہے",
   "Enter your PIN": "اپنا PIN لکھیں",
   "Forgot PIN?": "PIN بھول گئے؟",
   "Wrong PIN. Try again.": "غلط PIN۔ دوبارہ لکھیں۔",
@@ -264,7 +264,7 @@ export default {
 
   // Backup
   "Khata backup": "کھاتے کا بیک اپ",
-  "Budget Khata backup": "Budget Khata بیک اپ",
+  "Expense Tracker backup": "Expense Tracker بیک اپ",
   "Restore": "بحال کریں",
   "Backup saved": "بیک اپ محفوظ ہو گیا",
   "Could not make the backup: {0}": "بیک اپ نہیں بن سکا: {0}",
@@ -281,7 +281,7 @@ export default {
   "This file isn't a valid backup": "یہ فائل درست بیک اپ نہیں",
   "This isn't a Khata backup file": "یہ کھاتے کا بیک اپ نہیں",
   "This file isn't a valid backup (could not read it)": "یہ فائل درست بیک اپ نہیں (نہیں کھل سکی)",
-  "This file isn't a Budget Khata backup": "یہ Budget Khata کا بیک اپ نہیں",
+  "This file isn't an Expense Tracker backup": "یہ Expense Tracker کا بیک اپ نہیں",
 
   // Personal page
   "{0} old entries from this device were moved to the cloud. They now sync on all your devices.": "اس فون کے {0} پرانے اندراجات کلاؤڈ میں چلے گئے۔ اب یہ آپ کے ہر فون پر نظر آئیں گے۔",
