@@ -20,7 +20,7 @@ import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { addKhataEntry, asOwnEntry, updateKhataEntry, deleteKhataEntry, deleteKhataEntries, restoreKhataEntry, restoreKhataEntries, restoreCustomer, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
 import { counts, formatPhone, getCustomerBalances, getLedger, payRecord, openingSigned, PARTY, kindOf, receiptMessage, whatsAppLink } from "../utils/khata";
-import { formatMoney, formatDate, today } from "../utils/helpers";
+import { daysLate, formatMoney, formatDate } from "../utils/helpers";
 import { SORTS, viewLedger } from "../utils/ledgerView";
 import { linkUrl } from "../utils/links";
 import { showDone, showNotice } from "../utils/notice";
@@ -143,7 +143,7 @@ function CustomerPage() {
         return showDone(text);
       }
       const undo = together.add(live, { ...entry, dueDate }, receipt);
-      return showNotice({ tone: "success", text, action: { label: t("Undo"), onClick: undo } });
+      return showDone(text, [{ label: t("Undo"), onClick: undo }]);
     }
 
     const data = { ...entry, attachmentId: receipt ? saveAttachment(uid, receipt) : attachmentId };
@@ -162,7 +162,7 @@ function CustomerPage() {
       if (allPaid) updateCustomer(uid, customer.docId, { dueDate });
     };
     const send = messageActions(uid, { phone: customer.phone, text: receiptText(data, bal + (type === "gave" ? amount : -amount)), name: customer.name, customerId: customer.docId, event: "add", amount });
-    showNotice({ tone: "success", text: send.length ? t("Entry added. Send receipt:") : t("Entry added"), seconds: 12, actions: [...send, { label: t("Undo"), onClick: undo }] });
+    showDone(send.length ? t("Entry added. Send receipt:") : t("Entry added"), [...send, { label: t("Undo"), onClick: undo }]);
   }
 
   // The receipt for this entry, for WhatsApp or SMS
@@ -255,7 +255,7 @@ function CustomerPage() {
   }
 
   const inPage = ["edit", "live", "share", "together"].includes(mode);
-  const lateDays = due ? Math.round((new Date(today()) - new Date(due)) / 86400000) : 0;
+  const lateDays = due ? daysLate(due) : 0;
   // from the "More" menu: the menu closes first
   const pick = (action) => () => { close(); action(); };
 

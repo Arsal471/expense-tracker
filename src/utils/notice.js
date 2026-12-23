@@ -35,8 +35,9 @@ export function showNotice({ seconds = 8, action, actions = action ? [action] : 
 }
 
 // ✓ Something the user did has worked. Offline it is only on this phone for now, so say that too
-export const showDone = (text) =>
-  showNotice({ tone: "success", seconds: 4, text: navigator.onLine ? text : text + " · " + t("Saved on this phone, it goes online by itself later.") });
+// actions = what can be done next, e.g. Undo
+export const showDone = (text, actions = []) =>
+  showNotice({ tone: "success", seconds: actions.length ? 12 : 4, actions, text: navigator.onLine ? text : text + " · " + t("Saved on this phone, it goes online by itself later.") });
 
 export const closeNotice = expire;
 

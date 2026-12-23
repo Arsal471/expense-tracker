@@ -152,6 +152,9 @@ export function validateExpense({ type, title, amount, date, category, customCat
   return "";
 }
 
+// 📅 How many days a due date is behind us: 2 = two days late, 0 = today, below 0 = still to come
+export const daysLate = (dueDate) => Math.round((new Date(today()) - new Date(dueDate)) / 86400000);
+
 // 📅 Date n days from today as "YYYY-MM-DD" (n = 7 → one week ahead)
 export function daysFromToday(n) {
   const d = new Date();

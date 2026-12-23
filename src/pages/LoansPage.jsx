@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import CloudError from "../components/CloudError";
 import Icon from "../components/Icon";
 import LoanCard from "../components/LoanCard";
-import LoanForm from "../components/LoanForm";
+import { LoanSheet, PaySheet } from "../components/LoanSheet";
+import { Total } from "../components/BalanceTotals";
 import { SelectBar } from "../components/SelectBar";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../data/settings";
@@ -16,7 +17,7 @@ import { cleanEntry } from "../utils/backup";
 import { formatDate, formatMoney, getLoanPeople } from "../utils/helpers";
 import { autoTitle, getLoans, loanMessage, loanTotals, SIDES, sortActive } from "../utils/loans";
 import { showDone, showNotice } from "../utils/notice";
-import { amountClass, cardClass, headingClass, pillClass, primaryButton } from "../constants/styles";
+import { cardClass, gaveButton, getTint, gotButton, headingClass, oweTint } from "../constants/styles";
 import { ask, listed } from "../utils/ask";
 import { t } from "../i18n";
 import Loading from "../components/Loading";
@@ -25,18 +26,20 @@ import Loading from "../components/Loading";
 // Uses the same entries as the Personal page (see utils/loans.js).
 function LoansPage() {
   const { user } = useAuth();
-  const [params] = useSearchParams(); // ?side=borrowed&show=<loan id> comes from a notification
+  const [params, setParams] = useSearchParams(); // ?side=borrowed&show=<loan id> comes from a notification
   const uid = user.uid;
   const { items, loading, error } = useUserCollection(uid, "expenses");
   const customers = useUserCollection(uid, "customers"); // only for phone numbers
   const settings = useSettings(user);
-  const [side, setSide] = useState(() => (params.get("side") === "borrowed" ? "borrowed" : "lent"));
-  const [adding, setAdding] = useState(false);
+  const side = params.get("side") === "borrowed" ? "borrowed" : "lent"; // which list is on the screen
+  const [sheet, setSheet] = useState(null); // null | { add: "lent" | "borrowed" } | { edit: loan } | { pay: loan }
+  const close = () => setSheet(null);
 
   // docId is only for reading; saving an entry back (Undo) must not store it
   // eslint-disable-next-line no-unused-vars
   const entries = useMemo(() => items.map(({ docId, ...e }) => cleanEntry(e)), [items]);
-  const loans = useMemo(() => getLoans(entries, side), [entries, side]);
+  const all = useMemo(() => ({ lent: getLoans(entries, "lent"), borrowed: getLoans(entries, "borrowed") }), [entries]);
+  const loans = all[side];
   const people = useMemo(() => getLoanPeople(entries).map((p) => p.name), [entries]);
   const active = sortActive(loans);
   const history = loans.filter((l) => l.settled).sort((a, b) => b.settledOn.localeCompare(a.settledOn));
@@ -45,7 +48,7 @@ function LoansPage() {
   const lent = side === "lent";
 
   // 💬 WhatsApp / SMS buttons to tell the person, if someone with this name is in the khata with a number
-  function tell(event, person, amount, date, left) {
+  function tell(event, side, person, amount, date, left) {
     const party = customers.items.find((c) => c.phone && c.name.trim().toLowerCase() === person.trim().toLowerCase());
     if (!party) return [];
     const text = loanMessage({ event, side, name: party.name, amount: formatMoney(amount), date: formatDate(date), left: formatMoney(left), from: settings.businessName });
@@ -55,25 +58,32 @@ function LoansPage() {
   useShowItem(!loading);
 
   function handleAdd(data) {
-    store.addEntry(uid, { id: Date.now(), ...data });
-    setAdding(false);
+    const kind = sheet.add;
+    const undo = addWithUndo(uid, data);
+    close();
+    if (kind !== side) setParams({ side: kind }, { replace: true }); // so the new loan is in sight
     navigator.vibrate?.(30);
-    const actions = tell("loan", data.category, data.amount, data.date, data.amount);
-    if (actions.length) showNotice({ tone: "success", text: t("Saved. Tell {0}:", data.category), seconds: 12, actions });
-    else showDone(t("Loan added"));
+    const actions = tell("loan", kind, data.category, data.amount, data.date, data.amount);
+    showDone(actions.length ? t("Loan added. Tell {0}:", data.category) : t("Loan added"), [...actions, undo]);
   }
 
-  function handlePay(loan, { amount, date }) {
+  function handlePay({ amount, date }) {
+    const loan = sheet.pay;
     const type = SIDES[side].payment;
-    store.addEntry(uid, { id: Date.now(), type, category: loan.person, title: autoTitle(type, loan.person), amount, date, loanId: loan.id });
+    const undo = addWithUndo(uid, { type, category: loan.person, title: autoTitle(type, loan.person), amount, date, loanId: loan.id });
+    close();
     navigator.vibrate?.(30);
     const left = loan.left - amount;
-    showNotice({
-      tone: "success",
-      text: left > 0 ? t("Saved. {0} is left with {1}.", formatMoney(left), loan.person) : t("Loan with {0} is settled. It is in the history now.", loan.person),
-      actions: tell("loanPayment", loan.person, amount, date, left),
-      seconds: 12,
-    });
+    showDone(
+      left > 0 ? t("Saved. {0} is left with {1}.", formatMoney(left), loan.person) : t("Loan with {0} is settled. It is under Settled loans now.", loan.person),
+      [...tell("loanPayment", side, loan.person, amount, date, left), undo],
+    );
+  }
+
+  function handleEdit(data) {
+    store.updateEntry(uid, sheet.edit.id, data);
+    close();
+    showDone(t("Changes saved"));
   }
 
   // Deletes at once and offers Undo, like the other pages
@@ -115,13 +125,10 @@ function LoansPage() {
           key={loan.id}
           side={side}
           loan={loan}
-          people={people}
           selection={selection}
-          onPay={handlePay}
-          onEdit={(l, data) => {
-            store.updateEntry(uid, l.id, data);
-            showDone(t("Changes saved"));
-          }}
+          startOpen={params.get("show") === String(loan.id)}
+          onPay={(l) => setSheet({ pay: l })}
+          onEdit={(l) => setSheet({ edit: l })}
           onDelete={handleDelete}
           onDeletePayment={async (entry) => {
             if (await ask({ text: t("Delete this payment of {0}?", formatMoney(entry.amount)), detail: entry.category })) remove([entry], t("Payment deleted"));
@@ -132,57 +139,74 @@ function LoansPage() {
   );
 
   return (
-    <>
+    <div className="mx-auto max-w-4xl space-y-4">
       <CloudError error={error} />
+      <h1 className="text-[26px] font-bold tracking-tight">{t("Loans")}</h1>
 
-      <div className="flex gap-2">
-        {["lent", "borrowed"].map((s) => (
-          <button key={s} onClick={() => { setSide(s); setAdding(false); selection.stop(); }} aria-pressed={side === s} className={pillClass(side === s)}>
-            {s === "lent" ? t("Lent") : t("Borrowed")}
-          </button>
-        ))}
+      {/* 💰 Both totals. A tap shows that list */}
+      <div className="grid grid-cols-2 gap-3" onClick={selection.stop}>
+        <Total to="/loans" on={lent} icon="down" label={t("You will get")} amount={loanTotals(all.lent).left} color={getTint} note={countPeople(all.lent, true)} />
+        <Total to="/loans?side=borrowed" on={!lent} icon="up" label={t("You will give")} amount={loanTotals(all.borrowed).left} color={oweTint} note={countPeople(all.borrowed, false)} />
       </div>
 
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[15px] text-slate-500 dark:text-slate-400">{lent ? t("Still to get") : t("Still to pay back")}</p>
-          <p className={amountClass}>{formatMoney(totals.left)}</p>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <div className="grid grid-cols-2 gap-3">
+        <button onClick={() => setSheet({ add: "lent" })} className={gaveButton}>
+          <span className="block text-lg leading-tight"><Icon name="up" /> {t("I gave a loan")}</span>
+          <span className="block text-[13px] font-medium">{t("They will pay you back")}</span>
+        </button>
+        <button onClick={() => setSheet({ add: "borrowed" })} className={gotButton}>
+          <span className="block text-lg leading-tight"><Icon name="down" /> {t("I took a loan")}</span>
+          <span className="block text-[13px] font-medium">{t("You will pay it back")}</span>
+        </button>
+      </div>
+
+      {sheet?.add && <LoanSheet side={sheet.add} people={people} onSubmit={handleAdd} onClose={close} />}
+      {sheet?.edit && <LoanSheet side={side} loan={sheet.edit} people={people} onSubmit={handleEdit} onClose={close} />}
+      {sheet?.pay && <PaySheet side={side} loan={sheet.pay} onSubmit={handlePay} onClose={close} />}
+
+      <section>
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <h2 className={headingClass}>{lent ? t("They have to pay you") : t("You have to pay them")} ({active.length})</h2>
+          {!selection.on && <SelectBar selection={selection} />}
+        </div>
+        {selection.on && <SelectBar selection={selection} onDelete={handleDeleteMany} />}
+        {totals.total > 0 && (
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             {lent
               ? t("Lent {0}, received back {1}", formatMoney(totals.total), formatMoney(totals.paid))
               : t("Borrowed {0}, paid back {1}", formatMoney(totals.total), formatMoney(totals.paid))}
           </p>
-        </div>
-        {!adding && (
-          <button onClick={() => setAdding(true)} className={primaryButton}>
-            <Icon name="plus" /> {lent ? t("Lend money") : t("Borrow money")}
-          </button>
         )}
-      </div>
-
-      {adding && (
-        <section className={cardClass + " mt-5 max-w-lg"}>
-          <h2 className="mb-4 text-lg font-bold">{lent ? t("Lend money") : t("Borrow money")}</h2>
-          <LoanForm key={side} side={side} people={people} onSubmit={handleAdd} onCancel={() => setAdding(false)} />
-        </section>
-      )}
-
-      <h2 className={headingClass + " mt-8"}>{lent ? t("Lent list") : t("Borrowed list")} ({active.length})</h2>
-      <SelectBar selection={selection} onDelete={handleDeleteMany} />
-      {active.length > 0 ? cards(active) : (
-        <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-          {lent ? t("Nobody owes you a loan right now.") : t("You don't owe anyone a loan right now.")}
-        </p>
-      )}
+        {active.length > 0 ? cards(active) : (
+          <p className={cardClass + " mt-3 text-center text-slate-600 dark:text-slate-300"}>
+            {lent ? t("Nobody has to pay you back right now. If you gave someone money, tap I gave a loan.") : t("You don't have to pay anyone back right now. If you took money from someone, tap I took a loan.")}
+          </p>
+        )}
+      </section>
 
       {history.length > 0 && (
-        <details className="mt-8" open={selection.on || undefined}>
-          <summary className={headingClass + " cursor-pointer"}>{t("Settled loans ({0})", history.length)}</summary>
+        <details open={selection.on || undefined}>
+          <summary className="min-h-11 cursor-pointer content-center text-lg font-bold">{t("Settled loans ({0})", history.length)}</summary>
           {cards(history)}
         </details>
       )}
-    </>
+    </div>
   );
+}
+
+// Saves a new entry and returns the Undo button for it
+function addWithUndo(uid, data) {
+  const id = Date.now();
+  store.addEntry(uid, { id, ...data });
+  return { label: t("Undo"), onClick: () => store.deleteEntry(uid, id) };
+}
+
+// "From 2 people": how many people still have something open in this list
+function countPeople(loans, lent) {
+  const n = new Set(loans.filter((l) => !l.settled).map((l) => l.key)).size;
+  if (n === 0) return t("Nobody yet");
+  if (n === 1) return lent ? t("From 1 person") : t("To 1 person");
+  return lent ? t("From {0} people", n) : t("To {0} people", n);
 }
 
 export default LoansPage;

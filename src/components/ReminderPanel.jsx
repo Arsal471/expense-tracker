@@ -4,7 +4,8 @@ import { fillTemplate } from "../data/settings";
 import { smsLink, toWhatsAppNumber, whatsAppLink } from "../utils/khata";
 import { formatDate, formatMoney, today } from "../utils/helpers";
 import { showDone } from "../utils/notice";
-import { inputClass, labelClass, pillClass, primaryButton } from "../constants/styles";
+import { inputClass, labelClass, primaryButton } from "../constants/styles";
+import { QuickDates } from "./AmountPad";
 import BottomSheet from "./BottomSheet";
 import Icon from "./Icon";
 import { t } from "../i18n";
@@ -22,11 +23,7 @@ export function DueDateSheet({ uid, customer, onClose }) {
   return (
     <BottomSheet title={t("When will {0} pay?", customer.name)} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); if (dueDate) saveDue(dueDate); }} className="flex flex-col gap-4">
-        <div className="flex flex-wrap gap-2">
-          {[[7, t("In 1 week")], [15, t("In 15 days")], [30, t("In 1 month")]].map(([days, label]) => (
-            <button key={days} type="button" aria-pressed={dueDate === inDays(days)} onClick={() => setDueDate(inDays(days))} className={pillClass(dueDate === inDays(days))}>{label}</button>
-          ))}
-        </div>
+        <QuickDates value={dueDate} onPick={setDueDate} />
         <label className={labelClass}>
           {t("Or choose a date")}
           <input type="date" value={dueDate} min={today()} onChange={(e) => setDueDate(e.target.value)} className={inputClass + " mt-1 min-h-12"} />
@@ -36,13 +33,6 @@ export function DueDateSheet({ uid, customer, onClose }) {
       </form>
     </BottomSheet>
   );
-}
-
-// "YYYY-MM-DD" so many days from today
-function inDays(days) {
-  const d = new Date(today() + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
 }
 
 const sendButton = "min-h-12 content-center rounded-xl px-3 text-center text-sm font-semibold text-white ";

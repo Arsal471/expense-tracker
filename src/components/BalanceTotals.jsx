@@ -19,7 +19,8 @@ function BalanceTotals({ list, filter }) {
   );
 }
 
-function Total({ to, on, icon, label, amount, note, color }) {
+// One of the two boxes. on = its list is the one on the screen
+export function Total({ to, on, icon, label, amount, note, color }) {
   return (
     <Link to={to} aria-current={on || undefined} className={"min-w-0 rounded-2xl p-4 transition hover:brightness-95 " + color + (on ? " ring-2 ring-current" : "")}>
       <span className="flex items-center gap-1.5 text-[15px] font-semibold"><Icon name={icon} /> {label}</span>

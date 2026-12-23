@@ -1,23 +1,12 @@
 import { useRef, useState } from "react";
+import { AmountField, DateButton, NumberPad, optionClass } from "./AmountPad";
 import { AttachmentButton, AttachmentPicker } from "./Attachment";
 import BottomSheet from "./BottomSheet";
 import Icon from "./Icon";
 import { counts, PAYMENT_METHODS } from "../utils/khata";
-import { formatDate, formatMoney, today } from "../utils/helpers";
-import { currencyMark } from "../utils/currency";
+import { formatMoney, today } from "../utils/helpers";
 import { inputClass, labelClass, pillClass, primaryButton } from "../constants/styles";
 import { t } from "../i18n";
-
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"];
-const optionClass = "relative flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 text-sm font-semibold dark:border-slate-700 ";
-
-// The amount after one tap on the number pad
-function press(amount, key) {
-  if (key === "back") return amount.slice(0, -1);
-  if (key === "." && amount.includes(".")) return amount;
-  const next = amount === "0" && key !== "." ? key : (amount || (key === "." ? "0" : "")) + key;
-  return /^\d{1,10}(\.\d{0,2})?$/.test(next) ? next : amount;
-}
 
 // ✍️ Write or change one entry. Only the amount is needed; everything else has a good first value.
 //   type      "gave" | "got"           words = PARTY[kind]
@@ -35,7 +24,7 @@ function EntrySheet({ uid, name, words, type: firstType, editing, balance, waits
     attachmentId: editing?.attachmentId || "", // photo already saved with this entry
   });
   const [error, setError] = useState("");
-  const [pad, setPad] = useState(true); // the number pad makes room for the phone's keyboard while writing
+  const [pad, setPad] = useState(true); // the number pad makes room for the phone's keyboard while writing, a tap on the amount brings it back
   const amountRef = useRef(null);
 
   const amount = Number(form.amount);
@@ -75,22 +64,13 @@ function EntrySheet({ uid, name, words, type: firstType, editing, balance, waits
           </div>
         )}
 
-        <div>
-          <label className="block rounded-2xl border-2 border-indigo-600 px-4 py-2.5 dark:border-indigo-400">
-            <span className="block text-sm text-slate-500 dark:text-slate-400">{t("How much?")}</span>
-            <span dir="ltr" className="flex items-baseline gap-2 text-[28px] font-extrabold tracking-tight">
-              {currencyMark()}
-              {/* inputMode none: our own number pad is there, so the phone's keyboard stays away */}
-              <input ref={amountRef} name="amount" inputMode="none" autoComplete="off" value={form.amount} onChange={(e) => setAmount(e.target.value)} onFocus={() => setPad(true)} placeholder="0" className="w-full min-w-0 bg-transparent outline-none! placeholder:text-slate-400 dark:placeholder:text-slate-500" data-first />
-            </span>
-          </label>
-          {error && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+        <AmountField inputRef={amountRef} value={form.amount} onChange={setAmount} onFocus={() => setPad(true)} error={error}>
           {valid && <After name={name} balance={after} waits={waits} />}
-        </div>
+        </AmountField>
 
         <label className={labelClass}>
           {t("What for? (optional)")}
-          <input name="note" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} onFocus={() => setPad(false)} onBlur={() => setPad(true)} className={inputClass + " mt-1 min-h-12"} placeholder={type === words.methodOn ? t("e.g. partial payment") : t("e.g. 2 bags of rice")} />
+          <input name="note" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} onFocus={() => setPad(false)} className={inputClass + " mt-1 min-h-12"} placeholder={type === words.methodOn ? t("e.g. partial payment") : t("e.g. 2 bags of rice")} />
         </label>
 
         {type === words.methodOn && (
@@ -103,11 +83,7 @@ function EntrySheet({ uid, name, words, type: firstType, editing, balance, waits
         )}
 
         <div className="grid grid-cols-2 gap-2.5">
-          <label className={optionClass + "focus-within:ring-2 focus-within:ring-indigo-500"}>
-            <Icon name="calendar" className="text-lg" />
-            {form.date === today() ? t("Today") : formatDate(form.date)}
-            <input name="date" type="date" value={form.date} max={today()} aria-label={t("Date")} onClick={(e) => e.currentTarget.showPicker?.()} onChange={(e) => setForm({ ...form, date: e.target.value || today() })} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
-          </label>
+          <DateButton value={form.date} max={today()} onChange={(v) => setForm({ ...form, date: v || today() })} />
           {form.attachmentId ? (
             <div className={optionClass + "justify-between!"}>
               <AttachmentButton uid={uid} id={form.attachmentId} shareId={editing?.shareId} />
@@ -118,22 +94,11 @@ function EntrySheet({ uid, name, words, type: firstType, editing, balance, waits
           )}
         </div>
 
-        {/* stays in sight on a short phone, the fields above scroll */}
-        <div className="sticky bottom-0 -mx-5 -mb-2 bg-white px-5 pt-1 pb-2 dark:bg-slate-900">
-          {pad && (
-            <div dir="ltr" className="mb-3 grid grid-cols-3 gap-2 sm:hidden">
-              {KEYS.map((key) => (
-                // preventDefault: the amount keeps the cursor
-                <button key={key} type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => setAmount(press(form.amount, key))} aria-label={key === "back" ? t("Delete the last number") : undefined} className="grid h-12 place-items-center rounded-xl bg-slate-100 text-xl font-bold transition active:bg-indigo-200 dark:bg-slate-800 dark:active:bg-slate-700">
-                  {key === "back" ? <Icon name="backspace" /> : key}
-                </button>
-              ))}
-            </div>
-          )}
+        <NumberPad show={pad} amount={form.amount} onChange={setAmount}>
           <button type="submit" className={primaryButton + " min-h-13 w-full text-base!"}>
             {editing ? t("Save changes") : valid ? t("Save {0}", formatMoney(amount)) : t("Save")}
           </button>
-        </div>
+        </NumberPad>
       </form>
     </BottomSheet>
   );
