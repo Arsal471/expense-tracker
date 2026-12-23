@@ -30,8 +30,8 @@ function Dialog({ question }) {
         <p id="ask-text" className="text-lg font-bold break-words">{question.text}</p>
         {question.detail && <p dir="auto" className="mt-2 text-sm break-words text-slate-600 dark:text-slate-300">{question.detail}</p>}
         <div className="mt-5 grid grid-cols-2 gap-2.5">
-          <button autoFocus onClick={() => answerAsk(false)} className={secondaryButton + " min-h-12"}>{t("Cancel")}</button>
-          <button onClick={() => answerAsk(true)} className="min-h-12 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white transition hover:bg-rose-700">{question.yes || t("Delete")}</button>
+          <button autoFocus onClick={() => answerAsk(false)} className={secondaryButton + " min-h-11"}>{t("Cancel")}</button>
+          <button onClick={() => answerAsk(true)} className="min-h-11 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white transition hover:bg-rose-700">{question.yes || t("Delete")}</button>
         </div>
       </div>
     </dialog>

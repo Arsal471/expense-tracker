@@ -3,77 +3,74 @@ import { updateCustomer, logReminder } from "../data/khata";
 import { fillTemplate } from "../data/settings";
 import { smsLink, toWhatsAppNumber, whatsAppLink } from "../utils/khata";
 import { formatDate, formatMoney, today } from "../utils/helpers";
-import { cardClass, inputClass, labelClass, secondaryButton } from "../constants/styles";
+import { showDone } from "../utils/notice";
+import { inputClass, labelClass, primaryButton } from "../constants/styles";
+import { QuickDates } from "./AmountPad";
+import BottomSheet from "./BottomSheet";
 import Icon from "./Icon";
 import { t } from "../i18n";
 
-// 🔔 Due date + editable reminder message (WhatsApp / SMS) + history.
+// 📅 When this customer will pay
+export function DueDateSheet({ uid, customer, onClose }) {
+  const [dueDate, setDueDate] = useState(customer.dueDate || "");
+
+  function saveDue(value) {
+    updateCustomer(uid, customer.docId, { dueDate: value });
+    onClose();
+    showDone(value ? t("Payment date saved") : t("Payment date removed"));
+  }
+
+  return (
+    <BottomSheet title={t("When will {0} pay?", customer.name)} onClose={onClose}>
+      <form onSubmit={(e) => { e.preventDefault(); if (dueDate) saveDue(dueDate); }} className="flex flex-col gap-4">
+        <QuickDates value={dueDate} onPick={setDueDate} />
+        <label className={labelClass}>
+          {t("Or choose a date")}
+          <input type="date" value={dueDate} min={today()} onChange={(e) => setDueDate(e.target.value)} className={inputClass + " mt-1 min-h-11"} />
+        </label>
+        <button type="submit" disabled={!dueDate} className={primaryButton + " min-h-11 w-full disabled:opacity-50"}>{t("Save")}</button>
+        {customer.dueDate && <button type="button" onClick={() => saveDue("")} className="min-h-11 w-full text-sm font-semibold text-rose-600 dark:text-rose-400">{t("Remove the date")}</button>}
+      </form>
+    </BottomSheet>
+  );
+}
+
+const sendButton = "min-h-11 content-center rounded-xl px-3 text-center text-sm font-semibold text-white ";
+
+// 🔔 The reminder message, ready to send, and the ones sent before.
 // Nothing is ever sent automatically: the user taps Send and their own app opens.
 function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
-  const [dueDate, setDueDate] = useState(customer.dueDate || "");
   const [text, setText] = useState(() =>
     fillTemplate(settings.reminderTemplate, { name: customer.name, amount: balance, businessName: settings.businessName, paymentDetails: settings.paymentDetails }),
   );
-  const [saved, setSaved] = useState(false);
   const number = toWhatsAppNumber(customer.phone);
-
-  function saveDue(value) {
-    setDueDate(value);
-    updateCustomer(uid, customer.docId, { dueDate: value });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-  }
 
   function sent(channel) {
     logReminder(uid, { customerId: customer.docId, channel, amount: balance });
   }
 
-  const waLink = whatsAppLink(customer.phone, text);
-
   return (
-    <section className={cardClass}>
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-semibold">{t("Payment reminder")}</h3>
-        <button onClick={onClose} aria-label={t("Close")} className="grid h-11 w-11 place-items-center text-lg text-slate-500 dark:text-slate-400"><Icon name="close" /></button>
-      </div>
-
-      <div className="mb-3 flex items-end gap-2">
-        <div className="flex-1">
-          <label className={labelClass}>{t("Payment due date")}</label>
-          <input type="date" value={dueDate} min={today()} onChange={(e) => saveDue(e.target.value)} className={inputClass} />
-        </div>
-        {dueDate && (
-          <button onClick={() => saveDue("")} className={secondaryButton + " text-xs"}>{t("Clear")}</button>
-        )}
-      </div>
-      {saved && <p className="-mt-2 mb-2 text-xs text-emerald-600 dark:text-emerald-400">{t("Due date saved")}</p>}
-
-      {balance > 0 ? (
-        <>
-          <label className={labelClass}>{t("Message (edit before sending)")}</label>
-          <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} className={inputClass} />
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <a
-              href={number ? waLink : undefined}
-              onClick={() => number && sent("whatsapp")}
-              target="_blank"
-              rel="noreferrer"
-              className={"rounded-xl px-3 py-2 text-center text-sm font-semibold text-white " + (number ? "bg-emerald-600 hover:bg-emerald-700" : "pointer-events-none bg-slate-300")}
-            >
-              <Icon name="chat" /> WhatsApp
-            </a>
-            <a
-              href={customer.phone ? smsLink(customer.phone, text) : undefined}
-              onClick={() => customer.phone && sent("sms")}
-              className={"rounded-xl px-3 py-2 text-center text-sm font-semibold text-white " + (customer.phone ? "bg-slate-600 hover:bg-slate-700" : "pointer-events-none bg-slate-300")}
-            >
-              <Icon name="mail" /> SMS
-            </a>
-          </div>
-          {!customer.phone && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{t("Add a mobile number (Edit) to send reminders.")}</p>}
-        </>
+    <BottomSheet title={t("Remind {0}", customer.name)} onClose={onClose}>
+      {balance <= 0 ? (
+        <p className="text-slate-600 dark:text-slate-300">{t("Nothing is pending, so there is nothing to remind.")}</p>
       ) : (
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t("Nothing is pending, so there is nothing to remind.")}</p>
+        <>
+          <label className={labelClass}>
+            {t("Message (you can change it)")}
+            <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} className={inputClass + " mt-1"} />
+          </label>
+          {customer.phone ? (
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              {number ? (
+                <a href={whatsAppLink(customer.phone, text)} onClick={() => sent("whatsapp")} target="_blank" rel="noreferrer" className={sendButton + "bg-emerald-600 hover:bg-emerald-700"}><Icon name="whatsapp" /> WhatsApp</a>
+              ) : <p className="text-sm text-slate-500 dark:text-slate-400">{t("This number is not for WhatsApp.")}</p>}
+              <a href={smsLink(customer.phone, text)} onClick={() => sent("sms")} className={sendButton + "bg-sky-600 hover:bg-sky-700"}><Icon name="chat" /> SMS</a>
+            </div>
+          ) : (
+            <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-100">{t("No mobile number yet. Add it from More, then Edit person.")}</p>
+          )}
+          <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">{t("Your own app opens with this message. You press Send there.")}</p>
+        </>
       )}
 
       {history.length > 0 && (
@@ -88,7 +85,7 @@ function ReminderPanel({ uid, customer, balance, settings, history, onClose }) {
           </ul>
         </div>
       )}
-    </section>
+    </BottomSheet>
   );
 }
 

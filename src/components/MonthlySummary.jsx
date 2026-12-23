@@ -4,7 +4,7 @@ import { cardClass } from "../constants/styles";
 import { isLoan } from "../constants/categories";
 import { t } from "../i18n";
 
-// 📊 Income vs expenses (and savings) per month. Clicking a month filters the list to that month
+// 📊 Income vs expenses (and savings) per month. A tap on a month shows its entries
 function MonthlySummary({ expenses, selectedMonth, onSelectMonth }) {
   const months = useMemo(() => {
     // group with reduce: { "2026-10": { income, expense, saving, withdrawal }, ... }
@@ -30,13 +30,9 @@ function MonthlySummary({ expenses, selectedMonth, onSelectMonth }) {
   const max = Math.max(...months.map((m) => Math.max(m.income, m.expense)), 1);
 
   return (
-    <section className={cardClass}>
-      <h2 className="mb-4 text-lg font-bold tracking-tight">
-        {t("Monthly summary")}
-      </h2>
-
+    <section className={cardClass + " px-2 py-2"}>
       {months.length === 0 ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t("No data yet")}</p>
+        <p className="text-center text-slate-600 dark:text-slate-300">{t("Nothing here yet. Your months show up after the first entry.")}</p>
       ) : (
         <ul className="space-y-1">
           {months.map((m) => {
@@ -52,8 +48,8 @@ function MonthlySummary({ expenses, selectedMonth, onSelectMonth }) {
                       : "hover:bg-slate-100 dark:hover:bg-slate-800")
                   }
                 >
-                  <div className="flex items-baseline justify-between text-sm">
-                    <span className="font-medium">{formatMonth(m.month)}</span>
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-semibold">{formatMonth(m.month)}</span>
                     <span
                       dir="ltr"
                       className={
@@ -68,7 +64,7 @@ function MonthlySummary({ expenses, selectedMonth, onSelectMonth }) {
                   </div>
 
                   <Bar label={t("In")} value={m.income} max={max} color="bg-emerald-500" />
-                  <Bar label={t("Out")} value={m.expense} max={max} color="bg-rose-500" />
+                  <Bar label={t("Spent")} value={m.expense} max={max} color="bg-rose-500" />
                   {/* only show the savings bar for months that had savings activity */}
                   {(m.saving > 0 || m.withdrawal > 0) && (
                     <Bar label={t("Saved")} value={m.saved} max={max} color="bg-sky-500" />
@@ -85,15 +81,15 @@ function MonthlySummary({ expenses, selectedMonth, onSelectMonth }) {
 
 function Bar({ label, value, max, color }) {
   return (
-    <div className="mt-1.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-      <span className="w-9">{label}</span>
+    <div className="mt-1.5 flex items-center gap-2 text-[13px] text-slate-500 dark:text-slate-400">
+      <span className="w-12 shrink-0">{label}</span>
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
         <div
           className={"h-full rounded-full " + color}
           style={{ width: (Math.max(value, 0) / max) * 100 + "%" }}
         />
       </div>
-      <span className="w-20 text-end tabular-nums">{formatMoney(value)}</span>
+      <span className="w-22 shrink-0 text-end tabular-nums">{formatMoney(value)}</span>
     </div>
   );
 }

@@ -3,6 +3,8 @@ import { useKhata } from "../context/KhataContext";
 import { newEntryId, saveSharedPhoto, saveStep } from "../data/shares";
 import { notifyMember } from "../data/notify";
 import { acceptStep, editStep, newItem, otherMember, rejectStep, removeStep, toValues, withdrawStep } from "../utils/shares";
+import { showDone } from "../utils/notice";
+import { t } from "../i18n";
 
 // ✍️ Everything a user can do with entries of a shared khata. entry = an entry from useKhata()
 export function useSharedKhata() {
@@ -25,7 +27,10 @@ export function useSharedKhata() {
     // form = { type, amount, date, note, method, attachmentId, dueDate }, photo = a new picture (data URL) or ""
     add(share, form, photo) {
       const values = toValues({ ...form, attachmentId: photo ? saveSharedPhoto(share.docId, uid, photo) : "" }, share, uid);
-      save(share, newEntryId(), newItem(values, uid), "add", form.amount, true);
+      const id = newEntryId();
+      const item = newItem(values, uid);
+      save(share, id, item, "add", form.amount, true);
+      return () => save(share, id, withdrawStep(item, uid)); // undo, refused if they have accepted it by then
     },
     edit(entry, form, photo) {
       const { share, item } = find(entry);
@@ -39,10 +44,12 @@ export function useSharedKhata() {
     accept(entry) {
       const { share, item } = find(entry);
       save(share, item.docId, acceptStep(item, uid), "accept", (entry.change || entry).amount);
+      showDone(t("Accepted"));
     },
     reject(entry, reason) {
       const { share, item } = find(entry);
       save(share, item.docId, rejectStep(item, uid, reason), "reject", (entry.change || entry).amount);
+      showDone(t("Rejected"));
     },
     withdraw(entry) {
       const { share, item } = find(entry);

@@ -3,32 +3,30 @@
 import { collection, doc, setDoc, updateDoc, deleteDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { inChunks } from "./batch";
+import { save } from "./save";
 
 const col = (uid) => collection(db, "users", uid, "expenses");
 const ref = (uid, id) => doc(col(uid), String(id));
 
-// Firestore saves offline too; errors only happen for things like missing permissions
-const report = (err) => console.error("Save failed:", err);
-
 export function addEntry(uid, entry) {
-  setDoc(ref(uid, entry.id), entry).catch(report);
+  save(() => setDoc(ref(uid, entry.id), entry));
 }
 
 export function updateEntry(uid, id, data) {
-  updateDoc(ref(uid, id), data).catch(report);
+  save(() => updateDoc(ref(uid, id), data));
 }
 
 export function deleteEntry(uid, id) {
-  deleteDoc(ref(uid, id)).catch(report);
+  save(() => deleteDoc(ref(uid, id)));
 }
 
 // Same id → same document, so importing twice never makes duplicates
 export function importEntries(uid, entries) {
-  return inChunks(entries, (batch, e) => batch.set(ref(uid, e.id), e)).catch(report);
+  return save(() => inChunks(entries, (batch, e) => batch.set(ref(uid, e.id), e)));
 }
 
 export function clearEntries(uid, entries) {
-  return inChunks(entries, (batch, e) => batch.delete(ref(uid, e.id))).catch(report);
+  return save(() => inChunks(entries, (batch, e) => batch.delete(ref(uid, e.id))));
 }
 
 // 📦 One-time move of old data from this browser's localStorage to the cloud.

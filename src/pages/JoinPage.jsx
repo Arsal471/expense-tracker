@@ -9,8 +9,9 @@ import { partyFromShare, toEntry } from "../utils/shares";
 import { ask } from "../utils/ask";
 import { forgetInvite } from "../utils/invite";
 import { formatDate, formatMoney } from "../utils/helpers";
-import { cardClass, headingClass, primaryButton, secondaryButton } from "../constants/styles";
+import { amountClass, cardClass, headingClass, primaryButton, secondaryButton } from "../constants/styles";
 import { t } from "../i18n";
+import Loading from "../components/Loading";
 
 // 🤝 /join/<sid>: someone invited me to keep a khata together. See it first, then join
 function JoinPage() {
@@ -35,7 +36,7 @@ function JoinPage() {
     return () => { on = false; };
   }, [sid]);
 
-  if (state.status === "loading" || settings.loading) return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
+  if (state.status === "loading" || settings.loading) return <Loading />;
 
   const { share, items } = state;
   const mine = share?.parties[user.uid];
@@ -95,7 +96,7 @@ function JoinPage() {
       <section className={cardClass}>
         <h2 className="text-lg font-bold">{t("{0} wants to keep a khata together with you", party.name)}</h2>
         <p className="mt-4 text-[15px] text-slate-500 dark:text-slate-400">{balance > 0 ? t("You will get") : balance < 0 ? t("You will give") : t("All settled")}</p>
-        <p className={"text-4xl font-extrabold tracking-tighter tabular-nums " + (balance > 0 ? "text-emerald-600 dark:text-emerald-400" : balance < 0 ? "text-rose-600 dark:text-rose-400" : "")}>{formatMoney(Math.abs(balance))}</p>
+        <p className={amountClass + (balance > 0 ? "text-emerald-600 dark:text-emerald-400" : balance < 0 ? "text-rose-600 dark:text-rose-400" : "")}>{formatMoney(Math.abs(balance))}</p>
         <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
           {t("By joining you agree with this balance and the entries below. After that, a new or changed entry counts only when you both accept it.")}
         </p>

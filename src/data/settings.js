@@ -5,6 +5,7 @@ import { getCurrency } from "../utils/currency";
 import { formatMoney } from "../utils/helpers";
 import { isUrdu, ltr, t } from "../i18n";
 import { useUserCollection } from "../hooks/useUserCollection";
+import { save } from "./save";
 
 // Written for rupees; with another currency the amount brings its own mark
 const RUPEES = [["PKR {amount}", "{currency}"], ["{amount} روپے", "{currency}"]];
@@ -21,15 +22,15 @@ export const DEFAULT_TEMPLATE = isUrdu ? TEMPLATE_UR : TEMPLATE_EN;
 // The default message follows the app language, so it is not saved as the user's own
 export const isDefaultTemplate = (text) => !text || text === TEMPLATE_EN || text === TEMPLATE_UR;
 
+// Resolves to false when it was refused; the user has then seen a message
 export function saveSettings(uid, data) {
-  return setDoc(doc(db, "users", uid, "settings", "profile"), data, { merge: true });
+  return save(() => setDoc(doc(db, "users", uid, "settings", "profile"), data, { merge: true }));
 }
 
 // 🖼️ Profile photo: users/<uid>/settings/photo { dataUrl }, a small picture so it needs no paid storage
 const photoDoc = (uid) => doc(db, "users", uid, "settings", "photo");
-const report = (err) => console.error("Photo:", err);
-export const savePhoto = (uid, dataUrl) => setDoc(photoDoc(uid), { dataUrl }).catch(report);
-export const removePhoto = (uid) => deleteDoc(photoDoc(uid)).catch(report);
+export const savePhoto = (uid, dataUrl) => save(() => setDoc(photoDoc(uid), { dataUrl }));
+export const removePhoto = (uid) => save(() => deleteDoc(photoDoc(uid)));
 export const usePhoto = (uid) => useUserCollection(uid, "settings").items.find((d) => d.docId === "photo")?.dataUrl || "";
 
 // { businessName, phone (personal), businessPhone, paymentDetails, reminderTemplate } with sensible defaults

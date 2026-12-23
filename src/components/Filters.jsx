@@ -1,124 +1,51 @@
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SAVING_CATEGORIES } from "../constants/categories";
-import { inputClass, labelClass } from "../constants/styles";
+import { inputClass, pillClass } from "../constants/styles";
+import { formatMonth } from "../utils/helpers";
 import Icon from "./Icon";
 import { t } from "../i18n";
 
-// Filter state lives in the parent — this component only displays it and reports changes up 📞
-// customCategories = { expense: ["Gym"], income: ["Tuition"], savings: ["Hajj"] } — names typed under "Other"
-// loanPeople       = ["Ali", "Sara"] — everyone you have loan entries with
-function Filters({
-  type,
-  category,
-  month,
-  customCategories,
-  loanPeople,
-  onTypeChange,
-  onCategoryChange,
-  onMonthChange,
-  onReset,
-}) {
-  const isFiltered = type !== "all" || category !== "All" || month !== "";
+const TYPES = { all: t("All"), expense: t("Expenses"), income: t("Income"), savings: t("Savings"), loans: t("Loans") };
+const selectClass = inputClass + " min-h-10 py-1.5! text-sm!";
 
-  // Only show the categories that belong to the chosen type
-  const showExpense = type === "all" || type === "expense";
-  const showIncome = type === "all" || type === "income";
-  const showSavings = type === "all" || type === "savings";
-  const showLoans = type === "all" || type === "loans";
+// Filter state lives in the parent: this only shows it and reports changes
+//   months            ["2026-12", ...] that have entries
+//   customCategories  { expense: ["Gym"], income: ["Tuition"], savings: ["Hajj"] }: the user's own names
+//   loanPeople        ["Ali", "Sara"]: everyone with loan entries
+function Filters({ type, category, month, months, customCategories, loanPeople, onTypeChange, onCategoryChange, onMonthChange, onReset }) {
+  const isFiltered = type !== "all" || category !== "All" || month !== "";
+  const has = (kind) => type === "all" || type === kind;
+
+  // "Other" is in three lists but is one choice
+  const groups = [
+    has("expense") && [t("Expenses"), [...EXPENSE_CATEGORIES.map((c) => c.name), ...customCategories.expense]],
+    has("income") && [t("Income"), [...INCOME_CATEGORIES.map((c) => c.name).filter((n) => type !== "all" || n !== "Other"), ...customCategories.income]],
+    has("savings") && [t("Savings"), [...SAVING_CATEGORIES.map((c) => c.name).filter((n) => type !== "all" || n !== "Other"), ...customCategories.savings]],
+    has("loans") && loanPeople.length > 0 && [t("Loans (people)"), loanPeople],
+  ].filter(Boolean);
 
   return (
-    // 📱 phones: 2 columns; bigger screens: one row
-    <div className="mb-4 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
-      <div className="sm:min-w-28 sm:flex-1">
-        <label className={labelClass} htmlFor="filter-type">{t("Type")}</label>
-        <select
-          id="filter-type"
-          value={type}
-          onChange={(e) => onTypeChange(e.target.value)}
-          className={inputClass}
-        >
-          <option value="all">{t("All")}</option>
-          <option value="expense">{t("Expenses")}</option>
-          <option value="income">{t("Income")}</option>
-          <option value="savings">{t("Savings")}</option>
-          <option value="loans">{t("Loans")}</option>
-        </select>
+    <div className="space-y-2.5">
+      <div role="group" aria-label={t("Type")} className="-mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+        {Object.entries(TYPES).map(([key, label]) => (
+          <button key={key} aria-pressed={type === key} onClick={() => type !== key && onTypeChange(key)} className={pillClass(type === key) + " shrink-0"}>{label}</button>
+        ))}
       </div>
-
-      <div className="sm:min-w-36 sm:flex-1">
-        <label className={labelClass} htmlFor="filter-category">
-          {type === "loans" ? t("Person") : t("Category")}
-        </label>
-        <select
-          id="filter-category"
-          value={category}
-          onChange={(e) => onCategoryChange(e.target.value)}
-          className={inputClass}
-        >
+      <div className="grid grid-cols-2 gap-2.5">
+        <select aria-label={t("Month")} value={month} onChange={(e) => onMonthChange(e.target.value)} className={selectClass}>
+          <option value="">{t("All months")}</option>
+          {months.map((m) => <option key={m} value={m}>{formatMonth(m)}</option>)}
+        </select>
+        <select aria-label={type === "loans" ? t("Person") : t("Category")} value={category} onChange={(e) => onCategoryChange(e.target.value)} className={selectClass}>
           <option value="All">{type === "loans" ? t("Everyone") : t("All categories")}</option>
-          {showExpense && (
-            <optgroup label={t("Expenses")}>
-              {EXPENSE_CATEGORIES.map((c) => (
-                <option key={"e-" + c.name} value={c.name}>
-                  {c.emoji} {t(c.name)}
-                </option>
-              ))}
-              {customCategories.expense.map((name) => (
-                <option key={"e-" + name} value={name}>📦 {name}</option>
-              ))}
+          {groups.map(([label, names]) => (
+            <optgroup key={label} label={label}>
+              {names.map((name) => <option key={name} value={name}>{loanPeople === names ? name : t(name)}</option>)}
             </optgroup>
-          )}
-          {showIncome && (
-            <optgroup label={t("Income")}>
-              {INCOME_CATEGORIES.filter((c) => !(showExpense && c.name === "Other")).map((c) => (
-                <option key={"i-" + c.name} value={c.name}>
-                  {c.emoji} {t(c.name)}
-                </option>
-              ))}
-              {customCategories.income.map((name) => (
-                <option key={"i-" + name} value={name}>💰 {name}</option>
-              ))}
-            </optgroup>
-          )}
-          {showSavings && (
-            <optgroup label={t("Savings")}>
-              {SAVING_CATEGORIES.filter((c) => !((showExpense || showIncome) && c.name === "Other")).map((c) => (
-                <option key={"s-" + c.name} value={c.name}>
-                  {c.emoji} {t(c.name)}
-                </option>
-              ))}
-              {customCategories.savings.map((name) => (
-                <option key={"s-" + name} value={name}>💎 {name}</option>
-              ))}
-            </optgroup>
-          )}
-          {showLoans && loanPeople.length > 0 && (
-            <optgroup label={t("Loans (people)")}>
-              {loanPeople.map((name) => (
-                <option key={"l-" + name} value={name}>{name}</option>
-              ))}
-            </optgroup>
-          )}
+          ))}
         </select>
       </div>
-
-      <div className="sm:min-w-36 sm:flex-1">
-        <label className={labelClass} htmlFor="filter-month">{t("Month")}</label>
-        <input
-          id="filter-month"
-          type="month"
-          value={month}
-          onChange={(e) => onMonthChange(e.target.value)}
-          className={inputClass}
-        />
-      </div>
-
       {isFiltered && (
-        <button
-          onClick={onReset}
-          className="rounded-xl px-3 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/10"
-        >
-          <Icon name="close" /> {t("Clear filters")}
-        </button>
+        <button onClick={onReset} className="min-h-10 text-sm font-semibold text-indigo-600 dark:text-indigo-300"><Icon name="close" /> {t("Clear filters")}</button>
       )}
     </div>
   );

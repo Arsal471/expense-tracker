@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { loadLink, sendReply } from "../data/links";
 import { linkRows } from "../utils/links";
 import { formatDate, formatMoney } from "../utils/helpers";
-import { cardClass, headingClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
+import { amountClass, cardClass, headingClass, inputClass, labelClass, primaryButton, secondaryButton } from "../constants/styles";
 import LanguageSwitch from "../components/LanguageSwitch";
 import Logo from "../components/Logo";
 import { showCurrency } from "../utils/currency";
@@ -75,7 +75,7 @@ function SharedKhataPage() {
             <p className="mt-4 text-[15px] text-slate-500 dark:text-slate-400">
               {link.balance > 0 ? t("You have to pay") : link.balance < 0 ? t("You will get back") : t("All settled")}
             </p>
-            <p className={"text-5xl leading-tight font-extrabold tracking-tighter tabular-nums " + (link.balance > 0 ? "text-rose-600 dark:text-rose-400" : link.balance < 0 ? "text-emerald-600 dark:text-emerald-400" : "")}>
+            <p className={amountClass + (link.balance > 0 ? "text-rose-600 dark:text-rose-400" : link.balance < 0 ? "text-emerald-600 dark:text-emerald-400" : "")}>
               {formatMoney(Math.abs(link.balance))}
             </p>
             {link.balance > 0 && link.paymentDetails && (
@@ -103,8 +103,8 @@ function SharedKhataPage() {
               <>
                 <p className="font-semibold">{t("Is this khata right?")}</p>
                 <div className="mt-3 grid grid-cols-2 gap-2.5">
-                  <button disabled={busy} onClick={() => answer("ok")} className={primaryButton + " min-h-12 disabled:opacity-50"}>{t("Yes, right")}</button>
-                  <button disabled={busy} onClick={() => setWriting(true)} className={secondaryButton + " min-h-12"}>{t("No, wrong")}</button>
+                  <button disabled={busy} onClick={() => answer("ok")} className={primaryButton + " min-h-11 disabled:opacity-50"}>{t("Yes, right")}</button>
+                  <button disabled={busy} onClick={() => setWriting(true)} className={secondaryButton + " min-h-11"}>{t("No, wrong")}</button>
                 </div>
               </>
             )}

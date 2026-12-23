@@ -8,6 +8,7 @@ import OfflineBar from "./components/OfflineBar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import HomePage from "./pages/HomePage";
+import SummaryPage from "./pages/SummaryPage";
 import LoansPage from "./pages/LoansPage";
 import TrackerPage from "./pages/Tracker";
 import KhataPage from "./pages/KhataPage";
@@ -15,7 +16,6 @@ import CustomerPage from "./pages/CustomerPage";
 import CashbookPage from "./pages/CashbookPage";
 import BusinessExpensesPage from "./pages/BusinessExpensesPage";
 import ReportsPage from "./pages/ReportsPage";
-import SettingsPage from "./pages/SettingsPage";
 import SharedKhataPage from "./pages/SharedKhataPage";
 import JoinPage from "./pages/JoinPage";
 import ProfilePage from "./pages/ProfilePage";
@@ -60,6 +60,7 @@ function OwnerApp() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/summary" element={<ProtectedRoute><SummaryPage /></ProtectedRoute>} />
             <Route path="/personal" element={<ProtectedRoute><TrackerPage /></ProtectedRoute>} />
             <Route path="/loans" element={<ProtectedRoute><LoansPage /></ProtectedRoute>} />
             <Route
@@ -81,7 +82,7 @@ function OwnerApp() {
             <Route path="/cashbook" element={<ProtectedRoute><CashbookPage /></ProtectedRoute>} />
             <Route path="/business-expenses" element={<ProtectedRoute><BusinessExpensesPage /></ProtectedRoute>} />
             <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
-            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+            <Route path="/settings" element={<Navigate to="/profile" replace />} />
             <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/join/:sid" element={<ProtectedRoute><JoinPage /></ProtectedRoute>} />

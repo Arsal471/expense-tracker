@@ -6,12 +6,17 @@ import { useSettings } from "../data/settings";
 import { counts, formatPhone, getCustomerBalances, getKhataTotals, kindOf, PARTY } from "../utils/khata";
 import { getCashFlows, cashSummary, monthRange } from "../utils/business";
 import { downloadCsv } from "../utils/csv";
-import { formatMoneyEn as formatMoney, formatDateEn as formatDate, formatMonthEn, formatMonth, today } from "../utils/helpers";
-import { cardClass, inputClass, secondaryButton } from "../constants/styles";
+import { formatMoneyEn as formatMoney, formatDateEn as formatDate, formatMonthEn, today } from "../utils/helpers";
+import { cardClass, headingClass, secondaryButton } from "../constants/styles";
+import CloudError from "../components/CloudError";
 import Icon from "../components/Icon";
+import StepPicker from "../components/StepPicker";
+import { showDone, showNotice } from "../utils/notice";
 import { t, ltr, isUrdu } from "../i18n";
+import Loading from "../components/Loading";
 
-// 📊 Business reports: each one can be downloaded as PDF or CSV
+// 📊 Reports: each one can be downloaded as PDF or as a file for Excel (CSV).
+// name is what the screen says; title and the rest of the file stay in English
 function ReportsPage() {
   const { user } = useAuth();
   const uid = user.uid;
@@ -61,37 +66,37 @@ function ReportsPage() {
 
     return [
       {
-        id: "receivable", icon: "down", title: "Customer Outstanding / Receivables", subtitle: "As of today", filename: `receivables-${today()}`,
+        id: "receivable", name: t("Customers who have to pay you"), icon: "down", title: "Customer Outstanding / Receivables", subtitle: "As of today", filename: `receivables-${today()}`,
         summary: [["Total to get", rs(totals.receivable)], ["Customers pending", receivable.length]],
         head: ["Name", "Mobile", "Due date", "Last entry", "Outstanding"],
         body: receivable.map((c) => [c.name, formatPhone(c.phone), c.dueDate ? formatDate(c.dueDate) : "", c.lastDate ? formatDate(c.lastDate) : "", c.balance]),
       },
       {
-        id: "payable", icon: "up", title: "Supplier Payable / Payables", subtitle: "As of today", filename: `payables-${today()}`,
+        id: "payable", name: t("People you have to pay"), icon: "up", title: "Supplier Payable / Payables", subtitle: "As of today", filename: `payables-${today()}`,
         summary: [["Total to give", rs(totals.payable)], ["Parties", payable.length]],
         head: ["Name", "Type", "Mobile", "Last entry", "Payable"],
         body: payable.map((c) => [c.name, kindOf(c), formatPhone(c.phone), c.lastDate ? formatDate(c.lastDate) : "", -c.balance]),
       },
       {
-        id: "cashbook", icon: "cash", title: "Monthly Cashbook", subtitle: period, filename: `cashbook-${month}`,
+        id: "cashbook", name: t("Cashbook"), icon: "cash", title: "Monthly Cashbook", subtitle: period, filename: `cashbook-${month}`,
         summary: [["Opening cash", rs(cash.opening)], ["Cash in", rs(cash.cashIn)], ["Cash out", rs(cash.cashOut)], ["Closing cash", rs(cash.closing)]],
         head: ["Date", "Description", "Category", "Cash in", "Cash out", "Status"],
         body: cashRows.map((f) => [f.date, f.label, f.category, f.dir === "in" ? f.amount : "", f.dir === "out" ? f.amount : "", f.reversed ? "Reversed" : ""]),
       },
       {
-        id: "expenses", icon: "receipt", title: "Business Expense Report", subtitle: period, filename: `business-expenses-report-${month}`,
+        id: "expenses", name: t("Shop costs"), icon: "receipt", title: "Business Expense Report", subtitle: period, filename: `business-expenses-report-${month}`,
         summary: [["Total expenses", rs(expenseTotal)], ["Entries", expenses.length]],
         head: ["Date", "Category", "Description", "Method", "Amount"],
         body: expenses.map((e) => [e.date, e.category, e.note || "", e.method || "", e.amount]),
       },
       {
-        id: "income", icon: "plus", title: "Income Report", subtitle: period, filename: `income-${month}`,
+        id: "income", name: t("Money that came in"), icon: "plus", title: "Income Report", subtitle: period, filename: `income-${month}`,
         summary: [["Total income", rs(incomeTotal)], ["Entries", income.length]],
         head: ["Date", "Source", "From / note", "Method", "Amount"],
         body: income,
       },
       {
-        id: "history", icon: "book", title: "Khata Transaction History", subtitle: period, filename: `transactions-${month}`,
+        id: "history", name: t("All khata entries"), icon: "book", title: "Khata Transaction History", subtitle: period, filename: `transactions-${month}`,
         summary: [["Entries", txns.length]],
         head: ["Date", "Party", "Type", "Entry", "Description", "Method", "Amount", "Status"],
         body: txns,
@@ -106,6 +111,10 @@ function ReportsPage() {
       // money columns are numbers in the data; show them as "Rs 1,000" in the PDF
       const body = r.body.map((row) => row.map((v) => (typeof v === "number" ? formatMoney(v) : v)));
       downloadTablePdf({ ...r, body }, { businessName: settings.businessName, email: user.email });
+      showDone(t("File downloaded"));
+    } catch (err) {
+      console.error(err);
+      showNotice({ tone: "error", text: t("The file could not be made. Check the internet and try again.") });
     } finally {
       setBusy("");
     }
@@ -113,40 +122,51 @@ function ReportsPage() {
 
   function csv(r) {
     downloadCsv(r.filename + ".csv", [[r.title, r.subtitle], ...r.summary, [], r.head, ...r.body]);
+    showDone(t("File downloaded"));
   }
 
   if (parties.loading || khata.loading || business.loading || settings.loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading...")}</p>;
+    return <Loading />;
   }
 
+  const cards = (list) => (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {list.map((r) => (
+        <li key={r.id} className={cardClass + " flex flex-col"}>
+          <h3 className="flex items-start gap-2 font-semibold"><Icon name={r.icon} className="mt-0.5 text-lg text-indigo-600 dark:text-indigo-300" /> {r.name}</h3>
+          <dl className="my-2 flex-1 text-sm">
+            {r.summary.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-3 py-0.5"><dt className="text-slate-500 dark:text-slate-400">{t(label)}</dt><dd className="font-semibold tabular-nums">{ltr(String(value))}</dd></div>
+            ))}
+          </dl>
+          <div className="grid grid-cols-2 gap-2">
+            <button onClick={() => pdf(r)} disabled={busy === r.id} className={secondaryButton + " disabled:opacity-50"}>{busy === r.id ? t("Preparing...") : <><Icon name="download" /> PDF</>}</button>
+            <button onClick={() => csv(r)} className={secondaryButton}><Icon name="download" /> Excel</button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold tracking-tight">{t("Reports")}</h2>
-        <label className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-          {t("Month")}
-          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inputClass + " max-w-44"} />
-        </label>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {reports.map((r) => (
-          <section key={r.id} className={cardClass}>
-            <p className="font-semibold"><Icon name={r.icon} className="me-1 text-lg text-indigo-600 dark:text-indigo-300" /> {t(r.title)}</p>
-            <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">{r.subtitle === "As of today" ? t("As of today") : formatMonth(month)} · {t("{0} rows", r.body.length)}</p>
-            <p className="mb-3 text-sm tabular-nums">{r.summary.map(([l, v]) => `${t(l)}: ${ltr(v)}`).join(" · ")}</p>
-            <div className="flex gap-2">
-              <button onClick={() => pdf(r)} disabled={busy === r.id} className={secondaryButton + " px-3 py-1.5 text-xs disabled:opacity-50"}>
-                {busy === r.id ? t("Preparing...") : <><Icon name="download" /> PDF</>}
-              </button>
-              <button onClick={() => csv(r)} className={secondaryButton + " px-3 py-1.5 text-xs"}><Icon name="download" /> CSV</button>
-            </div>
-          </section>
-        ))}
-      </div>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
-        {isUrdu && t("PDF and CSV files are in English.") + " "}
-        {t("On a phone, open the downloaded file and use Share to send it on WhatsApp or email.")}
+    <div className="mx-auto max-w-2xl space-y-4">
+      <CloudError error={parties.error || khata.error || business.error} />
+      <h1 className="text-[26px] font-bold tracking-tight">{t("Reports")}</h1>
+      <p className="text-sm text-slate-600 dark:text-slate-300">
+        {t("Download a file, then open it and use Share to send it on WhatsApp or email.")}
+        {isUrdu && " " + t("PDF and Excel files are in English.")}
       </p>
+
+      <section className="space-y-3">
+        <h2 className={headingClass}>{t("Up to today")}</h2>
+        {cards(reports.slice(0, 2))}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className={headingClass}>{t("For one month")}</h2>
+        <StepPicker unit="month" value={month} onChange={setMonth} />
+        {cards(reports.slice(2))}
+      </section>
     </div>
   );
 }

@@ -1,23 +1,33 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
-import Balance from "../components/Balance";
-import ExpenseList from "../components/ExpenseList";
-import AddExpense from "../components/AddExpense";
-import Filters from "../components/Filters";
-import MonthlySummary from "../components/MonthlySummary";
-import LoansSummary from "../components/LoansSummary";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import BackupControls from "../components/BackupControls";
-import { showNotice } from "../utils/notice";
-import Toast from "../components/Toast";
-import { cleanEntry } from "../utils/backup";
-import { useAuth } from "../context/AuthContext";
-import { useUserCollection } from "../hooks/useUserCollection";
-import * as store from "../data/expenses";
-import { today, startOfWeek, formatDate, formatMoney, formatMonth, sumBy, getBalances, getLoanPeople } from "../utils/helpers";
-import { cardClass } from "../constants/styles";
-import { isBuiltInCategory, isLoan } from "../constants/categories";
+import BottomSheet from "../components/BottomSheet";
+import CloudError from "../components/CloudError";
+import Filters from "../components/Filters";
 import Icon from "../components/Icon";
+import { OptionList } from "../components/KhataActions";
+import Loading from "../components/Loading";
+import { LoanSheet } from "../components/LoanSheet";
+import MoneyRow from "../components/MoneyRow";
+import MoneySheet from "../components/MoneySheet";
+import MonthlySummary from "../components/MonthlySummary";
+import { SelectBar } from "../components/SelectBar";
+import { useAuth } from "../context/AuthContext";
+import * as store from "../data/expenses";
+import { useSelection } from "../hooks/useSelection";
+import { useUserCollection } from "../hooks/useUserCollection";
+import { cleanEntry } from "../utils/backup";
+import { today, startOfWeek, formatDate, formatMoney, sumBy, getBalances, getLoanPeople } from "../utils/helpers";
+import { getLoans } from "../utils/loans";
+import { showDone, showNotice } from "../utils/notice";
+import { amountClass, cardClass, gotButton, iconButton, inButton, outButton, pillClass } from "../constants/styles";
+import { isBuiltInCategory, isLoan } from "../constants/categories";
 import { ask, listed } from "../utils/ask";
 import { t, tAuto } from "../i18n";
+
+const PAGE = 30; // rows shown at first, and added by "Show more"
+const VIEWS = { entries: t("Entries"), months: t("By month") };
+const ADDED = { expense: t("Expense saved"), income: t("Income saved"), saving: t("Put in savings"), withdrawal: t("Taken out of savings") };
 
 // Entry shape: { id, type, title, amount, category, date }
 // type: "expense" | "income" | "saving" | "withdrawal" | "borrow" | "lend" | "repay" | "collect"
@@ -88,63 +98,65 @@ function Tracker({ uid, userName, email }) {
       .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   }, [expenses, typeFilter, categoryFilter, monthFilter]);
 
-  // Summary of what's shown:
-  //   Savings filter → net saved, Loans filter → net owed to you, otherwise income − expenses
-  const shown = getBalances(filteredExpenses);
-  const showingSavings = typeFilter === "savings";
-  const showingLoans = typeFilter === "loans";
-  const filteredNet = showingSavings
-    ? shown.savings
-    : showingLoans
-      ? shown.owedToYou - shown.youOwe
-      : shown.income - shown.expense;
+  const months = useMemo(() => [...new Set(expenses.map((e) => e.date.slice(0, 7)))].sort().reverse(), [expenses]);
+  const selection = useSelection(filteredExpenses.map((e) => e.id));
 
-  // data = { type, title, amount, category, date } (from ExpenseForm)
-  // 🔔 Toast after saving: { entry, action, key } or null
-  const [toast, setToast] = useState(null);
-  const hideToast = useCallback(() => setToast(null), []);
+  const [view, setView] = useState("entries"); // "entries" | "months"
+  const [openId, setOpenId] = useState(null); // the row that is open
+  const [limit, setLimit] = useState(PAGE);
 
-  function notify(entry, action) {
-    setToast({ entry, action, key: Date.now() });
-    navigator.vibrate?.(30); // 📳 tiny buzz on Android phones (ignored elsewhere)
+  // Home opens /personal?new=1 to write an expense: the form is open at once
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [opened, setSheet] = useState(null); // null | { add: type } | { edit: entry } | { more: true }
+  const sheet = opened || (params.has("new") ? { add: "expense" } : null);
+
+  function close() {
+    setSheet(null);
+    if (params.has("new")) setParams({}, { replace: true });
   }
 
-  const addExpense = useCallback((data) => {
-    store.addEntry(uid, { id: Date.now(), ...data });
-    notify(data, "added");
-  }, [uid]);
+  function handleAdd(data) {
+    const undo = addWithUndo(uid, data);
+    close();
+    navigator.vibrate?.(30); // tiny buzz on Android phones (ignored elsewhere)
+    showDone(ADDED[data.type] + " · " + formatMoney(data.amount), [undo]);
+  }
 
-  const importEntries = useCallback((entries) => {
-    store.importEntries(uid, entries);
-  }, [uid]);
+  function handleEdit(data) {
+    store.updateEntry(uid, sheet.edit.id, data);
+    close();
+    showDone(t("Changes saved"));
+  }
 
-  const deleteExpense = useCallback(async (id) => {
-    const entry = expenses.find((e) => e.id === id);
-    if (!entry) return;
-    if (!(await ask({ text: t("Delete this entry of {0}?", formatMoney(entry.amount)), detail: [tAuto(entry.title), formatDate(entry.date)].join(" · ") }))) return;
-    store.deleteEntry(uid, id);
-    showNotice({ text: t("Entry deleted"), action: { label: t("Undo"), onClick: () => store.addEntry(uid, entry) } });
-  }, [uid, expenses]);
-
-  // Returns true when they were deleted
-  const deleteMany = useCallback(async (ids) => {
-    const list = expenses.filter((e) => ids.includes(e.id));
-    if (!(await ask({ text: t("Delete the selected entries ({0})?", list.length), detail: listed(list.map((e) => tAuto(e.title))) }))) return false;
+  // Deletes at once and offers Undo, like the other pages
+  function remove(list, text) {
     store.clearEntries(uid, list);
-    showNotice({ text: t("Entries deleted ({0})", list.length), action: { label: t("Undo"), onClick: () => store.importEntries(uid, list) } });
-    return true;
-  }, [uid, expenses]);
+    showNotice({ text, seconds: 12, action: { label: t("Undo"), onClick: () => store.importEntries(uid, list) } });
+  }
 
-  const editExpense = useCallback((id, data) => {
-    store.updateEntry(uid, id, data);
-    notify(data, "updated");
-  }, [uid]);
+  async function handleDelete(entry) {
+    if (await ask({ text: t("Delete this entry of {0}?", formatMoney(entry.amount)), detail: [tAuto(entry.title), formatDate(entry.date)].join(" · ") })) remove([entry], t("Entry deleted"));
+  }
+
+  async function handleDeleteMany() {
+    const list = expenses.filter((e) => selection.picked.includes(e.id));
+    if (!(await ask({ text: t("Delete the selected entries ({0})?", list.length), detail: listed(list.map((e) => tAuto(e.title))) }))) return;
+    remove(list, t("Entries deleted ({0})", list.length));
+    selection.stop();
+  }
+
+  async function handleClearAll() {
+    close();
+    if (await ask({ text: t("Delete ALL entries (income, expenses, savings and loans)?"), detail: t("{0} entries", expenses.length), yes: t("Delete all") })) remove(expenses, t("Entries deleted ({0})", expenses.length));
+  }
 
   // 📄 PDF report of whatever the filters currently show.
   // import() loads the PDF library only when the button is clicked (keeps the app fast).
   const [exporting, setExporting] = useState(false);
 
   async function handleDownloadPdf() {
+    close();
     setExporting(true);
     try {
       const { downloadReport } = await import("../utils/pdfReport");
@@ -175,153 +187,173 @@ function Tracker({ uid, userName, email }) {
     };
   }, [expenses]);
 
-  // 🤝 Click a person in the Loans box → show only their loan entries
-  const selectPerson = useCallback((name) => {
-    setTypeFilter(name ? "loans" : "all");
-    setCategoryFilter(name || "All");
-  }, []);
-
   // Changing the type resets the category (it may not exist in the new type)
-  const changeTypeFilter = useCallback((type) => {
+  function changeTypeFilter(type) {
     setTypeFilter(type);
     setCategoryFilter("All");
-  }, []);
+  }
 
-  const resetFilters = useCallback(() => {
+  function resetFilters() {
     setTypeFilter("all");
     setCategoryFilter("All");
     setMonthFilter("");
-  }, []);
-
-  if (loading) {
-    return <p className="py-20 text-center text-slate-500 dark:text-slate-400">{t("Loading your data...")}</p>;
   }
 
+  if (loading) {
+    return <Loading text={t("Loading your data...")} />;
+  }
+
+  const editing = sheet?.edit;
+  const loanSide = editing?.type === "lend" ? "lent" : editing?.type === "borrow" ? "borrowed" : null;
+  const rows = selection.on ? filteredExpenses : filteredExpenses.slice(0, limit);
+
   return (
-    <>
-      <Toast toast={toast} onDone={hideToast} />
-      {error && (
-        <p className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          {t("Could not reach the cloud database ({0}). Check that Firestore is enabled and its rules are published.", error.code)}
-        </p>
-      )}
+    <div className="mx-auto max-w-2xl space-y-4">
+      <CloudError error={error} />
       {migrated > 0 && (
-        <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+        <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
           {t("{0} old entries from this device were moved to the cloud. They now sync on all your devices.", migrated)}
         </p>
       )}
-      <Balance
-        total={balances.total}
-        current={balances.current}
-        savings={balances.savings}
-        monthIncome={monthIncome}
-        monthExpense={monthExpense}
-        weekExpense={weekExpense}
-        weekStart={weekStart}
-        monthName={formatMonth(thisMonth)}
-      />
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-        {/* ⬅️ Left column */}
-        <div className="space-y-6">
-          <AddExpense onAdd={addExpense} entries={expenses} />
-          <LoansSummary
-            people={loanPeople}
-            youOwe={balances.youOwe}
-            owedToYou={balances.owedToYou}
-            selectedPerson={typeFilter === "loans" ? categoryFilter : ""}
-            onSelectPerson={selectPerson}
-          />
-          <MonthlySummary
-            expenses={expenses}
-            selectedMonth={monthFilter}
-            onSelectMonth={setMonthFilter}
-          />
-        </div>
-
-        {/* ➡️ Right column */}
-        <section className={cardClass}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold tracking-tight">
-              {t("Transactions")}
-            </h2>
-            <div className="flex items-center gap-3">
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                {filteredExpenses.length === 1 ? t("1 entry") : t("{0} entries", filteredExpenses.length)} ·{" "}
-                <span
-                  dir="ltr"
-                  className={
-                    "inline-block font-semibold " +
-                    (showingSavings
-                      ? "text-sky-600 dark:text-sky-400"
-                      : filteredNet >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400")
-                  }
-                  title={
-                    showingSavings
-                      ? t("Saved − withdrawn for the entries shown")
-                      : showingLoans
-                        ? t("Owed to you − you owe (for the entries shown)")
-                        : t("Income − expenses for the entries shown")
-                  }
-                >
-                  {filteredNet > 0 ? "+" : ""}
-                  {formatMoney(filteredNet)}
-                </span>
-              </p>
-              <button
-                onClick={handleDownloadPdf}
-                disabled={filteredExpenses.length === 0 || exporting}
-                title={t("Download a PDF of the entries shown below")}
-                className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                {exporting ? t("Preparing...") : <><Icon name="download" /> PDF</>}
-              </button>
-            </div>
-          </div>
-
-          <Filters
-            type={typeFilter}
-            category={categoryFilter}
-            month={monthFilter}
-            customCategories={customCategories}
-            loanPeople={loanPeopleNames}
-            onTypeChange={changeTypeFilter}
-            onCategoryChange={setCategoryFilter}
-            onMonthChange={setMonthFilter}
-            onReset={resetFilters}
-          />
-
-          <ExpenseList
-            expenses={filteredExpenses}
-            allEntries={expenses}
-            hasAnyExpense={expenses.length > 0}
-            onDelete={deleteExpense}
-            onDeleteMany={deleteMany}
-            onEdit={editExpense}
-          />
-
-          {/* 💾 Backup / Restore on the left, Clear All on the right */}
-          <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
-            <BackupControls uid={uid} entries={expenses} onImport={importEntries} />
-            {expenses.length > 0 && (
-              <button
-                onClick={async () => {
-                  if (await ask({ text: t("Delete ALL entries (income, expenses, savings and loans)? This cannot be undone."), yes: t("Delete all") })) {
-                    store.clearEntries(uid, expenses);
-                  }
-                }}
-                className="rounded-xl px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
-              >
-                <Icon name="trash" /> {t("Clear all")}
-              </button>
-            )}
-          </div>
-        </section>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-[26px] font-bold tracking-tight">{t("Personal")}</h1>
+        <button onClick={() => setSheet({ more: true })} aria-label={t("More")} className={iconButton + " -me-2.5"}><Icon name="menu" /></button>
       </div>
-    </>
+
+      {/* 💰 What there is now, then this month */}
+      <section className={cardClass}>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t("Your money now")}</p>
+        <p className={amountClass + (balances.total < 0 ? "text-rose-600 dark:text-rose-400" : "")}>{formatMoney(balances.total)}</p>
+        <p className="text-sm text-slate-600 dark:text-slate-300">{t("In hand {0}", formatMoney(balances.current))} · {t("Savings {0}", formatMoney(balances.savings))}</p>
+        <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <Stat label={t("Income this month")} value={monthIncome} color="text-emerald-600 dark:text-emerald-400" />
+          <Stat label={t("Spent this month")} value={monthExpense} color="text-rose-600 dark:text-rose-400" />
+          <Stat label={t("Spent this week")} value={weekExpense} color="text-rose-600 dark:text-rose-400" />
+        </dl>
+      </section>
+
+      <div className="grid grid-cols-3 gap-2.5">
+        <button onClick={() => setSheet({ add: "expense" })} className={outButton}><Icon name="minus" className="max-[359px]:hidden" /> {t("Expense")}</button>
+        <button onClick={() => setSheet({ add: "income" })} className={inButton}><Icon name="plus" className="max-[359px]:hidden" /> {t("Income")}</button>
+        <button onClick={() => setSheet({ add: "saving" })} className={gotButton}><Icon name="bank" className="max-[359px]:hidden" /> {t("Savings")}</button>
+      </div>
+
+      {loanPeople.length > 0 && (
+        <Link to="/loans" className={cardClass + " flex min-h-11 items-center gap-3 py-2.5"}>
+          <Icon name="swap" className="text-xl text-indigo-600 dark:text-indigo-300" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{t("Loans")}</span>
+            <span className="block text-[13px]">
+              <span className="whitespace-nowrap text-emerald-600 dark:text-emerald-400">{t("You will get")} {formatMoney(balances.owedToYou)}</span>
+              {" · "}
+              <span className="whitespace-nowrap text-rose-600 dark:text-rose-400">{t("You will give")} {formatMoney(balances.youOwe)}</span>
+            </span>
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-indigo-600 dark:text-indigo-300">{t("Open")}</span>
+        </Link>
+      )}
+
+      {expenses.length === 0 ? (
+        <div className={cardClass + " py-8 text-center"}>
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-indigo-100 text-2xl text-indigo-600 dark:bg-slate-800 dark:text-indigo-300"><Icon name="wallet" /></span>
+          <p className="mt-3 text-lg font-bold">{t("Write your first entry")}</p>
+          <p className="mt-1 text-slate-600 dark:text-slate-300">{t("Tap Expense when you spend, and Income when you get money. The app does the maths.")}</p>
+        </div>
+      ) : (
+        <>
+          <div className="flex min-h-11 items-center gap-2">
+            {Object.entries(VIEWS).map(([key, label]) => (
+              <button key={key} aria-pressed={view === key} onClick={() => { setView(key); selection.stop(); }} className={pillClass(view === key)}>{label}</button>
+            ))}
+            {view === "entries" && !selection.on && <span className="ms-auto"><SelectBar selection={selection} /></span>}
+          </div>
+
+          {view === "months" ? (
+            <>
+              <MonthlySummary expenses={expenses} selectedMonth={monthFilter} onSelectMonth={(m) => { resetFilters(); setMonthFilter(m); setView("entries"); }} />
+              <Link to="/summary" className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-indigo-600 dark:text-indigo-300"><Icon name="chart" /> {t("Spending and charts")}</Link>
+            </>
+          ) : (
+            <section className="space-y-3">
+              <Filters
+                type={typeFilter}
+                category={categoryFilter}
+                month={monthFilter}
+                months={months}
+                customCategories={customCategories}
+                loanPeople={loanPeopleNames}
+                onTypeChange={changeTypeFilter}
+                onCategoryChange={setCategoryFilter}
+                onMonthChange={setMonthFilter}
+                onReset={resetFilters}
+              />
+              {selection.on && <SelectBar selection={selection} onDelete={handleDeleteMany} />}
+              {filteredExpenses.length === 0 ? (
+                <p className={cardClass + " text-center text-slate-600 dark:text-slate-300"}>{t("No entries match these filters")}</p>
+              ) : (
+                <>
+                  <Shown list={filteredExpenses} type={typeFilter} />
+                  <ul className={cardClass + " divide-y divide-slate-200 px-1.5 py-1 dark:divide-slate-800"}>
+                    {rows.map((e) => (
+                      <MoneyRow key={e.id} entry={e} open={openId === e.id} onToggle={() => setOpenId(openId === e.id ? null : e.id)} selection={selection} onEdit={() => setSheet({ edit: e })} onDelete={() => handleDelete(e)} />
+                    ))}
+                  </ul>
+                  {rows.length < filteredExpenses.length && (
+                    <button onClick={() => setLimit(limit + PAGE)} className="min-h-11 w-full text-sm font-semibold text-indigo-600 dark:text-indigo-300">{t("Show more ({0})", filteredExpenses.length - rows.length)}</button>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+        </>
+      )}
+
+      {sheet?.add && <MoneySheet type={sheet.add} custom={customCategories} entries={expenses} onSave={handleAdd} onClose={close} />}
+      {editing && !loanSide && <MoneySheet type={editing.type} editing={editing} custom={customCategories} entries={expenses} onSave={handleEdit} onClose={close} />}
+      {loanSide && <LoanSheet side={loanSide} loan={getLoans(expenses, loanSide).find((l) => l.id === editing.id)} people={loanPeopleNames} onSubmit={handleEdit} onClose={close} />}
+      {sheet?.more && (
+        <BottomSheet title={t("More")} onClose={close}>
+          <OptionList
+            options={[
+              filteredExpenses.length > 0 && { icon: "pdf", title: exporting ? t("Preparing...") : t("Download PDF"), text: t("The entries that are in the list now"), onClick: handleDownloadPdf },
+              { icon: "chart", title: t("Spending and charts"), onClick: () => navigate("/summary") },
+            ].filter(Boolean)}
+          />
+          <BackupControls uid={uid} entries={expenses} onImport={(list) => store.importEntries(uid, list)} onDone={close} />
+          {expenses.length > 0 && <OptionList options={[{ icon: "trash", title: t("Clear all"), text: t("Deletes every personal entry, loans too"), danger: true, onClick: handleClearAll }]} />}
+        </BottomSheet>
+      )}
+    </div>
   );
+}
+
+// "12 entries" and what they add up to, in the words of the chosen type
+function Shown({ list, type }) {
+  const sum = getBalances(list);
+  const parts = {
+    all: [t("Income {0}", formatMoney(sum.income)), t("Spent {0}", formatMoney(sum.expense))],
+    expense: [t("Spent {0}", formatMoney(sum.expense))],
+    income: [t("Income {0}", formatMoney(sum.income))],
+    savings: [t("Savings {0}", formatMoney(sum.savings))],
+    loans: [t("You will get") + " " + formatMoney(sum.owedToYou), t("You will give") + " " + formatMoney(sum.youOwe)],
+  }[type];
+  return <p className="text-sm text-slate-500 dark:text-slate-400">{[list.length === 1 ? t("1 entry") : t("{0} entries", list.length), ...parts].join(" · ")}</p>;
+}
+
+function Stat({ label, value, color }) {
+  return (
+    <div className="flex min-w-0 flex-col justify-between">
+      <dt className="text-[13px] leading-tight text-slate-500 dark:text-slate-400">{label}</dt>
+      <dd className={"font-bold break-words tabular-nums " + color}>{formatMoney(value)}</dd>
+    </div>
+  );
+}
+
+// Saves a new entry and returns the Undo button for it
+function addWithUndo(uid, data) {
+  const id = Date.now();
+  store.addEntry(uid, { id, ...data });
+  return { label: t("Undo"), onClick: () => store.deleteEntry(uid, id) };
 }
 
 // key={user.uid}: remount Tracker when the user changes (so one user never sees another's data)
