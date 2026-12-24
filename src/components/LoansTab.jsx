@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Icon from "./Icon";
-import LoanCard from "./LoanCard";
+import LoanPerson from "./LoanPerson";
 import { LoanSheet, PaySheet } from "./LoanSheet";
 import { Total } from "./BalanceTotals";
 import PayBackSheet from "./PayBackSheet";
@@ -36,7 +36,9 @@ function LoansTab() {
   const khata = useKhata();
   const settings = useSettings(user);
   const side = params.get("side") === "borrowed" ? "borrowed" : "lent"; // which list is on the screen
-  const [opened, setSheet] = useState(null); // null | { add: "lent" | "borrowed" } | { edit: loan } | { payBack: side } | { pay: loan, side }
+  const [opened, setSheet] = useState(null); // null | { add: "lent" | "borrowed" } | { edit: loan } | { payBack: side, key? } | { pay: loan, side }. key = only this person's loans
+  const show = params.get("show");
+  const [tapped, setTapped] = useState(null); // { group, show }: the person that is open. A new ?show= counts more than an older tap
 
   // docId is only for reading; saving an entry back (Undo) must not store it
   // eslint-disable-next-line no-unused-vars
@@ -66,6 +68,8 @@ function LoansTab() {
   const selection = useSelection([...active, ...history].map((l) => l.id));
   const totals = loanTotals(loans);
   const lent = side === "lent";
+  const shown = loans.find((l) => String(l.id) === show);
+  const openGroup = tapped && tapped.show === show ? tapped.group : shown ? groupId(shown) : null;
 
   // 💬 WhatsApp / SMS buttons to tell the person, if someone with this name is in the khata with a number
   function tell(event, side, person, amount, date, left) {
@@ -139,23 +143,27 @@ function LoansTab() {
     return <Loading text={t("Loading your data...")} />;
   }
 
-  const cards = (list) => (
-    <ul className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start">
-      {list.map((loan) => (
-        <LoanCard
-          key={loan.id}
-          side={side}
-          loan={loan}
-          selection={selection}
-          startOpen={params.get("show") === String(loan.id)}
-          onPay={(l) => setSheet({ pay: l, side })}
-          onEdit={(l) => setSheet({ edit: l })}
-          onDelete={handleDelete}
-          onDeletePayment={async (entry) => {
-            if (await ask({ text: t("Delete this payment of {0}?", formatMoney(entry.amount)), detail: entry.category })) remove([entry], t("Payment deleted"));
-          }}
-        />
-      ))}
+  // one line for each person. While choosing rows, one line for each loan
+  const loanList = (list) => (
+    <ul className={cardClass + " mt-3 divide-y divide-slate-200 px-1.5! py-1! dark:divide-slate-800"}>
+      {(selection.on ? list.map((l) => [l]) : byPerson(list)).map((group) => {
+        const id = groupId(group[0]);
+        return (
+          <LoanPerson
+            key={selection.on ? group[0].id : id}
+            side={side}
+            loans={group}
+            selection={selection}
+            open={openGroup === id}
+            onToggle={() => setTapped({ group: openGroup === id ? null : id, show })}
+            onPay={() => setSheet(group.length > 1 ? { payBack: side, key: group[0].key } : { pay: group[0], side })}
+            onEdit={(l) => setSheet({ edit: l })}
+            onDeletePayment={async (entry) => {
+              if (await ask({ text: t("Delete this payment of {0}?", formatMoney(entry.amount)), detail: entry.category })) remove([entry], t("Payment deleted"));
+            }}
+          />
+        );
+      })}
     </ul>
   );
 
@@ -179,14 +187,15 @@ function LoansTab() {
       {sheet?.payBack && (
         <PayBackSheet
           side={sheet.payBack}
-          loans={sortActive(all[sheet.payBack])}
-          khata={khataPeople.filter((c) => (sheet.payBack === "lent" ? c.balance > 0 : c.balance < 0))}
+          onePerson={Boolean(sheet.key)}
+          loans={sortActive(all[sheet.payBack]).filter((l) => !sheet.key || l.key === sheet.key)}
+          khata={sheet.key ? [] : khataPeople.filter((c) => (sheet.payBack === "lent" ? c.balance > 0 : c.balance < 0))}
           onPick={(loan) => setSheet({ pay: loan, side: sheet.payBack })}
           onClose={close}
         />
       )}
       {sheet?.add && <LoanSheet side={sheet.add} people={people} onSubmit={handleAdd} onClose={close} />}
-      {sheet?.edit && <LoanSheet side={side} loan={sheet.edit} people={people} onSubmit={handleEdit} onClose={close} />}
+      {sheet?.edit && <LoanSheet side={side} loan={sheet.edit} people={people} onSubmit={handleEdit} onDelete={() => { close(); handleDelete(sheet.edit); }} onClose={close} />}
       {sheet?.pay && <PaySheet side={sheet.side} loan={sheet.pay} onSubmit={handlePay} onClose={close} />}
 
       <section>
@@ -202,7 +211,7 @@ function LoansTab() {
               : t("Borrowed {0}, paid back {1}", formatMoney(totals.total), formatMoney(totals.paid))}
           </p>
         )}
-        {active.length > 0 ? cards(active) : (
+        {active.length > 0 ? loanList(active) : (
           <p className={cardClass + " mt-3 text-center text-slate-600 dark:text-slate-300"}>
             {lent ? t("Nobody has to pay you back right now. If you gave someone money, tap I gave a loan.") : t("You don't have to pay anyone back right now. If you took money from someone, tap I took a loan.")}
           </p>
@@ -212,11 +221,21 @@ function LoansTab() {
       {history.length > 0 && (
         <details open={selection.on || undefined}>
           <summary className="min-h-11 cursor-pointer content-center text-lg font-bold">{t("Settled loans ({0})", history.length)}</summary>
-          {cards(history)}
+          {loanList(history)}
         </details>
       )}
     </div>
   );
+}
+
+// Open and settled loans of a person are two groups
+const groupId = (loan) => (loan.settled ? "settled " : "open ") + loan.key;
+
+// The loans of each person together, in the order of the list
+function byPerson(loans) {
+  const groups = new Map();
+  loans.forEach((l) => groups.set(l.key, [...(groups.get(l.key) || []), l]));
+  return [...groups.values()];
 }
 
 // Saves a new entry and returns the Undo button for it

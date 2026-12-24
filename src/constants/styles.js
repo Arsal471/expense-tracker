@@ -25,7 +25,7 @@ export const gaveTint = "bg-indigo-200/80 text-indigo-700 dark:bg-slate-800 dark
 export const gotTint = "bg-amber-200 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300";
 
 // slim: one line, no text under it
-const slimButton = "min-h-11 rounded-xl px-2 text-[15px] font-bold transition hover:brightness-95 active:scale-[0.98] ";
+export const slimButton = "min-h-11 rounded-xl px-2 text-[15px] font-bold transition hover:brightness-95 active:scale-[0.98] ";
 export const gaveButton = slimButton + gaveTint;
 export const gotButton = slimButton + gotTint;
 export const getButton = slimButton + getTint;
@@ -41,11 +41,14 @@ export const pillClass = (on) =>
     ? "bg-indigo-600 text-white"
     : "bg-indigo-100 text-indigo-700 hover:bg-indigo-200 dark:bg-slate-800 dark:text-indigo-200 dark:hover:bg-slate-700");
 
-// several choices in one long box: the chosen one is a white piece. Put segmentClass(on) buttons in a segmentBox
-export const segmentBox = "flex gap-0.5 rounded-xl bg-indigo-100 p-1 dark:bg-slate-800";
-export const segmentClass = (on) =>
-  "min-h-9 flex-auto rounded-lg px-1 text-[13px] font-semibold transition " +
-  (on ? "bg-white text-indigo-700 shadow-sm dark:bg-slate-600 dark:text-white" : "text-slate-600 hover:text-indigo-900 dark:text-slate-300 dark:hover:text-white");
+// 👤 The round letter of a person: each name keeps its own colour
+const PERSON_TINTS = [
+  "bg-violet-100 text-violet-700 dark:bg-violet-500/25 dark:text-violet-300",
+  "bg-amber-200 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300",
+  "bg-indigo-200/80 text-indigo-700 dark:bg-indigo-400/20 dark:text-indigo-200",
+  "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-300",
+];
+export const personTint = (name) => PERSON_TINTS[[...name].reduce((sum, letter) => sum + letter.codePointAt(0), 0) % PERSON_TINTS.length];
 
 // tabs with a line under the chosen one
 export const tabClass = (on) =>

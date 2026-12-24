@@ -22,7 +22,7 @@ import { cleanEntry } from "../utils/backup";
 import { today, startOfWeek, formatDate, formatMoney, sumBy, getBalances, getLoanPeople } from "../utils/helpers";
 import { getLoans } from "../utils/loans";
 import { showDone, showNotice } from "../utils/notice";
-import { amountClass, cardClass, gotButton, iconButton, inButton, outButton, tabClass } from "../constants/styles";
+import { amountClass, cardClass, getTint, gotButton, gotTint, iconButton, inButton, outButton, oweTint, tabClass } from "../constants/styles";
 import { isBuiltInCategory, isLoan } from "../constants/categories";
 import { ask, listed } from "../utils/ask";
 import { t, tAuto } from "../i18n";
@@ -337,14 +337,25 @@ function Tracker({ uid, userName, email }) {
 // "12 entries" and what they add up to, in the words of the chosen type
 function Shown({ list, type }) {
   const sum = getBalances(list);
+  const income = { word: t("Income"), sign: "+", amount: sum.income, tint: getTint };
+  const spent = { word: t("Spent"), sign: "−", amount: sum.expense, tint: oweTint };
   const parts = {
-    all: [t("Income {0}", formatMoney(sum.income)), t("Spent {0}", formatMoney(sum.expense))],
-    expense: [t("Spent {0}", formatMoney(sum.expense))],
-    income: [t("Income {0}", formatMoney(sum.income))],
-    savings: [t("Savings {0}", formatMoney(sum.savings))],
-    loans: [t("You will get") + " " + formatMoney(sum.owedToYou), t("You will give") + " " + formatMoney(sum.youOwe)],
+    all: [income, spent],
+    expense: [spent],
+    income: [income],
+    savings: [{ label: t("Savings"), amount: sum.savings, tint: gotTint }],
+    loans: [{ label: t("You will get"), amount: sum.owedToYou, tint: getTint }, { label: t("You will give"), amount: sum.youOwe, tint: oweTint }],
   }[type];
-  return <p className="text-sm text-slate-500 dark:text-slate-400">{[list.length === 1 ? t("1 entry") : t("{0} entries", list.length), ...parts].join(" · ")}</p>;
+  return (
+    <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold">
+      <span className="pe-0.5">{list.length === 1 ? t("1 entry") : t("{0} entries", list.length)}</span>
+      {parts.map(({ label, word, sign, amount, tint }) => (
+        <span key={tint} dir={sign && "ltr"} className={"rounded-full px-2 py-1 whitespace-nowrap tabular-nums " + tint}>
+          {label || <><span className="sr-only">{word}</span><span aria-hidden="true">{sign}</span></>} {formatMoney(amount)}
+        </span>
+      ))}
+    </p>
+  );
 }
 
 function Stat({ label, value, color }) {
