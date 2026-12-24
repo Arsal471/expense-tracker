@@ -51,7 +51,7 @@ function MoneyRow({ entry: e, open, onToggle, selection, tile = false, onEdit, o
       {shown && (
         <div className="flex flex-wrap gap-2 px-2 pb-3">
           <button onClick={onEdit} className={plain}><Icon name="edit" /> {t("Edit")}</button>
-          {isLoan(e.type) && <Link to={e.type === "borrow" || e.type === "repay" ? "/loans?side=borrowed" : "/loans"} className={plain}><Icon name="swap" /> {t("Open loans")}</Link>}
+          {isLoan(e.type) && <Link to={e.type === "borrow" || e.type === "repay" ? "/personal?view=loans&side=borrowed" : "/personal?view=loans"} className={plain}><Icon name="swap" /> {t("Open loans")}</Link>}
           <button onClick={onDelete} className={action + "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"}><Icon name="trash" /> {t("Delete")}</button>
         </div>
       )}

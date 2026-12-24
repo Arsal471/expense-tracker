@@ -661,7 +661,6 @@ export default {
   "WhatsApp (sent)": "واٹس ایپ (بھیجا گیا)",
 
   // Live Khata, ledger tools, Hub
-  "Hub": "ہب",
   "Live Khata": "لائیو کھاتہ",
   "Live": "لائیو",
   "New": "نیا",
@@ -705,8 +704,6 @@ export default {
 
   // Home
   "Spending and charts": "خرچ اور چارٹ",
-  "Where your money goes": "پیسہ کہاں جاتا ہے",
-  "Back to Home": "ہوم پر واپس",
   "Shop costs": "دکان کے خرچ",
   "Add person": "نیا شخص",
   "Add": "شامل کریں",
@@ -723,15 +720,6 @@ export default {
   "{0} days late": "{0} دن کی دیر",
   "Pays by {0}": "{0} تک ادائیگی",
   "No entry yet": "ابھی کوئی اندراج نہیں",
-  "It counts after you accept it.": "آپ کے منظور کرنے کے بعد شمار ہو گا۔",
-  "See all {0} waiting entries": "منتظر {0} اندراجات دیکھیں",
-  "See the entry": "اندراج دیکھیں",
-  "{0} wants to delete the entry of {1}": "{0} {1} کا اندراج مٹانا چاہتے ہیں",
-  "{0} wants to change the entry of {1}": "{0} {1} کا اندراج بدلنا چاہتے ہیں",
-  "{0} says you paid them {1}": "{0} کہتے ہیں کہ آپ نے انہیں {1} ادا کیے",
-  "{0} says you took goods worth {1}": "{0} کہتے ہیں کہ آپ نے {1} کا مال لیا",
-  "{0} says you gave them {1}": "{0} کہتے ہیں کہ آپ نے انہیں {1} دیے",
-  "{0} says they paid you {1}": "{0} کہتے ہیں کہ انہوں نے آپ کو {1} ادا کیے",
   "Start your khata": "اپنا کھاتہ شروع کریں",
   "It takes one minute.": "صرف ایک منٹ لگتا ہے۔",
   "Add a person": "ایک شخص شامل کریں",
@@ -881,6 +869,7 @@ export default {
   "All months": "تمام مہینے",
   "By month": "ماہ وار",
   "Chart": "چارٹ",
+  "Personal expenses": "ذاتی خرچ",
   "No expenses in {0}.": "{0} میں کوئی خرچ نہیں۔",
   "Tap a category to see its entries.": "کسی قسم کو دبائیں تو اس کے اندراجات کھل جائیں گے۔",
   "Expense saved": "خرچ محفوظ ہو گیا",
@@ -1005,7 +994,6 @@ export default {
   "Tap the link in our email.": "ہمارے ای میل میں لنک دبائیں۔",
   "Come back here and tap the button below.": "یہاں واپس آئیں اور نیچے والا بٹن دبائیں۔",
   "Tap a name to see everything between you and them.": "کسی نام کو دبائیں تو اس کا سارا حساب کھل جائے گا۔",
-  "Loans, Cashbook and Reports are in Hub, at the bottom.": "قرض، کیش بک اور رپورٹس نیچے ”ہب“ میں ہیں۔",
   "Tap an entry to change it, delete it or send its receipt.": "اندراج بدلنے، مٹانے یا اس کی رسید بھیجنے کے لیے اسے دبائیں۔",
   "Paid only a part? Tap Got money back or Pay back and write just that amount.": "صرف کچھ رقم ادا ہوئی؟ ”رقم واپس ملی“ یا ”قرض واپس کریں“ دبائیں اور اتنی ہی رقم لکھیں۔",
 };

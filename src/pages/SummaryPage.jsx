@@ -57,7 +57,7 @@ function SummaryPage() {
       <CloudError error={sources.find((s) => s.error)?.error} />
 
       <div className="-ms-3 mb-3 flex items-center gap-1">
-        <Link to="/" aria-label={t("Back to Home")} className={iconButton}><Icon name="back" /></Link>
+        <Link to="/personal" aria-label={t("Back")} className={iconButton}><Icon name="back" /></Link>
         <h2 className="text-xl font-bold">{t("Spending and charts")}</h2>
       </div>
 
@@ -267,7 +267,7 @@ function LoansTab({ entries, from, to }) {
 
       <div className="mt-6 flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-bold tracking-tight">{t("Money you lent")}</h2>
-        <OpenLink to="/loans">{t("Open loans")}</OpenLink>
+        <OpenLink to="/personal?view=loans">{t("Open loans")}</OpenLink>
       </div>
       {active.length === 0 ? (
         <Empty>{t("Nobody owes you a loan right now.")}</Empty>

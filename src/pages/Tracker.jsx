@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import BackupControls from "../components/BackupControls";
 import BottomSheet from "../components/BottomSheet";
 import CloudError from "../components/CloudError";
@@ -8,6 +8,7 @@ import Icon from "../components/Icon";
 import { OptionList } from "../components/KhataActions";
 import Loading from "../components/Loading";
 import { LoanSheet } from "../components/LoanSheet";
+import LoansTab from "../components/LoansTab";
 import MoneyRow from "../components/MoneyRow";
 import MoneySheet from "../components/MoneySheet";
 import MonthChart from "../components/MonthChart";
@@ -29,7 +30,7 @@ import { t, tAuto } from "../i18n";
 const FIRST = 4; // entries in the box. The others open under it as a grid
 const PAGE = 30; // entries added by "See all" and "Show more"
 const moreClass = "min-h-11 w-full text-sm font-semibold text-indigo-600 dark:text-indigo-300";
-const VIEWS = { entries: t("Entries"), months: t("By month"), chart: t("Chart") };
+const VIEWS = { entries: t("Entries"), months: t("By month"), chart: t("Chart"), loans: t("Loans") };
 const ADDED = { expense: t("Expense saved"), income: t("Income saved"), saving: t("Put in savings"), withdrawal: t("Taken out of savings") };
 
 // Entry shape: { id, type, title, amount, category, date }
@@ -52,10 +53,11 @@ function Tracker({ uid, userName, email }) {
     store.migrateLocalEntries(uid, cleanEntry).then(setMigrated).catch((err) => console.error(err));
   }, [uid]);
 
-  // 🔍 Filter state
-  const [typeFilter, setTypeFilter] = useState("all"); // "all" | "expense" | "income" | "savings" | "loans"
-  const [categoryFilter, setCategoryFilter] = useState("All");
-  const [monthFilter, setMonthFilter] = useState(""); // "" = all months
+  // 🔍 Filter state. A tap on a category in the chart on Home comes with { category, month }
+  const picked = useLocation().state;
+  const [typeFilter, setTypeFilter] = useState(picked ? "expense" : "all"); // "all" | "expense" | "income" | "savings" | "loans"
+  const [categoryFilter, setCategoryFilter] = useState(picked?.category || "All");
+  const [monthFilter, setMonthFilter] = useState(picked?.month || ""); // "" = all months
 
   // 💰 { total, current, savings, ... } — see getBalances() in helpers.js
   const balances = useMemo(() => getBalances(expenses), [expenses]);
@@ -104,13 +106,14 @@ function Tracker({ uid, userName, email }) {
   const months = useMemo(() => [...new Set(expenses.map((e) => e.date.slice(0, 7)))].sort().reverse(), [expenses]);
   const selection = useSelection(filteredExpenses.map((e) => e.id));
 
-  const [view, setView] = useState("entries"); // "entries" | "months" | "chart"
   const [chartMonth, setChartMonth] = useState(thisMonth);
   const [openId, setOpenId] = useState(null); // the row that is open
   const [limit, setLimit] = useState(0); // how many of the others are open
 
   // Home opens /personal?new=1 to write an expense: the form is open at once
   const [params, setParams] = useSearchParams();
+  const view = VIEWS[params.get("view")] ? params.get("view") : "entries"; // in the URL, so a notification can open Loans
+  const setView = (key) => setParams(key === "entries" ? {} : { view: key }, { replace: true });
   const navigate = useNavigate();
   const [opened, setSheet] = useState(null); // null | { add: type } | { edit: entry } | { more: true }
   const sheet = opened || (params.has("new") ? { add: "expense" } : null);
@@ -246,85 +249,70 @@ function Tracker({ uid, userName, email }) {
         <button onClick={() => setSheet({ add: "saving" })} className={gotButton}><Icon name="bank" className="max-[359px]:hidden" /> {t("Savings")}</button>
       </div>
 
-      {loanPeople.length > 0 && (
-        <Link to="/loans" className={cardClass + " flex min-h-11 items-center gap-3 py-2.5"}>
-          <Icon name="swap" className="text-xl text-indigo-600 dark:text-indigo-300" />
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">{t("Loans")}</span>
-            <span className="block text-[13px]">
-              <span className="whitespace-nowrap text-emerald-600 dark:text-emerald-400">{t("You will get")} {formatMoney(balances.owedToYou)}</span>
-              {" · "}
-              <span className="whitespace-nowrap text-rose-600 dark:text-rose-400">{t("You will give")} {formatMoney(balances.youOwe)}</span>
-            </span>
-          </span>
-          <span className="shrink-0 text-sm font-semibold text-indigo-600 dark:text-indigo-300">{t("Open")}</span>
-        </Link>
-      )}
+      <div className="flex items-center gap-2 border-b border-slate-200 min-[360px]:gap-4 dark:border-slate-800">
+        {Object.entries(VIEWS).map(([key, label]) => (
+          <button key={key} aria-pressed={view === key} onClick={() => { setView(key); selection.stop(); }} className={tabClass(view === key)}>{label}</button>
+        ))}
+      </div>
 
-      {expenses.length === 0 ? (
+      {view === "loans" ? (
+        <LoansTab />
+      ) : expenses.length === 0 ? (
         <div className={cardClass + " py-8 text-center"}>
           <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-indigo-100 text-2xl text-indigo-600 dark:bg-slate-800 dark:text-indigo-300"><Icon name="wallet" /></span>
           <p className="mt-3 text-lg font-bold">{t("Write your first entry")}</p>
           <p className="mt-1 text-slate-600 dark:text-slate-300">{t("Tap Expense when you spend, and Income when you get money. The app does the maths.")}</p>
         </div>
-      ) : (
+      ) : view === "chart" ? (
+        <MonthChart
+          expenses={expenses}
+          month={chartMonth}
+          onMonthChange={setChartMonth}
+          onPick={(category) => { setTypeFilter("expense"); setCategoryFilter(category); setMonthFilter(chartMonth); setView("entries"); }}
+        />
+      ) : view === "months" ? (
         <>
-          <div className="flex items-center gap-2 border-b min-[360px]:gap-4 border-slate-200 dark:border-slate-800">
-            {Object.entries(VIEWS).map(([key, label]) => (
-              <button key={key} aria-pressed={view === key} onClick={() => { setView(key); selection.stop(); }} className={tabClass(view === key)}>{label}</button>
-            ))}
-            {view === "entries" && !selection.on && <span className="ms-auto"><SelectBar selection={selection} /></span>}
-          </div>
-
-          {view === "chart" ? (
-            <MonthChart
-              expenses={expenses}
-              month={chartMonth}
-              onMonthChange={setChartMonth}
-              onPick={(category) => { setTypeFilter("expense"); setCategoryFilter(category); setMonthFilter(chartMonth); setView("entries"); }}
-            />
-          ) : view === "months" ? (
-            <>
-              <MonthlySummary expenses={expenses} selectedMonth={monthFilter} onSelectMonth={(m) => { resetFilters(); setMonthFilter(m); setView("entries"); }} />
-              <Link to="/summary" className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-indigo-600 dark:text-indigo-300"><Icon name="chart" /> {t("Spending and charts")}</Link>
-            </>
-          ) : (
-            <section className="space-y-3">
-              <Filters
-                type={typeFilter}
-                category={categoryFilter}
-                month={monthFilter}
-                months={months}
-                customCategories={customCategories}
-                loanPeople={loanPeopleNames}
-                onTypeChange={changeTypeFilter}
-                onCategoryChange={setCategoryFilter}
-                onMonthChange={setMonthFilter}
-                onReset={resetFilters}
-              />
-              {selection.on && <SelectBar selection={selection} onDelete={handleDeleteMany} />}
-              {filteredExpenses.length === 0 ? (
-                <p className={cardClass + " text-center text-slate-600 dark:text-slate-300"}>{t("No entries match these filters")}</p>
-              ) : (
-                <>
-                  <Shown list={filteredExpenses} type={typeFilter} />
-                  <div className={cardClass + " px-1.5 py-1"}>
-                    <ul className="divide-y divide-slate-200 dark:divide-slate-800">{filteredExpenses.slice(0, FIRST).map((e) => row(e, false))}</ul>
-                    {others.length > 0 && !selection.on && (
-                      <button aria-expanded={limit > 0} onClick={() => { setLimit(limit > 0 ? 0 : PAGE); setOpenId(null); }} className={moreClass + " border-t border-slate-200 dark:border-slate-800"}>
-                        {limit > 0 ? t("Show less") : t("See all ({0})", filteredExpenses.length)} <Icon name="chevron" className={"transition " + (limit > 0 ? "rotate-180" : "")} />
-                      </button>
-                    )}
-                  </div>
-                  {grid.length > 0 && <ul className="grid grid-flow-dense grid-cols-2 gap-2.5 sm:grid-cols-3">{grid.map((e) => row(e, true))}</ul>}
-                  {grid.length > 0 && grid.length < others.length && (
-                    <button onClick={() => setLimit(limit + PAGE)} className={moreClass}>{t("Show more ({0})", others.length - grid.length)}</button>
-                  )}
-                </>
-              )}
-            </section>
-          )}
+          <MonthlySummary expenses={expenses} selectedMonth={monthFilter} onSelectMonth={(m) => { resetFilters(); setMonthFilter(m); setView("entries"); }} />
+          <Link to="/summary" className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-indigo-600 dark:text-indigo-300"><Icon name="chart" /> {t("Spending and charts")}</Link>
         </>
+      ) : (
+        <section className="space-y-3">
+          <Filters
+            type={typeFilter}
+            category={categoryFilter}
+            month={monthFilter}
+            months={months}
+            customCategories={customCategories}
+            loanPeople={loanPeopleNames}
+            onTypeChange={changeTypeFilter}
+            onCategoryChange={setCategoryFilter}
+            onMonthChange={setMonthFilter}
+            onReset={resetFilters}
+          />
+          {selection.on && <SelectBar selection={selection} onDelete={handleDeleteMany} />}
+          {filteredExpenses.length === 0 ? (
+            <p className={cardClass + " text-center text-slate-600 dark:text-slate-300"}>{t("No entries match these filters")}</p>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <Shown list={filteredExpenses} type={typeFilter} />
+                {!selection.on && <span className="-my-2 shrink-0"><SelectBar selection={selection} /></span>}
+              </div>
+              <div className={cardClass + " px-1.5 py-1"}>
+                <ul className="divide-y divide-slate-200 dark:divide-slate-800">{filteredExpenses.slice(0, FIRST).map((e) => row(e, false))}</ul>
+                {others.length > 0 && !selection.on && (
+                  <button aria-expanded={limit > 0} onClick={() => { setLimit(limit > 0 ? 0 : PAGE); setOpenId(null); }} className={moreClass + " border-t border-slate-200 dark:border-slate-800"}>
+                    {limit > 0 ? t("Show less") : t("See all ({0})", filteredExpenses.length)} <Icon name="chevron" className={"transition " + (limit > 0 ? "rotate-180" : "")} />
+                  </button>
+                )}
+              </div>
+              {grid.length > 0 && <ul className="grid grid-flow-dense grid-cols-2 gap-2.5 sm:grid-cols-3">{grid.map((e) => row(e, true))}</ul>}
+              {grid.length > 0 && grid.length < others.length && (
+                <button onClick={() => setLimit(limit + PAGE)} className={moreClass}>{t("Show more ({0})", others.length - grid.length)}</button>
+              )}
+            </>
+          )}
+        </section>
       )}
 
       {sheet?.add && <MoneySheet type={sheet.add} custom={customCategories} entries={expenses} onSave={handleAdd} onClose={close} />}

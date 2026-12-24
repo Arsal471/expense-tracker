@@ -57,8 +57,8 @@ export function buildNotifications({ uid, groups, invites, customers, khata, per
       list.push({
         id: `loan:${l.id}:${l.dueDate}`, type: "loan", at: midnight(l.dueDate), side: l.side, due: l.dueDate,
         text: t(l.side === "lent" ? "Loan due: {0} has to pay you {1}" : "Loan due: you have to pay {0} {1}", l.person, formatMoney(l.left)),
-        to: `/loans?side=${l.side}&show=${l.id}`,
-        button: { label: l.side === "lent" ? t("Got money back") : t("Pay back"), to: `/loans?side=${l.side}&pay=${l.id}` },
+        to: `/personal?view=loans&side=${l.side}&show=${l.id}`,
+        button: { label: l.side === "lent" ? t("Got money back") : t("Pay back"), to: `/personal?view=loans&side=${l.side}&pay=${l.id}` },
       }),
     );
   }

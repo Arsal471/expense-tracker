@@ -86,7 +86,7 @@ function Jobs({ user }) {
     if (localStorage.getItem(key) === today()) return;
     localStorage.setItem(key, today());
     const title = "🔔 " + (loansDue.length === 1 ? t("1 loan due") : t("{0} loans due", loansDue.length));
-    showSystemNotification(title, { body: loansDue.slice(0, 3).map((l) => l.person).join(", "), tag: "loans-due", data: { url: "/loans" } });
+    showSystemNotification(title, { body: loansDue.slice(0, 3).map((l) => l.person).join(", "), tag: "loans-due", data: { url: "/personal?view=loans" } });
   }, [uid, loansDue, personal.loading, wantsLoans]);
 
   // 💱 Chosen on another phone: use it here too

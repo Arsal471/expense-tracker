@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Header from "./components/Header";
 import BackgroundJobs from "./components/BackgroundJobs";
 import LockGate from "./components/LockGate";
@@ -10,7 +10,6 @@ import GuidePage from "./pages/GuidePage";
 import LoginPage from "./pages/LoginPage";
 import HomePage from "./pages/HomePage";
 import SummaryPage from "./pages/SummaryPage";
-import LoansPage from "./pages/LoansPage";
 import TrackerPage from "./pages/Tracker";
 import KhataPage from "./pages/KhataPage";
 import CustomerPage from "./pages/CustomerPage";
@@ -64,7 +63,7 @@ function OwnerApp() {
             />
             <Route path="/summary" element={<ProtectedRoute><SummaryPage /></ProtectedRoute>} />
             <Route path="/personal" element={<ProtectedRoute><TrackerPage /></ProtectedRoute>} />
-            <Route path="/loans" element={<ProtectedRoute><LoansPage /></ProtectedRoute>} />
+            <Route path="/loans" element={<OldLoansLink />} />
             <Route
               path="/khata"
               element={
@@ -98,6 +97,12 @@ function OwnerApp() {
       </KhataProvider>
     </AuthProvider>
   );
+}
+
+// Loans are a tab of Personal now. Notifications that were sent before still say /loans?side=...
+function OldLoansLink() {
+  const { search } = useLocation();
+  return <Navigate to={"/personal?view=loans" + search.replace("?", "&")} replace />;
 }
 
 function SetupNotice() {
