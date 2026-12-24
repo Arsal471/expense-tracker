@@ -50,6 +50,12 @@ const PERSON_TINTS = [
 ];
 export const personTint = (name) => PERSON_TINTS[[...name].reduce((sum, letter) => sum + letter.codePointAt(0), 0) % PERSON_TINTS.length];
 
+// several choices in one long box: the chosen one is a white piece. Put segmentClass(on) buttons in a segmentBox
+export const segmentBox = "flex gap-0.5 rounded-xl bg-indigo-100 p-1 dark:bg-slate-800";
+export const segmentClass = (on) =>
+  "min-h-9 flex-auto rounded-lg px-1 text-[13px] font-semibold transition " +
+  (on ? "bg-white text-indigo-700 shadow-sm dark:bg-slate-600 dark:text-white" : "text-slate-600 hover:text-indigo-900 dark:text-slate-300 dark:hover:text-white");
+
 // tabs with a line under the chosen one
 export const tabClass = (on) =>
   "-mb-px min-h-11 border-b-2 px-1 font-bold transition " +
