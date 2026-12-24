@@ -996,4 +996,8 @@ export default {
   "Tap a name to see everything between you and them.": "کسی نام کو دبائیں تو اس کا سارا حساب کھل جائے گا۔",
   "Tap an entry to change it, delete it or send its receipt.": "اندراج بدلنے، مٹانے یا اس کی رسید بھیجنے کے لیے اسے دبائیں۔",
   "Paid only a part? Tap Got money back or Pay back and write just that amount.": "صرف کچھ رقم ادا ہوئی؟ ”رقم واپس ملی“ یا ”قرض واپس کریں“ دبائیں اور اتنی ہی رقم لکھیں۔",
+  "{0} loans": "{0} قرض",
+  "Nothing paid back yet": "ابھی کچھ واپس نہیں ہوا",
+  "Which loan is this for?": "یہ کس قرض کی رقم ہے؟",
+  "Delete loan": "قرض مٹائیں",
 };

@@ -1,17 +1,19 @@
 import { useRef, useState } from "react";
 import { AmountField, DateButton, FieldError, NumberPad, QuickDates } from "./AmountPad";
 import BottomSheet from "./BottomSheet";
+import Icon from "./Icon";
 import { autoTitle, SIDES } from "../utils/loans";
 import { formatMoney, normalizePerson, today, validateExpense } from "../utils/helpers";
-import { inputClass, labelClass, pillClass, primaryButton } from "../constants/styles";
+import { inputClass, labelClass, oweTint, pillClass, primaryButton, slimButton } from "../constants/styles";
 import { t } from "../i18n";
 
 const saveButton = primaryButton + " min-h-11 w-full text-base!";
 const isAmount = (text) => text.trim() !== "" && Number(text) > 0;
 
 // ➕✏️ Add a loan, or edit one. side = "lent" | "borrowed", people = names already in the app
+// onDelete (only when editing) asks first and deletes the loan
 // onSubmit gets { type, category, amount, date, dueDate, title }, ready to save as an entry
-export function LoanSheet({ side, loan, people, onSubmit, onClose }) {
+export function LoanSheet({ side, loan, people, onSubmit, onDelete, onClose }) {
   const type = SIDES[side].loan;
   const lent = side === "lent";
   const [form, setForm] = useState({
@@ -83,6 +85,8 @@ export function LoanSheet({ side, loan, people, onSubmit, onClose }) {
           <p className={labelClass}>{lent ? t("When did you give it?") : t("When did you take it?")}</p>
           <div className="flex"><DateButton value={form.date} onChange={(v) => change("date", v || today())} /></div>
         </div>
+
+        {loan && <button type="button" onClick={onDelete} className={slimButton + oweTint}><Icon name="trash" /> {t("Delete loan")}</button>}
 
         <NumberPad show={pad} amount={form.amount} onChange={(v) => change("amount", v)}>
           <button type="submit" className={saveButton}>{loan ? t("Save changes") : isAmount(form.amount) ? t("Save {0}", formatMoney(Number(form.amount))) : t("Save")}</button>
