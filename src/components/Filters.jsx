@@ -5,6 +5,13 @@ import Icon from "./Icon";
 import { t } from "../i18n";
 
 const TYPES = { all: t("All"), expense: t("Expenses"), income: t("Income"), savings: t("Savings"), loans: t("Loans") };
+// the chosen type gets its own colour, the same as its button and amounts
+const COLORS = {
+  expense: "bg-rose-600 text-white dark:bg-rose-300 dark:text-slate-950",
+  income: "bg-emerald-600 text-white dark:bg-emerald-300 dark:text-slate-950",
+  savings: "bg-amber-400 text-indigo-900 dark:bg-amber-300 dark:text-slate-950",
+  loans: "bg-violet-600 text-white dark:bg-violet-300 dark:text-slate-950",
+};
 const selectClass = inputClass + " min-h-10 py-1.5! text-sm!";
 
 // Filter state lives in the parent: this only shows it and reports changes
@@ -27,7 +34,7 @@ function Filters({ type, category, month, months, customCategories, loanPeople, 
     <div className="space-y-2.5">
       <div role="group" aria-label={t("Type")} className={segmentBox}>
         {Object.entries(TYPES).map(([key, label]) => (
-          <button key={key} aria-pressed={type === key} onClick={() => type !== key && onTypeChange(key)} className={segmentClass(type === key)}>{label}</button>
+          <button key={key} aria-pressed={type === key} onClick={() => type !== key && onTypeChange(key)} className={segmentClass(type === key, COLORS[key])}>{label}</button>
         ))}
       </div>
       <div className="grid grid-cols-2 gap-2.5">
