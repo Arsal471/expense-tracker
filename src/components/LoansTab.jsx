@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import CloudError from "../components/CloudError";
-import Icon from "../components/Icon";
-import LoanCard from "../components/LoanCard";
-import { LoanSheet, PaySheet } from "../components/LoanSheet";
-import { Total } from "../components/BalanceTotals";
-import PayBackSheet from "../components/PayBackSheet";
-import { SelectBar } from "../components/SelectBar";
+import Icon from "./Icon";
+import LoanCard from "./LoanCard";
+import { LoanSheet, PaySheet } from "./LoanSheet";
+import { Total } from "./BalanceTotals";
+import PayBackSheet from "./PayBackSheet";
+import { SelectBar } from "./SelectBar";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../data/settings";
 import * as store from "../data/expenses";
@@ -23,16 +22,16 @@ import { showDone, showNotice } from "../utils/notice";
 import { cardClass, gaveButton, getButton, getTint, gotButton, headingClass, oweButton, oweTint } from "../constants/styles";
 import { ask, listed } from "../utils/ask";
 import { t } from "../i18n";
-import Loading from "../components/Loading";
-import Tip from "../components/Tip";
+import Loading from "./Loading";
+import Tip from "./Tip";
 
-// 🤝 Loans: who has your money (Lent) and whose money you have (Borrowed).
-// Uses the same entries as the Personal page (see utils/loans.js).
-function LoansPage() {
+// 🤝 The Loans tab of the Personal page: who has your money (Lent) and whose money you have (Borrowed).
+// Uses the same entries as the rest of that page (see utils/loans.js).
+function LoansTab() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams(); // ?side=borrowed&show=<loan id> or &pay=<loan id> comes from a notification
   const uid = user.uid;
-  const { items, loading, error } = useUserCollection(uid, "expenses");
+  const { items, loading } = useUserCollection(uid, "expenses");
   const customers = useUserCollection(uid, "customers"); // for names and phone numbers
   const khata = useKhata();
   const settings = useSettings(user);
@@ -49,7 +48,7 @@ function LoansPage() {
 
   function close() {
     setSheet(null);
-    if (params.has("pay")) setParams({ side }, { replace: true });
+    if (params.has("pay")) setParams({ view: "loans", side }, { replace: true });
   }
 
   // names to pick from: people with loans first, then everyone in the khata, each name once
@@ -82,7 +81,7 @@ function LoansPage() {
     const kind = sheet.add;
     const undo = addWithUndo(uid, data);
     close();
-    if (kind !== side) setParams({ side: kind }, { replace: true }); // so the new loan is in sight
+    if (kind !== side) setParams({ view: "loans", side: kind }, { replace: true }); // so the new loan is in sight
     navigator.vibrate?.(30);
     const actions = tell("loan", kind, data.category, data.amount, data.date, data.amount);
     showDone(actions.length ? t("Loan added. Tell {0}:", data.category) : t("Loan added"), [...actions, undo]);
@@ -93,7 +92,7 @@ function LoansPage() {
     const type = SIDES[kind].payment;
     const undo = addWithUndo(uid, { type, category: loan.person, title: autoTitle(type, loan.person), amount, date, loanId: loan.id });
     close();
-    if (kind !== side) setParams({ side: kind }, { replace: true });
+    if (kind !== side) setParams({ view: "loans", side: kind }, { replace: true });
     navigator.vibrate?.(30);
     const left = loan.left - amount;
     showDone(
@@ -161,14 +160,11 @@ function LoansPage() {
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      <CloudError error={error} />
-      <h1 className="text-[26px] font-bold tracking-tight">{t("Loans")}</h1>
-
+    <div className="space-y-4">
       {/* 💰 Both totals. A tap shows that list */}
       <div className="grid grid-cols-2 gap-2.5" onClick={selection.stop}>
-        <Total to="/loans" on={lent} icon="down" label={t("You will get")} amount={loanTotals(all.lent).left} color={getTint} note={countPeople(all.lent, true)} />
-        <Total to="/loans?side=borrowed" on={!lent} icon="up" label={t("You will give")} amount={loanTotals(all.borrowed).left} color={oweTint} note={countPeople(all.borrowed, false)} />
+        <Total to="/personal?view=loans" on={lent} icon="down" label={t("You will get")} amount={loanTotals(all.lent).left} color={getTint} note={countPeople(all.lent, true)} />
+        <Total to="/personal?view=loans&side=borrowed" on={!lent} icon="up" label={t("You will give")} amount={loanTotals(all.borrowed).left} color={oweTint} note={countPeople(all.borrowed, false)} />
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
@@ -238,4 +234,4 @@ function countPeople(loans, lent) {
   return lent ? t("From {0} people", n) : t("To {0} people", n);
 }
 
-export default LoansPage;
+export default LoansTab;
