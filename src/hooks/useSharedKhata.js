@@ -2,7 +2,7 @@ import { useAuth } from "../context/AuthContext";
 import { useKhata } from "../context/KhataContext";
 import { newEntryId, saveSharedPhoto, saveStep } from "../data/shares";
 import { notifyMember } from "../data/notify";
-import { acceptStep, editStep, newItem, otherMember, rejectStep, removeStep, toValues, withdrawStep } from "../utils/shares";
+import { acceptStep, editStep, newItem, otherMember, rejectStep, toValues, withdrawStep } from "../utils/shares";
 import { showDone } from "../utils/notice";
 import { t } from "../i18n";
 
@@ -32,14 +32,10 @@ export function useSharedKhata() {
       save(share, id, item, "add", form.amount, true);
       return () => save(share, id, withdrawStep(item, uid)); // undo, refused if they have accepted it by then
     },
-    edit(entry, form, photo) {
+    // Only the note can change. All the rest goes along as it was accepted (or first written)
+    edit(entry, note) {
       const { share, item } = find(entry);
-      const values = toValues({ ...form, attachmentId: photo ? saveSharedPhoto(share.docId, uid, photo) : form.attachmentId }, share, uid);
-      save(share, item.docId, editStep(item, uid, values), "edit", form.amount);
-    },
-    remove(entry) {
-      const { share, item } = find(entry);
-      save(share, item.docId, removeStep(item, uid), "remove", entry.amount);
+      save(share, item.docId, editStep(item, uid, { ...(item.accepted || item.proposed), note: note.slice(0, 1000) }), "edit", entry.amount);
     },
     accept(entry) {
       const { share, item } = find(entry);

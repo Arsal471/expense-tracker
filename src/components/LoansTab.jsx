@@ -18,7 +18,7 @@ import { cleanEntry } from "../utils/backup";
 import { formatDate, formatMoney, getLoanPeople } from "../utils/helpers";
 import { autoTitle, getLoans, loanMessage, loanTotals, paymentsOf, SIDES, sortActive } from "../utils/loans";
 import { round2 } from "../utils/round";
-import { getCustomerBalances } from "../utils/khata";
+import { getCustomerBalances, notDeleted } from "../utils/khata";
 import { showDone, showNotice } from "../utils/notice";
 import { cardClass, gaveButton, getButton, getTint, gotButton, headingClass, oweButton, oweTint } from "../constants/styles";
 import { ask, listed } from "../utils/ask";
@@ -57,13 +57,13 @@ function LoansTab() {
   // names to pick from: people with loans first, then everyone in the khata, each name once
   const people = useMemo(() => {
     const names = new Map();
-    [...getLoanPeople(entries).map((p) => p.name), ...customers.items.map((c) => c.name.trim())].forEach((name) => {
+    [...getLoanPeople(entries).map((p) => p.name), ...customers.items.filter(notDeleted).map((c) => c.name.trim())].forEach((name) => {
       const key = name.toLowerCase();
       if (name && name.length <= 30 && !names.has(key)) names.set(key, name);
     });
     return [...names.values()];
   }, [entries, customers.items]);
-  const khataPeople = useMemo(() => getCustomerBalances(customers.items, khata.items).sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance)), [customers.items, khata.items]);
+  const khataPeople = useMemo(() => getCustomerBalances(customers.items.filter(notDeleted), khata.items).sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance)), [customers.items, khata.items]);
   const active = sortActive(loans);
   const history = loans.filter((l) => l.settled).sort((a, b) => b.settledOn.localeCompare(a.settledOn));
   const selection = useSelection([...active, ...history].map((l) => l.id));

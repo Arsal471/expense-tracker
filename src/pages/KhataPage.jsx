@@ -13,7 +13,7 @@ import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { addCustomer } from "../data/khata";
 import { useLinkReplies, useLinks } from "../data/links";
-import { formatPhone, getCustomerBalances, hasDue, kindOf, phoneMatches } from "../utils/khata";
+import { formatPhone, getCustomerBalances, hasDue, kindOf, phoneMatches, notDeleted } from "../utils/khata";
 import { downloadCsv } from "../utils/csv";
 import { today } from "../utils/helpers";
 import { showDone } from "../utils/notice";
@@ -45,7 +45,7 @@ function KhataPage() {
   const adding = params.has("add");
   const [more, setMore] = useState(false);
 
-  const list = useMemo(() => getCustomerBalances(customers.items, entries.items), [customers.items, entries.items]);
+  const list = useMemo(() => getCustomerBalances(customers.items.filter(notDeleted), entries.items), [customers.items, entries.items]);
 
   // 🤝 Shared khatas: customer id → "live" (both keep it) or "open" (invited, not joined yet)
   const shared = useMemo(

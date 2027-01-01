@@ -4,7 +4,6 @@ import { useSharedKhata } from "../hooks/useSharedKhata";
 import { formatDate, formatMoney, formatTime } from "../utils/helpers";
 import { PARTY } from "../utils/khata";
 import { inputClass } from "../constants/styles";
-import { ask } from "../utils/ask";
 import { t } from "../i18n";
 
 const smallButton = "min-h-11 rounded-xl px-4 text-sm font-semibold transition ";
@@ -33,7 +32,7 @@ export function EntryApproval({ entry, name, words = PARTY.customer, badge = tru
             {!entry.counted ? t("Not counted in the balance.") : waiting ? t("Until it is accepted, the old entry stays in the balance.") : t("The old entry stays in the balance.")}
           </p>
           {entry.needsMe && <Answer entry={entry} />}
-          {mine && (waiting || rejected) && <TakeBack entry={entry} />}
+          {mine && entry.counted && (waiting || rejected) && <TakeBack entry={entry} />}
         </div>
       )}
       {entry.history.length > 1 && <History entry={entry} name={name} words={words} />}
@@ -66,13 +65,10 @@ export function Answer({ entry }) {
   );
 }
 
+// Drops a change that was asked for. A new entry cannot be dropped: it stays, accepted or not
 function TakeBack({ entry }) {
   const { withdraw } = useSharedKhata();
-  async function handleClick() {
-    if (!entry.counted && !(await ask({ text: t("Delete this entry of {0}?", formatMoney(entry.amount)), detail: entry.note }))) return;
-    withdraw(entry);
-  }
-  return <button onClick={handleClick} className={linkButton}>{entry.counted ? t("Keep the old entry") : t("Remove this entry")}</button>;
+  return <button onClick={() => withdraw(entry)} className={linkButton}>{t("Keep the old entry")}</button>;
 }
 
 // Only the fields that are different

@@ -1,28 +1,24 @@
 import { useRef, useState } from "react";
-import { AmountField, DateButton, NumberPad, optionClass } from "./AmountPad";
-import { AttachmentButton, AttachmentPicker } from "./Attachment";
+import { AmountField, DateButton, NumberPad } from "./AmountPad";
+import { AttachmentPicker } from "./Attachment";
 import BottomSheet from "./BottomSheet";
-import Icon from "./Icon";
-import { counts, PAYMENT_METHODS } from "../utils/khata";
+import { PAYMENT_METHODS } from "../utils/khata";
 import { formatMoney, today } from "../utils/helpers";
 import { round2 } from "../utils/round";
-import { inputClass, labelClass, pillClass, primaryButton } from "../constants/styles";
+import { inputClass, labelClass, primaryButton } from "../constants/styles";
 import { t } from "../i18n";
 
-// ✍️ Write or change one entry. Only the amount is needed; everything else has a good first value.
+// ✍️ Write a new entry. Once saved, only its note can change (NoteSheet). Only the amount is needed; everything else has a good first value.
 //   type      "gave" | "got"           words = PARTY[kind]
-//   editing   the entry being changed, or null
 //   balance   what is owed now         waits = the other person must accept it first
-//   onSave(type, form) with form = { amount (number), date, note, method, receipt, attachmentId }
-function EntrySheet({ uid, name, words, type: firstType, editing, balance, waits, onSave, onClose }) {
-  const [type, setType] = useState(firstType);
+//   onSave(type, form) with form = { amount (number), date, note, method, receipt }
+function EntrySheet({ name, words, type, balance, waits, onSave, onClose }) {
   const [form, setForm] = useState({
-    amount: editing ? String(editing.amount) : "",
-    date: editing?.date || today(),
-    note: editing?.note || "",
-    method: editing?.method || "Cash",
+    amount: "",
+    date: today(),
+    note: "",
+    method: "Cash",
     receipt: "",
-    attachmentId: editing?.attachmentId || "", // photo already saved with this entry
   });
   const [error, setError] = useState("");
   const [pad, setPad] = useState(true); // the number pad makes room for the phone's keyboard while writing, a tap on the amount brings it back
@@ -30,10 +26,7 @@ function EntrySheet({ uid, name, words, type: firstType, editing, balance, waits
 
   const amount = Number(form.amount);
   const valid = form.amount.trim() !== "" && !isNaN(amount) && amount > 0;
-  const signed = (kind, n) => (kind === "gave" ? n : -n);
-  // the balance once this is saved: a changed entry first takes back what it counted for
-  const old = editing?.saved && counts(editing.saved) ? signed(editing.saved.type, editing.saved.amount) : 0;
-  const after = round2(balance - old + signed(type, valid ? amount : 0));
+  const after = round2(balance + (valid ? (type === "gave" ? amount : -amount) : 0)); // once this is saved
 
   function setAmount(value) {
     setError("");
@@ -50,21 +43,11 @@ function EntrySheet({ uid, name, words, type: firstType, editing, balance, waits
     onSave(type, { ...form, amount, date: form.date || today(), note: form.note.trim() });
   }
 
-  const title = editing ? t("Edit entry") : t(type === "gave" ? words.gaveTo : words.gotFrom, name);
+  const title = t(type === "gave" ? words.gaveTo : words.gotFrom, name);
 
   return (
     <BottomSheet title={title} onClose={onClose}>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
-        {editing && (
-          <div className="flex gap-2">
-            {["gave", "got"].map((k) => (
-              <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(k)} className={pillClass(type === k)}>
-                <Icon name={k === "gave" ? "up" : "down"} /> {t(words[k + "Say"])}
-              </button>
-            ))}
-          </div>
-        )}
-
         <AmountField inputRef={amountRef} value={form.amount} onChange={setAmount} onFocus={() => setPad(true)} error={error}>
           {valid && <After name={name} balance={after} waits={waits} />}
         </AmountField>
@@ -85,19 +68,12 @@ function EntrySheet({ uid, name, words, type: firstType, editing, balance, waits
 
         <div className="grid grid-cols-2 gap-2.5">
           <DateButton value={form.date} max={today()} onChange={(v) => setForm({ ...form, date: v || today() })} />
-          {form.attachmentId ? (
-            <div className={optionClass + "justify-between!"}>
-              <AttachmentButton uid={uid} id={form.attachmentId} shareId={editing?.shareId} />
-              <button type="button" onClick={() => setForm({ ...form, attachmentId: "" })} className="min-h-11 text-rose-600 dark:text-rose-400">{t("Remove")}</button>
-            </div>
-          ) : (
-            <AttachmentPicker compact value={form.receipt} onChange={(receipt) => setForm((f) => ({ ...f, receipt }))} />
-          )}
+          <AttachmentPicker compact value={form.receipt} onChange={(receipt) => setForm((f) => ({ ...f, receipt }))} />
         </div>
 
         <NumberPad show={pad} amount={form.amount} onChange={setAmount}>
           <button type="submit" className={primaryButton + " min-h-11 w-full text-base!"}>
-            {editing ? t("Save changes") : valid ? t("Save {0}", formatMoney(amount)) : t("Save")}
+            {valid ? t("Save {0}", formatMoney(amount)) : t("Save")}
           </button>
         </NumberPad>
       </form>
