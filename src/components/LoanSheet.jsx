@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
-import { AmountField, DateButton, FieldError, NumberPad, QuickDates } from "./AmountPad";
+import { AmountField, DateButton, FieldError, FutureNote, NumberPad, QuickDates } from "./AmountPad";
 import BottomSheet from "./BottomSheet";
 import Icon from "./Icon";
 import { autoTitle, SIDES } from "../utils/loans";
 import { formatMoney, normalizePerson, today, validateExpense } from "../utils/helpers";
+import { round2 } from "../utils/round";
 import { inputClass, labelClass, oweTint, pillClass, primaryButton, slimButton } from "../constants/styles";
 import { t } from "../i18n";
 
@@ -84,6 +85,7 @@ export function LoanSheet({ side, loan, people, onSubmit, onDelete, onClose }) {
         <div>
           <p className={labelClass}>{lent ? t("When did you give it?") : t("When did you take it?")}</p>
           <div className="flex"><DateButton value={form.date} onChange={(v) => change("date", v || today())} /></div>
+          <FutureNote date={form.date} />
         </div>
 
         {loan && <button type="button" onClick={onDelete} className={slimButton + oweTint}><Icon name="trash" /> {t("Delete loan")}</button>}
@@ -120,7 +122,7 @@ export function PaySheet({ side, loan, onSubmit, onClose }) {
   const [date, setDate] = useState(today());
   const [error, setError] = useState("");
   const amountRef = useRef(null);
-  const left = loan.left - Number(amount);
+  const left = round2(loan.left - Number(amount));
 
   function change(value) {
     setError("");
@@ -149,6 +151,7 @@ export function PaySheet({ side, loan, onSubmit, onClose }) {
           <DateButton value={date} onChange={(v) => setDate(v || today())} />
           <button type="button" onClick={() => { change(String(loan.left)); setTouched(false); }} className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm font-semibold dark:border-slate-700">{t("All: {0}", formatMoney(loan.left))}</button>
         </div>
+        <FutureNote date={date} />
         <NumberPad show amount={amount} fresh={!touched} onChange={change}>
           <button type="submit" className={saveButton}>{isAmount(amount) ? t("Save {0}", formatMoney(Number(amount))) : t("Save")}</button>
         </NumberPad>

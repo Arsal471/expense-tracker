@@ -2,6 +2,7 @@
 import { counts, kindOf } from "./khata.js";
 import { monthRange } from "./business.js";
 import { startOfWeek, today } from "./helpers.js";
+import { round2 } from "./round.js";
 
 const PERSONAL_IN = ["income", "borrow", "collect"];
 const PERSONAL_OUT = ["expense", "lend", "repay"]; // savings only move between your own pots, so they are left out
@@ -55,7 +56,8 @@ export function sumMoves(moves) {
       total[m.area] += m.amount;
     }
   });
-  return { ...total, net: total.in - total.out };
+  const rounded = Object.fromEntries(Object.entries(total).map(([key, n]) => [key, round2(n)]));
+  return { ...rounded, net: round2(total.in - total.out) };
 }
 
 const OTHER = "Other";
@@ -69,7 +71,7 @@ function spentPerCategory(moves) {
     sums[name] = (sums[name] || 0) + m.amount;
   });
   return Object.entries(sums)
-    .map(([name, amount]) => ({ name, amount }))
+    .map(([name, amount]) => ({ name, amount: round2(amount) }))
     .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name));
 }
 
@@ -79,7 +81,7 @@ export function categorySlices(allMoves, shownMoves) {
   const shown = spentPerCategory(shownMoves);
   const named = shown.filter((c) => c.name !== OTHER);
   const top = named.slice(0, CHART_COLORS);
-  const other = shown.filter((c) => !top.includes(c)).reduce((sum, c) => sum + c.amount, 0);
+  const other = shown.filter((c) => !top.includes(c)).reduce((sum, c) => round2(sum + c.amount), 0);
 
   const favourites = spentPerCategory(allMoves).filter((c) => c.name !== OTHER).slice(0, CHART_COLORS).map((c) => c.name);
   const used = new Set(top.map((c) => favourites.indexOf(c.name) + 1).filter(Boolean));
@@ -101,7 +103,7 @@ export function spendingBars(moves, from, to) {
   moves.forEach((m) => {
     if (!m.spent) return;
     const bar = bars.find((b) => m.date >= b.from && m.date <= b.to);
-    if (bar) bar.amount += m.amount;
+    if (bar) bar.amount = round2(bar.amount + m.amount);
   });
   return { unit, bars };
 }

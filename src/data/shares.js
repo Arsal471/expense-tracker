@@ -5,6 +5,7 @@
 //    shares/<sid>/photos/<id>     receipt photos both can see
 import { arrayRemove, collection, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
+import { loadAttachment } from "./khata";
 import { online } from "./links";
 import { counts } from "../utils/khata";
 import { showNotice } from "../utils/notice";
@@ -136,6 +137,24 @@ export async function saveStep(sid, id, data, isNew = false) {
     showNotice({ tone: "error", important: true, text: t("Not saved: the other person changed this entry first. Check it and try again.") });
     return false;
   }
+}
+
+// 📎 Photos from before the other person joined are only in the owner's own attachments: copy them, so both can open them.
+// What is done is remembered on this phone, so nothing is read twice
+export async function sharePhotos(uid, { share, entries }) {
+  const key = "photos_" + share.docId;
+  const done = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+  const ids = entries.map((e) => e.accepted?.attachmentId).filter((id) => id && !done.has(id));
+  if (ids.length === 0) return;
+  for (const id of new Set(ids)) {
+    const ref = doc(db, "shares", share.docId, "photos", id);
+    if (!(await getDoc(ref)).exists()) {
+      const dataUrl = await loadAttachment(uid, id);
+      if (dataUrl) await setDoc(ref, { by: uid, dataUrl, createdAt: Date.now() });
+    }
+    done.add(id);
+  }
+  localStorage.setItem(key, JSON.stringify([...done]));
 }
 
 export const newEntryId = () => doc(collection(db, "shares")).id;

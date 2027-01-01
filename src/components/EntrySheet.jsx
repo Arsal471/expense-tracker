@@ -5,6 +5,7 @@ import BottomSheet from "./BottomSheet";
 import Icon from "./Icon";
 import { counts, PAYMENT_METHODS } from "../utils/khata";
 import { formatMoney, today } from "../utils/helpers";
+import { round2 } from "../utils/round";
 import { inputClass, labelClass, pillClass, primaryButton } from "../constants/styles";
 import { t } from "../i18n";
 
@@ -32,7 +33,7 @@ function EntrySheet({ uid, name, words, type: firstType, editing, balance, waits
   const signed = (kind, n) => (kind === "gave" ? n : -n);
   // the balance once this is saved: a changed entry first takes back what it counted for
   const old = editing?.saved && counts(editing.saved) ? signed(editing.saved.type, editing.saved.amount) : 0;
-  const after = balance - old + signed(type, valid ? amount : 0);
+  const after = round2(balance - old + signed(type, valid ? amount : 0));
 
   function setAmount(value) {
     setError("");

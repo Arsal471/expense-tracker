@@ -106,7 +106,7 @@ function SummaryPage() {
             onClick={() => set({ tab: key })}
             className={
               "rounded-lg py-2.5 text-sm font-semibold transition " +
-              (tab === key ? "bg-white text-indigo-600 dark:bg-slate-950 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400")
+              (tab === key ? "bg-white text-indigo-600 dark:bg-slate-950 dark:text-indigo-300" : "text-slate-500 dark:text-slate-300")
             }
           >
             {label}
@@ -146,7 +146,7 @@ const Empty = ({ children }) => <p className="py-8 text-center text-sm text-slat
 
 function OpenLink({ to, children }) {
   return (
-    <Link to={to} className="text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300">
+    <Link to={to} className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300">
       {children}
     </Link>
   );
@@ -167,7 +167,7 @@ function ExpensesTab({ allMoves, moves, sums, from, to }) {
         <h2 className="mb-1 text-lg font-bold tracking-tight">{over[chart.unit]}</h2>
         {sums.spent > 0 ? <SpendingBars key={from + to} {...chart} /> : <Empty>{t("No expenses in these dates.")}</Empty>}
       </section>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm lg:col-span-2">
+      <div className="flex flex-wrap items-center gap-x-6 text-sm lg:col-span-2">
         <OpenLink to="/personal">{t("Personal: {0}", formatMoney(sums.personal))}</OpenLink>
         <OpenLink to="/business-expenses">{t("Business: {0}", formatMoney(sums.business))}</OpenLink>
       </div>

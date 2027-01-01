@@ -1,5 +1,5 @@
 import { currencyMark } from "../utils/currency";
-import { daysFromToday, formatDate, today } from "../utils/helpers";
+import { daysFromToday, formatDate, today, typedAmount } from "../utils/helpers";
 import { pillClass } from "../constants/styles";
 import Icon from "./Icon";
 import { t } from "../i18n";
@@ -26,7 +26,7 @@ export function AmountField({ inputRef, value, onChange, onFocus, error, childre
         <span dir="ltr" className="flex items-baseline gap-2 text-[28px] font-extrabold tracking-tight">
           {currencyMark()}
           {/* inputMode none: our own number pad is there, so the phone's keyboard stays away */}
-          <input ref={inputRef} name="amount" inputMode="none" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} placeholder="0" className="w-full min-w-0 bg-transparent outline-none! placeholder:text-slate-400 dark:placeholder:text-slate-500" data-first />
+          <input ref={inputRef} name="amount" inputMode="none" autoComplete="off" value={value} onChange={(e) => onChange(typedAmount(e.target.value, value))} onFocus={onFocus} placeholder="0" className="w-full min-w-0 bg-transparent outline-none! placeholder:text-slate-400 dark:placeholder:text-slate-500" data-first />
         </span>
       </label>
       <FieldError text={error} />
@@ -37,6 +37,11 @@ export function AmountField({ inputRef, value, onChange, onFocus, error, childre
 
 export function FieldError({ text }) {
   return text ? <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{text}</p> : null;
+}
+
+// 📅 Under a date that is still to come: the entry counts at once, so nobody is surprised by the total
+export function FutureNote({ date }) {
+  return date > today() ? <p role="status" className="mt-1 text-sm text-amber-800 dark:text-amber-300">{t("This date is still to come, but the amount counts from now.")}</p> : null;
 }
 
 // The number pad (phones only) with the Save button under it, always in sight: the fields above scroll.

@@ -3,6 +3,13 @@ import { t } from "../i18n";
 
 // 💾 Runs a Firestore write and tells the user when it was refused.
 // Nothing waits for it: offline, Firestore keeps the write on the phone and sends it later, and that is not an error.
+const reason = (code) => {
+  if (code === "permission-denied" || code === "unauthenticated") return t("Not saved: the server refused it. Log out, log in and try again.");
+  if (code === "invalid-argument") return t("Not saved: this is too big. Write less, or use a smaller photo.");
+  if (code === "resource-exhausted") return t("Not saved: the app is too busy right now. Try again later.");
+  return t("Not saved. Check your internet and try again.");
+};
+
 let failed = []; // the writes "Try again" runs once more
 
 export async function save(write) {
@@ -15,7 +22,7 @@ export async function save(write) {
     showNotice({
       tone: "error",
       important: true,
-      text: t("Not saved. Check your internet and try again."),
+      text: reason(err.code),
       seconds: 15,
       action: { label: t("Try again"), onClick: retry },
       onExpire: () => { failed = []; },

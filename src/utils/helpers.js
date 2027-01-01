@@ -1,5 +1,6 @@
 import { currencyMark } from "./currency";
 import { isUrdu, ltr, t } from "../i18n";
+import { round2 } from "./round";
 
 // 📅 Today's date as "2026-10-15" (the format input type="date" expects)
 export function today() {
@@ -27,7 +28,8 @@ export function startOfWeek() {
 
 // 💰 1500 → "Rs 1,500"   (-200 → "-Rs 200")
 // ...En versions are for PDF and CSV files, which stay in English
-export function formatMoneyEn(amount) {
+export function formatMoneyEn(value) {
+  const amount = round2(value);
   const sign = amount < 0 ? "-" : "";
   return sign + currencyMark() + " " + Math.abs(amount).toLocaleString("en-PK");
 }
@@ -39,7 +41,7 @@ export const formatMoney = (amount) => {
 
 // ➕ Adds up the amounts of one type, e.g. sumBy(list, "income")
 export function sumBy(list, type) {
-  return list.filter((e) => e.type === type).reduce((sum, e) => sum + e.amount, 0);
+  return round2(list.filter((e) => e.type === type).reduce((sum, e) => sum + e.amount, 0));
 }
 
 // 🧮 All the balances in one place:
@@ -51,20 +53,20 @@ export function sumBy(list, type) {
 export function getBalances(list) {
   const income = sumBy(list, "income");
   const expense = sumBy(list, "expense");
-  const savings = sumBy(list, "saving") - sumBy(list, "withdrawal");
+  const savings = round2(sumBy(list, "saving") - sumBy(list, "withdrawal"));
   const borrow = sumBy(list, "borrow");
   const lend = sumBy(list, "lend");
   const repay = sumBy(list, "repay");
   const collect = sumBy(list, "collect");
-  const current = income - expense - savings + borrow - lend - repay + collect;
+  const current = round2(income - expense - savings + borrow - lend - repay + collect);
   return {
     income,
     expense,
     savings,
     current,
-    total: current + savings,
-    youOwe: borrow - repay,
-    owedToYou: lend - collect,
+    total: round2(current + savings),
+    youOwe: round2(borrow - repay),
+    owedToYou: round2(lend - collect),
   };
 }
 
@@ -83,7 +85,7 @@ export function getLoanPeople(list) {
     if (e.type === "repay") p.youOwe -= e.amount;
   });
   return Object.values(people)
-    .map((p) => ({ ...p, net: p.owedToYou - p.youOwe }))
+    .map((p) => ({ ...p, owedToYou: round2(p.owedToYou), youOwe: round2(p.youOwe), net: round2(p.owedToYou - p.youOwe) }))
     .sort((a, b) => Math.abs(b.net) - Math.abs(a.net) || a.name.localeCompare(b.name));
 }
 
@@ -144,6 +146,13 @@ export function validateExpense({ type, title, amount, date, category, customCat
     if (customCategory.trim().length > 20) return "Category name must be 20 characters or less";
   }
   return "";
+}
+
+// ⌨️ The same limit for typing and pasting: at most 10 digits and 2 decimals, no letters or minus. "1,500" becomes "1500".
+// An older, longer amount can still be made shorter
+export function typedAmount(text, before) {
+  const next = text.replace(/[,\s]/g, "").replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (d) => d.charCodeAt(0) & 15); // ۱۲۳ → 123
+  return /^\d{0,10}(\.\d{0,2})?$/.test(next) || (before.startsWith(next) && next.length < before.length) ? next : before;
 }
 
 // 📅 How many days a due date is behind us: 2 = two days late, 0 = today, below 0 = still to come

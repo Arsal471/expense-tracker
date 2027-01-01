@@ -16,7 +16,8 @@ import { useShowItem } from "../hooks/useShowItem";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { cleanEntry } from "../utils/backup";
 import { formatDate, formatMoney, getLoanPeople } from "../utils/helpers";
-import { autoTitle, getLoans, loanMessage, loanTotals, SIDES, sortActive } from "../utils/loans";
+import { autoTitle, getLoans, loanMessage, loanTotals, paymentsOf, SIDES, sortActive } from "../utils/loans";
+import { round2 } from "../utils/round";
 import { getCustomerBalances } from "../utils/khata";
 import { showDone, showNotice } from "../utils/notice";
 import { cardClass, gaveButton, getButton, getTint, gotButton, headingClass, oweButton, oweTint } from "../constants/styles";
@@ -98,7 +99,7 @@ function LoansTab() {
     close();
     if (kind !== side) setParams({ view: "loans", side: kind }, { replace: true });
     navigator.vibrate?.(30);
-    const left = loan.left - amount;
+    const left = round2(loan.left - amount);
     showDone(
       left > 0 ? t("Saved. {0} is left with {1}.", formatMoney(left), loan.person) : t("Loan with {0} is settled. It is under Settled loans now.", loan.person),
       [...tell("loanPayment", kind, loan.person, amount, date, left), undo],
@@ -117,10 +118,9 @@ function LoansTab() {
     showNotice({ text, action: { label: t("Undo"), onClick: () => store.importEntries(uid, list) } });
   }
 
-  // Payments made for this loan go with it, otherwise they would count as money from nowhere.
-  // A payment shared with another loan (old entries without a loanId) stays.
+  // Payments made for this loan go with it (see paymentsOf)
   async function handleDelete(loan) {
-    const own = loan.payments.filter((p) => p.amount === p.entry.amount).map((p) => p.entry);
+    const own = paymentsOf([loan]);
     const question = own.length > 0
       ? t("Delete this loan of {0} and its payments?", formatMoney(loan.amount))
       : t("Delete this loan of {0}?", formatMoney(loan.amount));
@@ -129,10 +129,7 @@ function LoansTab() {
 
   async function handleDeleteMany() {
     const chosen = loans.filter((l) => selection.picked.includes(l.id));
-    // how much of each payment belongs to the chosen loans: only a payment that is fully theirs goes too
-    const parts = new Map();
-    chosen.forEach((l) => l.payments.forEach((p) => parts.set(p.entry, (parts.get(p.entry) || 0) + p.amount)));
-    const own = [...parts].filter(([entry, amount]) => amount === entry.amount).map(([entry]) => entry);
+    const own = paymentsOf(chosen);
     const question = own.length > 0 ? t("Delete the selected loans ({0}) and their payments?", chosen.length) : t("Delete the selected loans ({0})?", chosen.length);
     if (!(await ask({ text: question, detail: listed(chosen.map((l) => `${l.person} ${formatMoney(l.amount)}`)) }))) return;
     remove([...chosen.map((l) => l.entry), ...own], t("Loans deleted ({0})", chosen.length));

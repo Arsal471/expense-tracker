@@ -6,7 +6,7 @@ import { useUserCollection } from "../hooks/useUserCollection";
 import { useSettings } from "../data/settings";
 import { writeRecurringEntry } from "../data/khata";
 import { updateLink, useLinks } from "../data/links";
-import { mirrorShare, saveStep, takeHome } from "../data/shares";
+import { mirrorShare, saveStep, sharePhotos, takeHome } from "../data/shares";
 import { saveDevice } from "../data/notify";
 import { eventText } from "../utils/eventText";
 import { newItem, shareEvents, toValues } from "../utils/shares";
@@ -168,6 +168,8 @@ function useSharedJobs({ uid, khata, customers, allowed, notifications, banners 
               const ok = await saveStep(share.docId, e.docId, newItem(toValues(e, share, uid), uid, e.createdAt), true);
               if (!ok) failed.current.add(e.docId);
             })));
+          } else if (share.owner === uid) {
+            run(() => sharePhotos(uid, group));
           }
         }
       });

@@ -13,6 +13,7 @@ import {
   sendEmailVerification,
 } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
+import { clearLocalData } from "../data/clear";
 import { stopPush } from "../utils/push";
 
 // 🪪 AuthContext tells the whole app who is logged in
@@ -33,6 +34,16 @@ async function sendVerification(user) {
   }
 }
 
+// The login token says whether the email is verified, and a token from before that stays in use for up to an hour.
+// The server looks at the token: with an old one it hides invitations and refuses to save. So get a new one, once.
+async function renewToken(user) {
+  const key = "token_ok_" + user.uid;
+  if (!user.emailVerified || localStorage.getItem(key)) return;
+  const { claims } = await user.getIdTokenResult();
+  if (!claims.email_verified) await user.getIdToken(true);
+  localStorage.setItem(key, "1");
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null); // null = nobody logged in
   const [loading, setLoading] = useState(true); // true while Firebase checks the session
@@ -43,7 +54,12 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     // Firebase notifies us on every login/logout (and remembers the session across refreshes)
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser && navigator.onLine) {
+        // never longer than 4 seconds: a slow network must not keep the app closed
+        await Promise.race([renewToken(firebaseUser), new Promise((done) => setTimeout(done, 4000))]).catch((err) => console.error("Token:", err));
+        if (auth.currentUser !== firebaseUser) return; // logged out meanwhile
+      }
       setUser(firebaseUser);
       setLoading(false);
     });
@@ -77,6 +93,7 @@ export function AuthProvider({ children }) {
   async function reloadUser() {
     if (!auth.currentUser) return false;
     await auth.currentUser.reload();
+    await renewToken(auth.currentUser); // before the app opens, see above
     refresh();
     return auth.currentUser.emailVerified;
   }
@@ -95,7 +112,7 @@ export function AuthProvider({ children }) {
 
   async function logout() {
     await stopPush(); // no more messages for this user on this phone
-    return signOut(auth);
+    await clearLocalData(() => signOut(auth));
   }
 
   return (

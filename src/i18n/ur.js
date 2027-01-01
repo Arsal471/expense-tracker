@@ -367,9 +367,8 @@ export default {
   "Email is required": "ای میل لکھیں",
   "Password is required": "پاس ورڈ لکھیں",
   "Password must be at least 6 characters": "پاس ورڈ کم از کم 6 حروف کا ہو",
-  "Password reset link sent — check your inbox (and spam folder)": "پاس ورڈ بدلنے کا لنک بھیج دیا۔ اپنا اِن باکس اور اسپیم فولڈر دیکھیں",
+  "If this email has an account, we sent a link. Check your inbox (and spam folder).": "اگر اس ای میل کا اکاؤنٹ ہے تو ہم نے لنک بھیج دیا ہے۔ اپنا اِن باکس اور اسپیم فولڈر دیکھیں۔",
   "Incorrect email or password": "ای میل یا پاس ورڈ غلط ہے",
-  "No account found with this email": "اس ای میل کا کوئی اکاؤنٹ نہیں",
   "An account with this email already exists": "اس ای میل کا اکاؤنٹ پہلے سے موجود ہے",
   "Please enter a valid email": "درست ای میل لکھیں",
   "Google sign-in popup was closed": "گوگل کی کھڑکی بند ہو گئی",
@@ -439,6 +438,8 @@ export default {
   "Only {0} is left on this loan": "اس قرض کے صرف {0} باقی ہیں",
   "Saved. {0} is left with {1}.": "محفوظ۔ {1} کے ساتھ {0} باقی ہیں۔",
   "Delete this loan of {0}?": "{0} کا یہ قرض مٹا دیں؟",
+  "Also deletes the payments of the loan: {0}": "قرض کی ادائیگیاں بھی مٹ جائیں گی: {0}",
+  "This date is still to come, but the amount counts from now.": "یہ تاریخ ابھی آئی نہیں، لیکن رقم ابھی سے گنی جائے گی۔",
   "Delete this loan of {0} and its payments?": "{0} کا یہ قرض اور اس کی ادائیگیاں مٹا دیں؟",
 
   // Customer link
@@ -681,6 +682,9 @@ export default {
     "ابھی کوئی لائیو کھاتہ نہیں۔ گاہک کھولیں، ”لائیو کھاتہ“ دبائیں اور دعوت بھیجیں۔ پھر دونوں کو ایک ہی کھاتہ نظر آئے گا۔",
 
   // Messages after saving, loading and errors, status badges
+  "Not saved: the server refused it. Log out, log in and try again.": "محفوظ نہیں ہوا: سرور نے اجازت نہیں دی۔ لاگ آؤٹ کر کے دوبارہ لاگ اِن کریں، پھر کوشش کریں۔",
+  "Not saved: this is too big. Write less, or use a smaller photo.": "محفوظ نہیں ہوا: یہ بہت بڑا ہے۔ کم لکھیں یا چھوٹی تصویر لگائیں۔",
+  "Not saved: the app is too busy right now. Try again later.": "محفوظ نہیں ہوا: ایپ پر اس وقت بہت رش ہے۔ تھوڑی دیر بعد کوشش کریں۔",
   "Not saved. Check your internet and try again.": "محفوظ نہیں ہوا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",
   "Try again": "دوبارہ کوشش کریں",
   "Saved on this phone, it goes online by itself later.": "ابھی اس فون میں محفوظ ہے، انٹرنیٹ آنے پر خود آن لائن ہو جائے گا۔",
@@ -936,6 +940,8 @@ export default {
   "People you have to pay": "جن کو آپ نے دینے ہیں",
   "Money that came in": "آنے والی رقم",
   "All khata entries": "کھاتے کے تمام اندراجات",
+  "The file could not be made. Load the app again, then try once more.": "فائل نہیں بن سکی۔ ایپ دوبارہ کھولیں، پھر کوشش کریں۔",
+  "Load again": "دوبارہ کھولیں",
   "The file could not be made. Check the internet and try again.": "فائل نہیں بن سکی۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",
   "Download a file, then open it and use Share to send it on WhatsApp or email.": "فائل ڈاؤن لوڈ کریں، پھر اسے کھول کر Share سے واٹس ایپ یا ای میل پر بھیجیں۔",
   "Up to today": "آج تک",

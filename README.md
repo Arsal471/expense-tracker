@@ -115,7 +115,7 @@ The sender is [`api/whatsapp.js`](api/whatsapp.js). It only sends these two temp
 
 ## 📌 Notes
 
-Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`, `business`, `reminders`, `attachments`, `recurring`, `settings`, `notifications`), so each user only sees their own data. Customer links are separate copies in `links/<token>` (anyone with the link can open that one khata) and the answers are in `linkReplies/<token>`. A khata kept by two people is in `shares/<id>`, readable only by those two (and, until someone joins, by a logged-in person who has the invitation link or whose email it was sent to). Publish `firestore.rules` again whenever it changes.
+Data is stored in **Cloud Firestore** under `users/<uid>/` (`expenses`, `customers`, `khata`, `business`, `reminders`, `attachments`, `recurring`, `settings`, `notifications`), so each user only sees their own data. Customer links are separate copies in `links/<token>` (anyone with the link can open that one khata) and the answers are in `linkReplies/<token>`. A khata kept by two people is in `shares/<id>`, readable only by those two (and, until someone joins, by a logged-in person who has the invitation link or whose email it was sent to). Publish `firestore.rules` again whenever it changes. The rules also limit the size of what can be saved: a new setting in `settings/profile` or a new field in a customer link must be added to the rules first.
 On first login on a device, entries saved in that browser's `localStorage` are uploaded once (a copy is kept as `expenses_backup_<uid>`).
 
 ## 👤 Author

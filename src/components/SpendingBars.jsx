@@ -60,7 +60,7 @@ function SpendingBars({ unit, bars }) {
       </div>
 
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-[13px] font-medium text-slate-500 dark:text-slate-400">{t("Show as a list")}</summary>
+        <summary className="min-h-11 cursor-pointer content-center text-[13px] font-medium text-slate-500 dark:text-slate-400">{t("Show as a list")}</summary>
         <table className="mt-2 w-full">
           <tbody>
             {bars.filter((b) => b.amount > 0).map((b) => (

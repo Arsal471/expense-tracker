@@ -11,7 +11,8 @@ import { cardClass, headingClass, secondaryButton } from "../constants/styles";
 import CloudError from "../components/CloudError";
 import Icon from "../components/Icon";
 import StepPicker from "../components/StepPicker";
-import { showDone, showNotice } from "../utils/notice";
+import { makeFile } from "../utils/makeFile";
+import { showDone } from "../utils/notice";
 import { t, ltr, isUrdu } from "../i18n";
 import Loading from "../components/Loading";
 
@@ -106,18 +107,14 @@ function ReportsPage() {
 
   async function pdf(r) {
     setBusy(r.id);
-    try {
+    const ok = await makeFile(async () => {
       const { downloadTablePdf } = await import("../utils/tablePdf");
       // money columns are numbers in the data; show them as "Rs 1,000" in the PDF
       const body = r.body.map((row) => row.map((v) => (typeof v === "number" ? formatMoney(v) : v)));
       downloadTablePdf({ ...r, body }, { businessName: settings.businessName, email: user.email });
-      showDone(t("File downloaded"));
-    } catch (err) {
-      console.error(err);
-      showNotice({ tone: "error", text: t("The file could not be made. Check the internet and try again.") });
-    } finally {
-      setBusy("");
-    }
+    });
+    setBusy("");
+    if (ok) showDone(t("File downloaded"));
   }
 
   function csv(r) {
