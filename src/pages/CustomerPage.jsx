@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import CustomerForm from "../components/CustomerForm";
 import EntryRow from "../components/EntryRow";
 import EntrySheet from "../components/EntrySheet";
+import NoteSheet from "../components/NoteSheet";
 import ReminderPanel, { DueDateSheet } from "../components/ReminderPanel";
 import { LedgerFilter, LiveBadge, LiveMenu, MoreMenu, QuickActions } from "../components/KhataActions";
 import SharePanel, { LinkReply } from "../components/SharePanel";
@@ -10,30 +11,26 @@ import { useSettings } from "../data/settings";
 import { removeLinks, useLinkReplies, useLinks } from "../data/links";
 import TogetherPanel from "../components/TogetherPanel";
 import { EntryApproval } from "../components/EntryApproval";
-import { SelectBar } from "../components/SelectBar";
-import { useSelection } from "../hooks/useSelection";
 import { useShowItem } from "../hooks/useShowItem";
 import { useSharedKhata } from "../hooks/useSharedKhata";
 import { logNotification, messageActions } from "../data/notify";
 import { useAuth } from "../context/AuthContext";
 import { useKhata } from "../context/KhataContext";
 import { useUserCollection } from "../hooks/useUserCollection";
-import { addKhataEntry, asOwnEntry, updateKhataEntry, deleteKhataEntry, deleteKhataEntries, restoreKhataEntry, restoreKhataEntries, restoreCustomer, updateCustomer, deleteCustomer, saveAttachment, deleteAttachment } from "../data/khata";
+import { addKhataEntry, updateKhataEntry, deleteKhataEntry, restoreCustomer, updateCustomer, deleteCustomer, hideCustomer, saveAttachment, deleteAttachment } from "../data/khata";
 import { counts, formatPhone, getCustomerBalances, getLedger, payRecord, openingSigned, PARTY, kindOf, receiptMessage, whatsAppLink } from "../utils/khata";
 import { daysLate, formatMoney, formatDate } from "../utils/helpers";
 import { SORTS, viewLedger } from "../utils/ledgerView";
+import { cancelShare, endShare } from "../data/shares";
 import { linkUrl } from "../utils/links";
 import { makeFile } from "../utils/makeFile";
 import { showDone, showNotice } from "../utils/notice";
 import { amountClass, cardClass, gaveButton, gotButton, headingClass, iconButton } from "../constants/styles";
 import Icon from "../components/Icon";
-import { ask, listed } from "../utils/ask";
+import { ask } from "../utils/ask";
 import { t, ltr } from "../i18n";
 import Loading from "../components/Loading";
 import Tip from "../components/Tip";
-
-// Which entries can be chosen to delete together: not the other person's new ones, nor those already asked for
-const canDelete = (e) => !e.shareId || (e.counted ? !(e.removing && e.approval === "pending") : e.mine);
 
 // 📖 One customer's ledger: give udhaar, receive payment, reminders, PDF
 function CustomerPage() {
@@ -54,8 +51,8 @@ function CustomerPage() {
   const [mode, setMode] = useState(() => {
     const entry = params.get("entry");
     return ["gave", "got", "remind"].includes(entry) ? entry : null;
-  }); // null | "gave" | "got" | "more" | "edit" | "remind" | "date" | "live" | "share" | "together"
-  const [editing, setEditing] = useState(null); // the entry being edited, null = new entry
+  }); // null | "gave" | "got" | "more" | "edit" | "note" | "remind" | "date" | "live" | "share" | "together"
+  const [editing, setEditing] = useState(null); // the entry whose note is being changed (mode "note")
   const [opened, setOpened] = useState(() => params.get("show")); // the entry whose buttons are shown
   const [exporting, setExporting] = useState(false);
   const [tool, setTool] = useState(null); // null | "search" | "sort": what is open above the entries
@@ -73,7 +70,6 @@ function CustomerPage() {
     const label = (e) => [e.note || t(e.type === "gave" ? names.gaveNote : names.gotNote), e.method && t(e.method)].filter(Boolean).join(" ");
     return viewLedger(ledger, { search, sort, label });
   }, [customer, ledger, search, sort]);
-  const selection = useSelection(shown.filter(canDelete).map((e) => e.docId));
   const history = useMemo(
     () => reminders.items.filter((r) => r.customerId === id).sort((a, b) => b.createdAt - a.createdAt),
     [reminders.items, id],
@@ -124,37 +120,38 @@ function CustomerPage() {
     setEditing(null);
   }
 
-  function openEdit(row) {
-    const entry = row.change ? { ...row, ...row.change } : row; // go on from the version that is waiting
-    setMode(entry.type);
-    setEditing({ ...entry, saved: row });
+  function openEdit(entry) {
+    setMode("note");
+    setEditing(entry);
+  }
+
+  // A saved entry keeps its amount, date and direction. Only what it was for can change
+  function handleNote(note) {
+    const entry = editing;
+    close();
+    if (note === ((entry.change || entry).note || "")) return;
+    if (entry.shareId) {
+      together.edit(entry, note);
+      return showDone(t("Sent to {0}. It counts after they accept it.", customer.name));
+    }
+    updateKhataEntry(uid, entry.docId, { note });
+    showDone(t("Changes saved"));
   }
 
   // form comes checked from EntrySheet
-  function handleSave(type, { amount, date, note, method, receipt, attachmentId }) {
-    const entry = { type, amount, date, note, method: type === words.methodOn ? method : "", attachmentId };
+  function handleSave(type, { amount, date, note, method, receipt }) {
+    const entry = { type, amount, date, note, method: type === words.methodOn ? method : "" };
     // the due date is kept with the payment, for the payment record
     const dueDate = type === "got" && isCustomer && bal > 0 ? customer.dueDate || "" : "";
     navigator.vibrate?.(30);
     close();
 
-    if (editing ? editing.shareId : live) {
-      const text = t("Sent to {0}. It counts after they accept it.", customer.name);
-      if (editing) {
-        together.edit(editing, { ...entry, dueDate: editing.dueDate }, receipt);
-        return showDone(text);
-      }
+    if (live) {
       const undo = together.add(live, { ...entry, dueDate }, receipt);
-      return showDone(text, [{ label: t("Undo"), onClick: undo }]);
+      return showDone(t("Sent to {0}. It counts after they accept it.", customer.name), [{ label: t("Undo"), onClick: undo }]);
     }
 
-    const data = { ...entry, attachmentId: receipt ? saveAttachment(uid, receipt) : attachmentId };
-    if (editing) {
-      updateKhataEntry(uid, editing.docId, { ...data, ...asOwnEntry(editing) });
-      // photo was removed or replaced
-      if (editing.attachmentId && editing.attachmentId !== data.attachmentId) deleteAttachment(uid, editing.attachmentId);
-      return showDone(t("Changes saved"));
-    }
+    const data = { ...entry, attachmentId: receipt ? saveAttachment(uid, receipt) : "" };
     const newId = addKhataEntry(uid, { ...data, customerId: customer.docId, dueDate });
     const allPaid = dueDate && amount >= bal; // so nothing is due any more
     if (allPaid) updateCustomer(uid, customer.docId, { dueDate: "" });
@@ -172,70 +169,29 @@ function CustomerPage() {
     return receiptMessage({ party: customer, entry, balance, businessName, paymentDetails: settings.paymentDetails, link: tokens[0] && linkUrl(tokens[0]) });
   }
 
-  async function handleDeleteEntry(entry) {
-    const question = { text: t("Delete this entry of {0}?", formatMoney(entry.amount)), detail: [customer.name, entry.note, formatDate(entry.date)].filter(Boolean).join(" · ") };
-    if (entry.shareId) {
-      if (!entry.counted) {
-        if (!(await ask(question))) return;
-        together.withdraw(entry);
-        return showDone(t("Entry deleted"));
-      }
-      if (!(await ask({ ...question, text: t("Ask {0} to delete this entry of {1}? It stays until they accept.", customer.name, formatMoney(entry.amount)) }))) return;
-      if (editing?.docId === entry.docId) close();
-      together.remove(entry);
-      return showDone(t("Asked {0} to delete the entry", customer.name));
-    }
-    if (!(await ask(question))) return;
-    if (editing?.docId === entry.docId) close();
-    deleteKhataEntry(uid, entry.docId);
-    if (entry.dueDate && !customer.dueDate) updateCustomer(uid, customer.docId, { dueDate: entry.dueDate }); // due again
-    const saved = entries.items.find((e) => e.docId === entry.docId); // without the running balance
-    showNotice({
-      text: t("Entry deleted"),
-      action: { label: t("Undo"), onClick: () => restoreKhataEntry(uid, saved) },
-      onExpire: () => entry.attachmentId && deleteAttachment(uid, entry.attachmentId),
-    });
-  }
-
-  // Own entries go at once (with Undo). In a khata kept together the other person is asked, like for a single entry
-  async function handleDeleteMany() {
-    const chosen = ledger.filter((e) => selection.picked.includes(e.docId));
-    const toAsk = chosen.filter((e) => e.shareId && e.counted);
-    const unsent = chosen.filter((e) => e.shareId && !e.counted);
-    const ids = chosen.filter((e) => !e.shareId).map((e) => e.docId);
-    const own = entries.items.filter((e) => ids.includes(e.docId)); // without the running balance
-    const question = {
-      text: t("Delete the selected entries ({0})?", chosen.length),
-      detail: toAsk.length > 0
-        ? t("{0} of them stay until {1} accepts.", toAsk.length, customer.name)
-        : listed(chosen.map((e) => [e.note, formatMoney(e.amount)].filter(Boolean).join(" "))),
-    };
-    if (!(await ask(question))) return;
-    if (editing && selection.picked.includes(editing.docId)) close();
-    selection.stop();
-    toAsk.forEach((e) => together.remove(e));
-    unsent.forEach((e) => together.withdraw(e));
-    if (own.length === 0) {
-      return showNotice({ text: toAsk.length > 0 ? t("Asked {0} to delete {1} entries", customer.name, toAsk.length) : t("Entries deleted ({0})", unsent.length) });
-    }
-    deleteKhataEntries(uid, own);
-    const dueDate = own.map((e) => e.dueDate || "").sort().at(-1);
-    if (dueDate && !customer.dueDate) updateCustomer(uid, customer.docId, { dueDate }); // due again
-    showNotice({
-      text: t("Entries deleted ({0})", own.length + unsent.length),
-      action: { label: t("Undo"), onClick: () => restoreKhataEntries(uid, own) },
-      onExpire: () => own.forEach((e) => e.attachmentId && deleteAttachment(uid, e.attachmentId)),
-    });
-  }
-
+  // Only when nothing is owed by either side. In a khata kept together nothing may wait for an answer either
   async function handleDelete() {
-    if (!(await ask({ text: t("Delete {0}?", customer.name) }))) return;
+    const refuse = (text) => showNotice({ tone: "error", important: true, text });
+    if (bal !== 0) return refuse(t("{0} cannot be deleted: {1} is still open. The khata must be zero first.", customer.name, formatMoney(Math.abs(bal))));
+    if (ledger.some((e) => e.approval === "pending")) return refuse(t("{0} cannot be deleted: some entries still wait for an answer.", customer.name));
+    const detail = live ? t("The khata together stops. {0} keeps their own copy.", customer.name) : ledger.length > 0 ? t("The old entries stay in the cashbook and reports.") : "";
+    if (!(await ask({ text: t("Delete {0}?", customer.name), detail }))) return;
+    if (share) {
+      try {
+        await (live ? endShare(uid, share.docId) : cancelShare(share.docId));
+      } catch (err) {
+        console.error("Shared khata:", err);
+        return refuse(t("This needs internet. Check your connection and try again."));
+      }
+    }
     const saved = customers.items.find((c) => c.docId === customer.docId);
-    deleteCustomer(uid, customer.docId);
+    const keep = entries.items.some((e) => e.customerId === customer.docId) || removed.length > 0;
+    if (keep) hideCustomer(uid, customer.docId);
+    else deleteCustomer(uid, customer.docId);
     navigate("/khata");
     showNotice({
       text: t("{0} deleted", customer.name),
-      action: { label: t("Undo"), onClick: () => restoreCustomer(uid, saved) },
+      action: live ? undefined : { label: t("Undo"), onClick: () => (keep ? hideCustomer(uid, customer.docId, false) : restoreCustomer(uid, saved)) },
       onExpire: () => tokens.length && removeLinks(tokens).catch((err) => console.error("Link:", err)),
     });
   }
@@ -289,6 +245,12 @@ function CustomerPage() {
         )}
       </section>
 
+      {customer.deletedAt ? (
+        <div className={cardClass + " flex flex-wrap items-center justify-between gap-3"}>
+          <p className="text-slate-600 dark:text-slate-300">{t("This person was deleted. The old entries are kept.")}</p>
+          <button onClick={() => hideCustomer(uid, customer.docId, false)} className="min-h-11 font-semibold text-indigo-600 dark:text-indigo-300">{t("Bring back")}</button>
+        </div>
+      ) : (
       <div className="grid grid-cols-2 gap-3">
         {["gave", "got"].map((type) => (
           <button key={type} onClick={() => openForm(type)} className={type === "gave" ? gaveButton : gotButton}>
@@ -296,10 +258,11 @@ function CustomerPage() {
           </button>
         ))}
       </div>
+      )}
 
       <QuickActions customer={customer} balance={bal} isCustomer={isCustomer} onRemind={() => setMode("remind")} onDate={() => setMode("date")} onPdf={handlePdf} exporting={exporting} />
 
-      {ledger.length > 0 && <Tip id="entry">{t("Tap an entry to change it, delete it or send its receipt.")}</Tip>}
+      {ledger.length > 0 && <Tip id="entry">{t("Tap an entry to send its receipt or change what it was for.")}</Tip>}
 
       {reply && <LinkReply name={customer.name} reply={reply} balance={bal} />}
 
@@ -311,16 +274,16 @@ function CustomerPage() {
             { icon: "user", title: t("Live Khata"), text: t("They see this khata too"), badge: live ? t("On") : share?.state === "open" ? t("Invited") : t("New"), onClick: () => setMode("live") },
             ledger.length > 0 && { icon: "search", title: t("Search entries"), onClick: pick(() => changeTool("search")) },
             ledger.length > 0 && { icon: "sort", title: t("Sort entries"), text: t(SORTS[sort]), onClick: pick(() => changeTool("sort")) },
-            selection.ids.length > 1 && { icon: "check", title: t("Select entries"), text: t("Delete several together"), onClick: pick(selection.start) },
-            !share && customer.count === 0 && ledger.length === 0 && { icon: "trash", danger: true, title: t("Delete {0}", customer.name), onClick: pick(handleDelete) },
+            !customer.deletedAt && { icon: "trash", danger: true, title: t("Delete {0}", customer.name), text: t("Only when the khata is zero"), onClick: pick(handleDelete) },
           ].filter(Boolean)}
         />
       )}
       {mode === "date" && <DueDateSheet uid={uid} customer={customer} onClose={close} />}
       {mode === "remind" && <ReminderPanel uid={uid} customer={customer} balance={bal} settings={settings} history={history} onClose={close} />}
       {(mode === "gave" || mode === "got") && (
-        <EntrySheet key={editing?.docId || mode} uid={uid} name={customer.name} words={words} type={mode} editing={editing} balance={bal} waits={Boolean(editing ? editing.shareId : live)} onSave={handleSave} onClose={close} />
+        <EntrySheet key={mode} name={customer.name} words={words} type={mode} balance={bal} waits={Boolean(live)} onSave={handleSave} onClose={close} />
       )}
+      {mode === "note" && <NoteSheet entry={editing} name={customer.name} words={words} waits={Boolean(editing.shareId)} onSave={handleNote} onClose={close} />}
 
       <div ref={toolsRef} className={inPage ? "scroll-mt-4" : "hidden"}>
       {mode === "live" && (
@@ -384,8 +347,6 @@ function CustomerPage() {
         ) : shown.length === 0 ? (
           <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">{t("Nothing matches.")}</p>
         ) : (
-          <>
-          {selection.on && <SelectBar selection={selection} onDelete={handleDeleteMany} />}
           <ul className={cardClass + " px-2 py-2"}>
             {shown.map((e) => (
               <EntryRow
@@ -396,14 +357,11 @@ function CustomerPage() {
                 words={words}
                 open={opened === e.docId}
                 onToggle={() => setOpened(opened === e.docId ? null : e.docId)}
-                selection={selection}
                 receipt={counts(e) && customer.phone ? { href: whatsAppLink(customer.phone, receiptText(e, bal)), onClick: () => logNotification(uid, { name: customer.name, customerId: customer.docId, entryId: e.docId, event: "receipt", amount: e.amount, channel: "whatsapp" }) } : null}
                 onEdit={() => openEdit(e)}
-                onDelete={() => handleDeleteEntry(e)}
               />
             ))}
           </ul>
-          </>
         )}
         {removed.length > 0 && (
           <details className="mt-2">

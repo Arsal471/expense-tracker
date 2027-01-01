@@ -20,7 +20,7 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 🌙 Dark mode (remembered across visits)
 - 📱 Responsive layout for mobile and desktop
 - 💾 **Backup & Restore** — save all data as a JSON file (share sheet on phones) and restore it on any device without duplicates
-- 📒 **Digital Khata** — customers with opening balance, "You Gave" (udhaar) / "You Got" (payment, with method: Cash, Easypaisa, JazzCash, Raast…), per-customer running balance, total Lena/Dena, search & filter, edit or delete any entry, WhatsApp payment reminder and customer ledger PDF
+- 📒 **Digital Khata** — customers with opening balance, "You Gave" (udhaar) / "You Got" (payment, with method: Cash, Easypaisa, JazzCash, Raast…), per-customer running balance, total Lena/Dena, search & filter, saved entries stay as written (only the "what for" note can be changed, no delete), a person can be deleted only when their balance is zero, WhatsApp payment reminder and customer ledger PDF
 - 🚚 **Suppliers** — separate supplier ledgers (purchases on credit, payments made, outstanding payable)
 - 💵 **Cashbook** — daily / weekly / monthly opening, cash in, cash out and closing cash; cash expenses and cash khata payments are added automatically
 - 🧾 **Business expenses** — kept separate from personal ones, PRD default categories plus custom ones, monthly breakdown
@@ -40,7 +40,7 @@ Track money coming in and going out — each user logs in and sees only their ow
 - 🤝 **Live Khata** — its own tab in the khata list, and one button on a customer's page for keeping the khata together or sending the customer link
 - 🔎 **Search and sort** the entries of one khata by description, amount or date
 - 🔗 **Customer link** — a read-only page of one customer's khata, opened without login; they can answer "right" or "wrong", and you can turn the link off
-- 🤝 **Khata kept by two people** — invite a customer or supplier who has an account; both can add, edit and delete, invited by email inside the app or by link; a change counts only after the other one accepts it (or rejects it with a reason), with the full change history on every entry
+- 🤝 **Khata kept by two people** — invite a customer or supplier who has an account; both can add entries and change their note, invited by email inside the app or by link; a change counts only after the other one accepts it (or rejects it with a reason), with the full change history on every entry
 - 🔔 **Notifications** — push or in-app for people with an account, a ready WhatsApp message or SMS for everyone else (you press Send), and a log of how each one was sent
 - 🛎️ **Notifications tab** with unread badge and "Mark all as read"; tapping one opens the entry, loan or expense
 - 👤 **Profile tab** — photo, name, phone, password, notification types, theme, currency (display only) and log out

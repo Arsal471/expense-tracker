@@ -10,6 +10,9 @@ export const PAYMENT_METHODS = ["Cash", "Bank Transfer", "Easypaisa", "JazzCash"
 // Does this entry count in balances? Not when reversed, or (shared khata) while the other person has not accepted it
 export const counts = (e) => !e.reversed && e.counted !== false;
 
+// A deleted person with old entries is only hidden, so the cashbook and reports of past months stay right
+export const notDeleted = (c) => !c.deletedAt;
+
 export function openingSigned(c) {
   const amount = Number(c.openingBalance) || 0;
   return c.openingType === "payable" ? -amount : amount;
@@ -143,7 +146,7 @@ export const smsLink = (phone, text) => `sms:${formatPhone(phone).replace(/[^\d+
 // 👥 A saved party of the same kind with the same number or the same name (ignoring exceptId), or undefined
 export function findDuplicate(parties, { name, phone, kind }, exceptId) {
   const number = toWhatsAppNumber(phone);
-  const same = parties.filter((p) => p.docId !== exceptId && kindOf(p) === kind);
+  const same = parties.filter((p) => notDeleted(p) && p.docId !== exceptId && kindOf(p) === kind);
   return (
     same.find((p) => number && toWhatsAppNumber(p.phone) === number) ||
     same.find((p) => p.name.toLowerCase() === name.toLowerCase())

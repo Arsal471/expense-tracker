@@ -86,9 +86,6 @@ export const copiedItem = (values, uid, createdAt) => ({
 export const editStep = (item, uid, values) =>
   step(item, uid, "edit", { values }, { proposed: values, remove: false, status: "pending", by: uid, reason: "" });
 
-export const removeStep = (item, uid) =>
-  step(item, uid, "remove", {}, { proposed: null, remove: true, status: "pending", by: uid, reason: "" });
-
 export const acceptStep = (item, uid) =>
   step(item, uid, "accept", {}, {
     accepted: item.remove ? item.accepted : item.proposed,

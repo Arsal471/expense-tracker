@@ -3,11 +3,10 @@
 //    users/<uid>/khata/<txnId>           { customerId, type, amount, date, note, method, createdAt, reversed }
 // type: "gave" (you gave udhaar / goods → they owe you more)
 //       "got"  (you received money → they owe you less)
-// Khata entries can be edited or deleted. Older ones may still be "reversed" (kept in history, left out of balances);
+// A saved khata entry stays: only its note can change. Older ones may still be "reversed" (kept in history, left out of balances);
 // cashbook and business expense entries are still reversed, not deleted.
 import { collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc, deleteField } from "firebase/firestore";
 import { db } from "../firebase";
-import { inChunks } from "./batch";
 import { save, saveQuietly } from "./save";
 
 const customersCol = (uid) => collection(db, "users", uid, "customers");
@@ -28,6 +27,11 @@ export function deleteCustomer(uid, id) {
   save(() => deleteDoc(doc(customersCol(uid), id)));
 }
 
+// 🙈 With entries: gone from the lists, but the record stays. deleted = false brings the person back
+export function hideCustomer(uid, id, deleted = true) {
+  save(() => updateDoc(doc(customersCol(uid), id), { deletedAt: deleted ? Date.now() : deleteField() }));
+}
+
 // ↩️ Undo a delete
 export function restoreCustomer(uid, { docId, ...data }) {
   save(() => setDoc(doc(customersCol(uid), docId), data));
@@ -43,26 +47,9 @@ export function updateKhataEntry(uid, id, data) {
   save(() => updateDoc(doc(khataCol(uid), id), { ...data, updatedAt: Date.now() }));
 }
 
-// An entry that was left over, not accepted, when a shared khata ended: saving it makes it a normal one
-export const asOwnEntry = (entry) => (entry.counted === false ? { counted: true, approval: "" } : {});
-
-// The receipt photo is deleted separately, once the time to undo is over
+// Only for Undo right after adding. Later an entry stays in the khata
 export function deleteKhataEntry(uid, id) {
   save(() => deleteDoc(doc(khataCol(uid), id)));
-}
-
-// ↩️ Undo a delete: puts the same entry back under the same id
-export function restoreKhataEntry(uid, { docId, ...data }) {
-  save(() => setDoc(doc(khataCol(uid), docId), data));
-}
-
-// Several entries at once, and their undo
-export function deleteKhataEntries(uid, entries) {
-  save(() => inChunks(entries, (batch, e) => batch.delete(doc(khataCol(uid), e.docId))));
-}
-
-export function restoreKhataEntries(uid, entries) {
-  save(() => inChunks(entries, (batch, { docId, ...data }) => batch.set(doc(khataCol(uid), docId), data)));
 }
 
 // 💼 Business expenses + cashbook entries: users/<uid>/business/<id>
