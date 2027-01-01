@@ -1,4 +1,6 @@
 import { t } from "../i18n";
+import { round2 } from "./round";
+
 // 🤝 Loans as a list: each "lend" (or "borrow") entry is one loan, and the money paid back is taken off it.
 // The entries are the same ones the Personal page uses, so balances there always match.
 //   lend / borrow   { ..., dueDate }   dueDate is optional
@@ -46,10 +48,10 @@ export function getLoans(entries, side = "lent") {
   const pay = (loan, entry, money) => {
     const part = Math.min(money, loan.left);
     if (part <= 0) return money;
-    loan.paid += part;
-    loan.left -= part;
+    loan.paid = round2(loan.paid + part);
+    loan.left = round2(loan.left - part);
     loan.payments.push({ entry, amount: part });
-    return money - part;
+    return round2(money - part);
   };
 
   const payments = entries.filter((e) => e.type === paymentType).sort(byDate);
@@ -68,10 +70,18 @@ export function getLoans(entries, side = "lent") {
   });
 }
 
+// The payments that were made only for these loans. When the loans are deleted these go too, otherwise they
+// would count as money from nowhere. A payment shared with another loan (old entries without a loanId) stays.
+export function paymentsOf(loans) {
+  const parts = new Map(); // how much of each payment belongs to these loans
+  loans.forEach((l) => l.payments.forEach((p) => parts.set(p.entry, round2((parts.get(p.entry) || 0) + p.amount))));
+  return [...parts].filter(([entry, amount]) => amount === round2(entry.amount)).map(([entry]) => entry);
+}
+
 // { total, paid, left } for a list from getLoans()
 export function loanTotals(loans) {
   return loans.reduce(
-    (sum, l) => ({ total: sum.total + l.amount, paid: sum.paid + l.paid, left: sum.left + l.left }),
+    (sum, l) => ({ total: round2(sum.total + l.amount), paid: round2(sum.paid + l.paid), left: round2(sum.left + l.left) }),
     { total: 0, paid: 0, left: 0 },
   );
 }

@@ -2,8 +2,42 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // 🔐 Each user can only read and write their own data (users/<their uid>/...)
+    // Writing needs a verified email, and a document of a normal size: nobody can fill the database with junk.
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid}/{col}/{id} {
+      allow create, update: if verified() && request.auth.uid == uid && fits(request.resource.data);
+
+      function fits(d) {
+        return (col == 'attachments' && isPicture(d))
+          || (col in ['expenses', 'customers', 'khata', 'business', 'reminders', 'recurring', 'notifications'] && isSmall(d));
+      }
+      // Texts, numbers and yes / no, together at most 30,000 letters. join() refuses a list or a map inside it
+      function isSmall(d) {
+        return d.keys().size() <= 40 && d.values().join(',').size() <= 30000;
+      }
+    }
+    match /users/{uid}/settings/{id} {
+      allow create, update: if verified() && request.auth.uid == uid
+        && ((id == 'photo' && isPicture(request.resource.data))
+          || (id == 'notices' && isReadList(request.resource.data))
+          || (id == 'profile' && isProfile(request.resource.data)));
+
+      function isReadList(d) {
+        return d.keys().hasOnly(['read', 'seenAt']) && d.read is list && d.read.size() <= 500 && d.read.join(',').size() <= 60000;
+      }
+      // A NEW SETTING in the app must be added here first, and these rules published, or saving it is refused
+      function isProfile(d) {
+        return d.keys().hasOnly(['businessName', 'phone', 'businessPhone', 'paymentDetails', 'reminderTemplate', 'currency', 'notifications', 'notify'])
+          && isText(d, 'businessName') && isText(d, 'phone') && isText(d, 'businessPhone')
+          && isText(d, 'paymentDetails') && isText(d, 'reminderTemplate') && isText(d, 'currency')
+          && (!('notifications' in d) || d.notifications is bool)
+          && (!('notify' in d) || (d.notify is map && d.notify.values().join(',').size() <= 200));
+      }
+      function isText(d, key) {
+        return !(key in d) || (d[key] is string && d[key].size() <= 5000);
+      }
     }
 
     // 🔗 Customer links: a copy of one customer's khata, opened with a long random token.
@@ -11,8 +45,8 @@ service cloud.firestore {
     match /links/{token} {
       allow get: if true;
       allow list: if isOwner(resource.data);
-      allow create: if token.size() >= 32 && isOwner(request.resource.data);
-      allow update: if isOwner(resource.data) && isOwner(request.resource.data);
+      allow create: if token.size() >= 32 && verified() && isOwner(request.resource.data) && isLink(request.resource.data);
+      allow update: if verified() && isOwner(resource.data) && isOwner(request.resource.data) && isLink(request.resource.data);
       allow delete: if request.auth != null && (resource == null || isOwner(resource.data));
     }
 
@@ -31,12 +65,12 @@ service cloud.firestore {
     //    ended:        read only, each side copies it back into their own khata and leaves
     match /shares/{sid} {
       function share() { return get(/databases/$(database)/documents/shares/$(sid)).data; }
-      function signedIn() { return request.auth != null; }
+      function signedIn() { return verified(); }
       function me() { return request.auth.uid; }
       function isMember(s) { return signedIn() && me() in s.members; }
       // The owner wrote my email address on it: it shows up in my app without a link
       function isInvited(s) {
-        return signedIn() && request.auth.token.email_verified == true && s.state == 'open' && s.invited == request.auth.token.email;
+        return signedIn() && s.state == 'open' && s.invited == request.auth.token.email;
       }
       function starting(s) { return s.state in ['draft', 'open'] && s.owner == me(); }
 
@@ -56,7 +90,8 @@ service cloud.firestore {
 
       function isShare(s) {
         return s.keys().hasOnly(['owner', 'members', 'parties', 'names', 'phones', 'kind', 'opening', 'state', 'createdAt', 'joinedAt', 'endedBy', 'invited', 'invitedAt'])
-          && s.members is list && s.parties is map && s.names is map && s.phones is map
+          && s.members is list && s.members.size() <= 2 && s.parties is map && s.parties.size() <= 2
+          && s.names is map && s.names.size() <= 2 && s.phones is map && s.phones.size() <= 2
           && s.opening is number && s.kind in ['customer', 'supplier']
           && (!('invited' in s) || (s.invited is string && s.invited.size() <= 200 && s.invitedAt is number));
       }
@@ -158,7 +193,9 @@ service cloud.firestore {
       // 📎 Receipt photos both can see
       match /photos/{id} {
         allow read: if isMember(share());
-        allow create: if isMember(share()) && share().state == 'live' && request.resource.data.by == me();
+        allow create: if isMember(share()) && share().state == 'live' && request.resource.data.by == me()
+          && request.resource.data.keys().hasOnly(['by', 'dataUrl', 'createdAt'])
+          && request.resource.data.dataUrl is string && request.resource.data.dataUrl.size() <= 700000;
       }
 
       // 📲 Phones that want push notifications about this khata
@@ -172,6 +209,24 @@ service cloud.firestore {
 
     function isOwner(data) {
       return request.auth != null && data.owner == request.auth.uid;
+    }
+
+    // The login token says so. It is renewed by the app right after the email is verified
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // A receipt or the profile photo. The app makes them smaller than 600 KB
+    function isPicture(d) {
+      return d.keys().hasOnly(['dataUrl', 'createdAt']) && 'dataUrl' in d
+        && d.dataUrl is string && d.dataUrl.size() <= 700000;
+    }
+
+    // At most 200 entries, like utils/links.js sends
+    function isLink(d) {
+      return d.keys().hasOnly(['owner', 'customerId', 'updatedAt', 'businessName', 'name', 'paymentDetails', 'currency', 'opening', 'balance', 'entries'])
+        && d.entries is list && d.entries.size() <= 200
+        && d.name is string && d.name.size() <= 300;
     }
 
     function isReply(data) {

@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from "react";
-import { AmountField, DateButton, FieldError, NumberPad } from "./AmountPad";
+import { AmountField, DateButton, FieldError, FutureNote, NumberPad } from "./AmountPad";
 import BottomSheet from "./BottomSheet";
 import { categoriesFor, isLoan, normalizeCategory } from "../constants/categories";
 import { autoTitle } from "../utils/loans";
 import { formatMoney, getBalances, getLoanPeople, today, validateExpense } from "../utils/helpers";
+import { round2 } from "../utils/round";
 import { inputClass, labelClass, pillClass, primaryButton } from "../constants/styles";
 import { t } from "../i18n";
 
@@ -100,7 +101,7 @@ function MoneySheet({ type: firstType, editing, custom, entries, onSave, onClose
     ...custom[group(type)].map((name) => ({ name, label: name })),
     { name: "Other", label: t("+ Other") },
   ];
-  const cash = has.current + (type === "income" || type === "withdrawal" ? amount : -amount);
+  const cash = round2(has.current + (type === "income" || type === "withdrawal" ? amount : -amount));
 
   return (
     <BottomSheet title={editing ? t("Edit entry") : TITLES[type]} onClose={onClose}>
@@ -145,7 +146,10 @@ function MoneySheet({ type: firstType, editing, custom, entries, onSave, onClose
           <FieldError text={errors.note} />
         </div>
 
-        <div className="flex"><DateButton value={form.date} onChange={(v) => change("date", v || today())} /></div>
+        <div>
+          <div className="flex"><DateButton value={form.date} onChange={(v) => change("date", v || today())} /></div>
+          <FutureNote date={form.date} />
+        </div>
 
         <NumberPad show={pad} amount={form.amount} onChange={(v) => change("amount", v)}>
           <button type="submit" className={primaryButton + " min-h-11 w-full text-base!"}>

@@ -11,7 +11,7 @@ import { guideSeen } from "../utils/tips";
 import { t } from "../i18n";
 
 const linkClass = "min-h-11 font-semibold text-indigo-600 hover:underline dark:text-indigo-300";
-const EMAIL_ERRORS = ["auth/user-not-found", "auth/email-already-in-use", "auth/invalid-email", "auth/missing-email"];
+const EMAIL_ERRORS = ["auth/email-already-in-use", "auth/invalid-email", "auth/missing-email"];
 
 // 🔑 Log in, or make an account ("/login?new=1")
 function LoginPage() {
@@ -78,8 +78,10 @@ function LoginPage() {
     const email = form.email.trim();
     if (!email) return setErrors({ email: t("Write your email here first, then tap Forgot password again") });
     run(async () => {
-      await resetPassword(email);
-      setInfo(t("Password reset link sent — check your inbox (and spam folder)"));
+      await resetPassword(email).catch((err) => {
+        if (err.code !== "auth/user-not-found") throw err; // the same answer, so nobody can find out who has an account
+      });
+      setInfo(t("If this email has an account, we sent a link. Check your inbox (and spam folder)."));
     });
   }
 

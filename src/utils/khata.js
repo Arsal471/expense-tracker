@@ -1,6 +1,7 @@
 import { isPhone, toWhatsAppNumber } from "./phone";
 import { t } from "../i18n";
 import { formatDate, formatMoney } from "./helpers";
+import { round2 } from "./round";
 
 // 🧮 Khata calculations. Balance sign: > 0 → customer owes you (Lena), < 0 → you owe them (Dena)
 
@@ -30,7 +31,7 @@ export function getCustomerBalances(customers, entries) {
   });
   return customers.map((c) => {
     const s = stats[c.docId];
-    return { ...c, ...s, balance: openingSigned(c) + s.gave - s.got };
+    return { ...c, ...s, gave: round2(s.gave), got: round2(s.got), balance: round2(openingSigned(c) + s.gave - s.got) };
   });
 }
 
@@ -38,7 +39,7 @@ export function getCustomerBalances(customers, entries) {
 export const hasDue = (c) => kindOf(c) === "customer" && c.balance > 0 && Boolean(c.dueDate);
 
 export function getKhataTotals(list) {
-  return list.reduce(
+  const { receivable, payable } = list.reduce(
     (t, c) => {
       if (c.balance > 0) t.receivable += c.balance;
       if (c.balance < 0) t.payable += -c.balance;
@@ -46,6 +47,7 @@ export function getKhataTotals(list) {
     },
     { receivable: 0, payable: 0 },
   );
+  return { receivable: round2(receivable), payable: round2(payable) };
 }
 
 // Ledger rows oldest → newest with a running balance (reversed and not accepted rows don't change it)
@@ -55,7 +57,7 @@ export function getLedger(customer, entries) {
     .filter((e) => e.customerId === customer.docId)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
     .map((e) => {
-      if (counts(e)) running += e.type === "gave" ? e.amount : -e.amount;
+      if (counts(e)) running = round2(running + (e.type === "gave" ? e.amount : -e.amount));
       return { ...e, running };
     });
 }
@@ -75,8 +77,9 @@ export function payRecord(customer, entries) {
     if (!counts(e)) return;
     if (e.type === "gave") {
       const fromAdvance = Math.min(advance, e.amount);
-      advance -= fromAdvance;
-      if (e.amount > fromAdvance) debts.push({ left: e.amount - fromAdvance, date: e.date });
+      advance = round2(advance - fromAdvance);
+      const left = round2(e.amount - fromAdvance);
+      if (left > 0) debts.push({ left, date: e.date });
       return;
     }
     if (e.dueDate) {
@@ -91,11 +94,11 @@ export function payRecord(customer, entries) {
         paid += part;
         paidDays += part * ((Date.parse(e.date) - Date.parse(debt.date)) / 86400000);
       }
-      money -= part;
-      debt.left -= part;
+      money = round2(money - part);
+      debt.left = round2(debt.left - part);
       if (debt.left <= 0) debts.shift();
     }
-    advance += money;
+    advance = round2(advance + money);
   });
   return { days: paid > 0 ? Math.round(paidDays / paid) : null, onTime, withDue };
 }
@@ -113,7 +116,8 @@ export function phoneMatches(phone, search) {
 }
 
 // 🧾 WhatsApp receipt for one entry. balance = the customer's balance after it
-export function receiptMessage({ party, entry, balance, businessName, paymentDetails, link }) {
+export function receiptMessage({ party, entry, balance: after, businessName, paymentDetails, link }) {
+  const balance = round2(after);
   const what = {
     customer: { gave: "Credit (udhaar) given to you", got: "Payment received from you" },
     supplier: { gave: "Payment made to you", got: "Goods taken from you on credit" },

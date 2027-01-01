@@ -2,6 +2,7 @@
 import { getCurrency } from "./currency";
 import { lang, t } from "../i18n";
 import { counts, getLedger, openingSigned } from "./khata";
+import { round2 } from "./round";
 
 const MAX_ENTRIES = 200; // older entries are added up into the opening balance
 
@@ -53,7 +54,7 @@ export function linkRows({ opening, entries }) {
   let running = opening;
   return entries
     .map((e) => {
-      running += e.type === "gave" ? e.amount : -e.amount;
+      running = round2(running + (e.type === "gave" ? e.amount : -e.amount));
       return { ...e, running };
     })
     .reverse();

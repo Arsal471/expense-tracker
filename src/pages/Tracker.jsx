@@ -20,7 +20,8 @@ import { useSelection } from "../hooks/useSelection";
 import { useUserCollection } from "../hooks/useUserCollection";
 import { cleanEntry } from "../utils/backup";
 import { today, startOfWeek, formatDate, formatMoney, sumBy, getBalances, getLoanPeople } from "../utils/helpers";
-import { getLoans } from "../utils/loans";
+import { getLoans, paymentsOf } from "../utils/loans";
+import { makeFile } from "../utils/makeFile";
 import { showDone, showNotice } from "../utils/notice";
 import { amountClass, cardClass, gotButton, iconButton, inButton, outButton, tabClass } from "../constants/styles";
 import { isBuiltInCategory, isLoan } from "../constants/categories";
@@ -32,6 +33,8 @@ const PAGE = 30; // entries added by "See all" and "Show more"
 const moreClass = "min-h-11 w-full text-sm font-semibold text-indigo-600 dark:text-indigo-300";
 const VIEWS = { entries: t("Entries"), months: t("By month"), chart: t("Chart"), loans: t("Loans") };
 const ADDED = { expense: t("Expense saved"), income: t("Income saved"), saving: t("Put in savings"), withdrawal: t("Taken out of savings") };
+
+const paymentsText = (list) => t("Also deletes the payments of the loan: {0}", formatMoney(list.reduce((sum, e) => sum + e.amount, 0)));
 
 // Entry shape: { id, type, title, amount, category, date }
 // type: "expense" | "income" | "saving" | "withdrawal" | "borrow" | "lend" | "repay" | "collect"
@@ -142,13 +145,29 @@ function Tracker({ uid, userName, email }) {
     showNotice({ text, seconds: 12, action: { label: t("Undo"), onClick: () => store.importEntries(uid, list) } });
   }
 
+  // The payments of these loans: they go too, like in the Loans tab
+  function loanPayments(list) {
+    const ids = list.map((e) => e.id);
+    const loans = [...getLoans(expenses, "lent"), ...getLoans(expenses, "borrowed")].filter((l) => ids.includes(l.id));
+    return paymentsOf(loans).filter((e) => !ids.includes(e.id));
+  }
+
   async function handleDelete(entry) {
+    const payments = loanPayments([entry]);
+    if (payments.length > 0) {
+      const text = t("Delete this loan of {0} and its payments?", formatMoney(entry.amount));
+      if (await ask({ text, detail: [entry.category, paymentsText(payments)].join(" · ") })) remove([entry, ...payments], t("Loan deleted"));
+      return;
+    }
     if (await ask({ text: t("Delete this entry of {0}?", formatMoney(entry.amount)), detail: [tAuto(entry.title), formatDate(entry.date)].join(" · ") })) remove([entry], t("Entry deleted"));
   }
 
   async function handleDeleteMany() {
-    const list = expenses.filter((e) => selection.picked.includes(e.id));
-    if (!(await ask({ text: t("Delete the selected entries ({0})?", list.length), detail: listed(list.map((e) => tAuto(e.title))) }))) return;
+    const chosen = expenses.filter((e) => selection.picked.includes(e.id));
+    const payments = loanPayments(chosen);
+    const detail = [listed(chosen.map((e) => tAuto(e.title))), payments.length > 0 && paymentsText(payments)].filter(Boolean).join(" · ");
+    if (!(await ask({ text: t("Delete the selected entries ({0})?", chosen.length), detail }))) return;
+    const list = [...chosen, ...payments];
     remove(list, t("Entries deleted ({0})", list.length));
     selection.stop();
   }
@@ -165,7 +184,7 @@ function Tracker({ uid, userName, email }) {
   async function handleDownloadPdf() {
     close();
     setExporting(true);
-    try {
+    await makeFile(async () => {
       const { downloadReport } = await import("../utils/pdfReport");
       downloadReport({
         expenses: filteredExpenses,
@@ -175,9 +194,8 @@ function Tracker({ uid, userName, email }) {
         userName,
         email,
       });
-    } finally {
-      setExporting(false);
-    }
+    });
+    setExporting(false);
   }
 
   // Custom category names in use, per type (Set removes duplicates)
@@ -317,7 +335,7 @@ function Tracker({ uid, userName, email }) {
 
       {sheet?.add && <MoneySheet type={sheet.add} custom={customCategories} entries={expenses} onSave={handleAdd} onClose={close} />}
       {editing && !loanSide && <MoneySheet type={editing.type} editing={editing} custom={customCategories} entries={expenses} onSave={handleEdit} onClose={close} />}
-      {loanSide && <LoanSheet side={loanSide} loan={getLoans(expenses, loanSide).find((l) => l.id === editing.id)} people={loanPeopleNames} onSubmit={handleEdit} onClose={close} />}
+      {loanSide && <LoanSheet side={loanSide} loan={getLoans(expenses, loanSide).find((l) => l.id === editing.id)} people={loanPeopleNames} onSubmit={handleEdit} onDelete={() => { close(); handleDelete(editing); }} onClose={close} />}
       {sheet?.more && (
         <BottomSheet title={t("More")} onClose={close}>
           <OptionList

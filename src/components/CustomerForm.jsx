@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import ContactPicker from "./ContactPicker";
 import Icon from "./Icon";
+import { typedAmount } from "../utils/helpers";
 import { findDuplicate, formatPhone, isPhone } from "../utils/khata";
 import { getTint, inputClass, labelClass, oweTint, primaryButton, secondaryButton } from "../constants/styles";
 import { t, ltr } from "../i18n";
@@ -117,7 +118,7 @@ function CustomerForm({ initial, lockOpening = false, parties = [], onSubmit, on
               </div>
               <label className={labelClass}>
                 {t("Old balance, from before this app")}
-                <input name="openingBalance" inputMode="decimal" value={form.openingBalance} onChange={handleChange} aria-invalid={error?.field === "openingBalance"} className={fieldClass} placeholder="0" />
+                <input name="openingBalance" inputMode="decimal" value={form.openingBalance} onChange={(e) => { setError(null); setForm({ ...form, openingBalance: typedAmount(e.target.value, form.openingBalance) }); }} aria-invalid={error?.field === "openingBalance"} className={fieldClass} placeholder="0" />
                 {errorOf("openingBalance")}
               </label>
               {Number(form.openingBalance) > 0 && (

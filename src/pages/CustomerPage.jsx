@@ -23,6 +23,7 @@ import { counts, formatPhone, getCustomerBalances, getLedger, payRecord, opening
 import { daysLate, formatMoney, formatDate } from "../utils/helpers";
 import { SORTS, viewLedger } from "../utils/ledgerView";
 import { linkUrl } from "../utils/links";
+import { makeFile } from "../utils/makeFile";
 import { showDone, showNotice } from "../utils/notice";
 import { amountClass, cardClass, gaveButton, gotButton, headingClass, iconButton } from "../constants/styles";
 import Icon from "../components/Icon";
@@ -247,12 +248,11 @@ function CustomerPage() {
 
   async function handlePdf() {
     setExporting(true);
-    try {
+    await makeFile(async () => {
       const { downloadLedger } = await import("../utils/ledgerPdf");
       downloadLedger({ customer, ledger, businessName, email: user.email, words });
-    } finally {
-      setExporting(false);
-    }
+    });
+    setExporting(false);
   }
 
   const inPage = ["edit", "live", "share", "together"].includes(mode);

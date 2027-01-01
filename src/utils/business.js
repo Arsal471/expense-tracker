@@ -1,6 +1,7 @@
 // 💼 Business money: expenses, cashbook, and cash from khata payments
 // "business" collection docs: { kind: "expense" | "in" | "out", amount, date, category, method, note, createdAt, reversed }
 import { counts, kindOf } from "./khata.js";
+import { round2 } from "./round.js";
 
 export const EXPENSE_CATEGORIES = [
   "Rent", "Electricity", "Gas", "Internet", "Employee Salaries", "Transportation",
@@ -50,7 +51,7 @@ export function cashSummary(flows, from, to) {
       else cashOut += f.amount;
     }
   });
-  return { opening, cashIn, cashOut, closing: opening + cashIn - cashOut };
+  return { opening: round2(opening), cashIn: round2(cashIn), cashOut: round2(cashOut), closing: round2(opening + cashIn - cashOut) };
 }
 
 // "2026-12" → ["2026-12-01", "2026-12-31"]
@@ -61,7 +62,7 @@ export function monthRange(month) {
 }
 
 export function sumExpenses(list, from, to) {
-  return list
+  return round2(list
     .filter((b) => b.kind === "expense" && !b.reversed && b.date >= from && b.date <= to)
-    .reduce((s, b) => s + b.amount, 0);
+    .reduce((s, b) => s + b.amount, 0));
 }

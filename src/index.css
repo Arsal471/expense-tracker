@@ -95,6 +95,7 @@ body.dark {
 }
 
 body {
+  overflow-wrap: break-word; /* a long name without spaces must not push the page sideways */
   @apply bg-slate-50 text-indigo-900 antialiased dark:bg-slate-950 dark:text-slate-100;
 }
 body.dark {

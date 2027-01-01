@@ -71,7 +71,7 @@ function SharedKhataPage() {
       ) : (
         <main className="space-y-6">
           <section>
-            <p className="font-semibold">{t("Khata of {0}", link.name)}</p>
+            <p className="font-semibold wrap-anywhere">{t("Khata of {0}", link.name)}</p>
             <p className="mt-4 text-[15px] text-slate-500 dark:text-slate-400">
               {link.balance > 0 ? t("You have to pay") : link.balance < 0 ? t("You will get back") : t("All settled")}
             </p>
@@ -79,7 +79,7 @@ function SharedKhataPage() {
               {formatMoney(Math.abs(link.balance))}
             </p>
             {link.balance > 0 && link.paymentDetails && (
-              <p className="mt-2 text-sm"><bdi>{t("Pay here: {0}", link.paymentDetails)}</bdi></p>
+              <p className="mt-2 text-sm"><bdi className="wrap-anywhere">{t("Pay here: {0}", link.paymentDetails)}</bdi></p>
             )}
           </section>
 
@@ -117,7 +117,7 @@ function SharedKhataPage() {
               {rows.map((e) => (
                 <li key={e.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
-                    <p dir="auto" className="font-semibold break-words rtl:text-right ltr:text-left">{e.note || (e.type === "gave" ? t("Taken on udhaar") : t("You paid"))}</p>
+                    <p dir="auto" className="font-semibold wrap-anywhere rtl:text-right ltr:text-left">{e.note || (e.type === "gave" ? t("Taken on udhaar") : t("You paid"))}</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       {[formatDate(e.date), e.note && (e.type === "gave" ? t("Taken on udhaar") : t("You paid")), e.method && t(e.method), t("bal {0}", formatMoney(e.running))].filter(Boolean).join(" · ")}
                     </p>
